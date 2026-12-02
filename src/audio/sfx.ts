@@ -25,6 +25,7 @@ export type SoundId =
   | 'tower_bumper'
   | 'tower_medic'
   | 'playerHit'
+  | 'groundHurt'
   | 'vehicleHit'
   | 'hitConfirm'
   | 'killConfirm'
@@ -282,6 +283,8 @@ export const SOUNDS: Record<SoundId, SynthParams[]> = {
   // a soft two-note chime, like a hospital call bell
   tower_medic: notes('sine', [784, 1047], 0.09, 0.05, 0.25),
   playerHit: [{ wave: 'square', freq: 300, freqEnd: 150, attack: 0.001, sustain: 0.02, decay: 0.06, volume: 0.07 }],
+  // the glitch (the swamp, the live grating) biting at your feet, four times a second: a soft, low crackle, not a hit
+  groundHurt: [{ wave: 'noise', freq: 600, attack: 0.004, sustain: 0.02, decay: 0.05, volume: 0.025, lowpass: 700 }],
   // a clank on metal (or a unicorn's hide): the vehicle took it
   vehicleHit: [
     { wave: 'square', freq: 900, freqEnd: 520, attack: 0.001, sustain: 0.015, decay: 0.08, volume: 0.07 },
@@ -655,6 +658,7 @@ export const SOUNDS: Record<SoundId, SynthParams[]> = {
 export const JITTER: ReadonlySet<SoundId> = new Set<SoundId>([
   'enemyHit',
   'enemyKilled',
+  'groundHurt',
   'shot_pixelBlaster',
   'shot_candyCannon',
   'shot_laserSword',
@@ -756,7 +760,7 @@ export function soundsForEvent(e: SimEvent, team?: 0 | 1, me?: number): { id: So
       // the hum comes with the shot; this is the clack of things pulled together
       return one('enemyHit', 0.45);
     case 'playerHit':
-      return one('playerHit');
+      return one(e.ground ? 'groundHurt' : 'playerHit');
     case 'vehicleHit':
       return one('vehicleHit');
     // (knocked over: the ram that did it sounds of itself; this is the body coming down, a low thud)

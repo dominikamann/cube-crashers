@@ -27,3 +27,32 @@ describe('fx screen shake', () => {
     expect(shakeAfter({ type: 'powerupPicked', kind: 'heart', playerId: 0 })).toBe(0);
   });
 });
+
+describe('a hit on whoever a view looks through, in first person', () => {
+  const drawn = (scene: THREE.Scene) => {
+    let n = 0;
+    scene.traverse(o => {
+      if (o instanceof THREE.InstancedMesh && o.visible) n += o.count;
+      else if (o instanceof THREE.Mesh && !(o instanceof THREE.InstancedMesh) && o.visible) n++;
+    });
+    return n;
+  };
+  const after = (eyes: number[], amount: number) => {
+    const scene = new THREE.Scene();
+    const fx = createFx(scene);
+    fx.setEyes(eyes);
+    const s = createSim(floor01, 1);
+    fx.update(s, [], THEMES.day, 1 / 60, 0);
+    const before = drawn(scene);
+    fx.update(s, [{ type: 'playerHit', playerId: 0, hp: 90, pos: { ...s.players[0].pos }, amount }], THEMES.day, 1 / 60, 0.02);
+    return { added: drawn(scene) - before, shake: fx.shake().length() };
+  };
+
+  it('bursts no flash and no bits over their camera, and the glitch underfoot does not shake it', () => {
+    const glitch = 10 / 4;
+    expect(after([], glitch).added).toBeGreaterThan(0);
+    expect(after([0], glitch)).toEqual({ added: 0, shake: 0 });
+    // (a real hit still shakes the view)
+    expect(after([0], 20).shake).toBeGreaterThan(0);
+  });
+});

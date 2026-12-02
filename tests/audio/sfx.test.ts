@@ -213,3 +213,12 @@ describe('capture the cube sounds', () => {
     expect(ids({ type: 'cubeCaptured', team: 1, playerId: 1 })).toEqual(['gameWon']);
   });
 });
+
+describe('the floor biting at your feet', () => {
+  it('sounds as a soft crackle, quieter than a hit, not as one', () => {
+    const at = { x: 0, z: 0 };
+    expect(soundsForEvent({ type: 'playerHit', playerId: 0, hp: 90, pos: at, amount: 2.5, ground: true }).map(x => x.id)).toEqual(['groundHurt']);
+    expect(soundsForEvent({ type: 'playerHit', playerId: 0, hp: 90, pos: at, amount: 10 }).map(x => x.id)).toEqual(['playerHit']);
+    expect(Math.max(...SOUNDS.groundHurt.map(l => l.volume))).toBeLessThan(SOUNDS.playerHit[0].volume / 2);
+  });
+});

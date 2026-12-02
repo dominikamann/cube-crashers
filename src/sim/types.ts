@@ -767,7 +767,8 @@ export type SimEvent =
   | { type: 'towerHealed'; pos: Vec2; radius: number; targets: Vec2[] }
   | { type: 'towerDestroyed'; kind: TowerKind; pos: Vec2 }
   /** `by`: the player whose shot or blow it was (none for monsters, the floor, ...) */
-  | { type: 'playerHit'; playerId: number; hp: number; pos: Vec2; amount: number; by?: number }
+  /** (`ground`: the floor did it, the glitch underfoot) */
+  | { type: 'playerHit'; playerId: number; hp: number; pos: Vec2; amount: number; by?: number; ground?: true }
   /** a hit on a vehicle someone is in: the vehicle takes it, not the driver */
   | { type: 'vehicleHit'; vehicleId: number; pos: Vec2; amount: number; by?: number }
   /** a player was knocked over and thrown `dist` tiles along `dir` (by the Rhino, a rammer, a vehicle) */

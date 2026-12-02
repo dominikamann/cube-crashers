@@ -64,7 +64,7 @@ export function damagePlayer(s: SimState, p: Player, amount: number, source: Hur
   s.stats.damageBy[source] += amount;
   if (report || p.hp <= 0) {
     p.lastHitEventAt = s.tick;
-    s.events.push({ type: 'playerHit', playerId: p.id, hp: p.hp, pos: { ...p.pos }, amount, by: attackerId });
+    s.events.push({ type: 'playerHit', playerId: p.id, hp: p.hp, pos: { ...p.pos }, amount, by: attackerId, ...(source === 'glitch' ? { ground: true as const } : {}) });
   }
   if (p.hp > 0) return;
   // (a Disco Ball of theirs bursts as they fall)

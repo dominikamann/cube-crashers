@@ -439,6 +439,8 @@ export function createFx(scene: THREE.Scene): Fx {
   const rand = () => ((rnd = (rnd * 16807) % 2147483647) / 2147483647);
 
   let particleScale = 1;
+  /** the players a view looks through the eyes of (see setEyes) */
+  let eyes = new Set<number>();
 
   function burst(pos: Vec2, y: number, count: number, colors: number[], speed: number, size: number, up = 1) {
     count = Math.ceil(count * particleScale);
@@ -642,13 +644,18 @@ export function createFx(scene: THREE.Scene): Fx {
             break;
           }
           case 'playerHit': {
-            addShake(0.06);
+            // (in first person the floor's small, steady bites do not shake the view: only a real hit does)
+            if (!eyes.has(e.playerId) || (e.amount ?? 10) >= 5) addShake(0.06);
             // a hit shows on whoever took it: a white flash over the figure and bits of their suit flying off,
             // more for a harder hit (a server older than this sends no spot: then where the player is)
             const p = s.players.find(x => x.id === e.playerId);
             const at = e.pos ?? p?.pos;
             if (!at) break;
             const hard = Math.min(1, (e.amount ?? 10) / 30);
+            // (not in front of the eyes of whoever took it, in first person: the flash and the bits would burst right
+            // over the camera and hide the view, the swamp or the glitch underfoot hurting again and again; the red
+            // glow round the edge of their screen tells them)
+            if (eyes.has(e.playerId)) break;
             pops.push({ x: at.x, y: 0.85, z: at.z, age: 0, life: 0.12, size: 1.1 + hard * 0.6, color: 0xffffff, ring: false });
             burst(at, 0.85, Math.round(6 + hard * 10), [p ? playerColor(p.color) : 0xffffff, 0xffffff, 0xff5a5f], 3.5 + hard * 2, 0.09, 0.9);
             break;
@@ -1206,7 +1213,10 @@ export function createFx(scene: THREE.Scene): Fx {
       disco.setLow(k < 1);
       shots.setLow(k < 1);
     },
-    setEyes: ids => shots.setEyes(ids),
+    setEyes: ids => {
+      eyes = new Set(ids);
+      shots.setEyes(ids);
+    },
     setViewers: ids => shots.setViewers(ids),
     discoLight: () => disco.light(),
   };
