@@ -530,6 +530,9 @@ export function createHud(root: HTMLElement, onShop: ShopActions): Hud {
           case 'coinOpRule':
             toast(t(`coinop.${e.rule}` as 'coinop.turbo'), 'final');
             break;
+          case 'timeLeft':
+            toast(e.seconds >= 120 ? t('toast.minutesLeft', { n: e.seconds / 60 }) : e.seconds === 60 ? t('toast.minuteLeft') : t('toast.secondsLeft', { n: e.seconds }), e.seconds <= 60 ? 'final' : 'warn');
+            break;
           case 'gunLevel':
             if (e.playerId === p.id) toast(t('toast.gunLevel', { weapon: t(`weapon.${e.weapon}` as 'weapon.bomb') }), 'good');
             break;

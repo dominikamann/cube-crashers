@@ -733,6 +733,8 @@ export type SimEvent =
   /** zone conquest: `side` (a team when `teams`, else a player) took the zone; `taken` zones have gone so far */
   | { type: 'zoneTaken'; side: number; teams: boolean; taken: number }
   | { type: 'coinOpRule'; rule: CoinOpRule }
+  /** a versus match calls out the time it has left */
+  | { type: 'timeLeft'; seconds: number }
   | { type: 'emote'; playerId: number; emote: EmoteId; pos?: Vec2 }
   | { type: 'laneLeak'; pos: Vec2; coreHp: number }
   | { type: 'laneEnd'; coreLeft: number; coins: number }

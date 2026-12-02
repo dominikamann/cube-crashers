@@ -78,6 +78,10 @@ export const VERSUS = {
   /** capture the cube */
   captureLimit: 3,
   captureMinutes: 8,
+  /** gun game: long enough to climb the whole ladder (it ends at once with a kill by the swatter) */
+  gungameMinutes: 15,
+  /** how long is left when the match says so out loud, in seconds */
+  timeCalls: [600, 300, 180, 120, 60, 30],
   /** a cube lying out in the field this long goes home by itself */
   cubeReturnTicks: 30 * TICK_RATE,
   /** a captured cube is shown dancing on the scorer's own cube this long (which nobody can take meanwhile) */
@@ -359,7 +363,10 @@ export function setupVersus(s: SimState, mode: VersusMode, rule: VersusRule, cha
     v.conquest = { holds: {}, taken: 0 };
     v.endsAt = s.tick + VERSUS.conquestMinutes * 60 * TICK_RATE;
   }
-  if (rule === 'gungame') v.limit = GUN_LADDER.length;
+  if (rule === 'gungame') {
+    v.limit = GUN_LADDER.length;
+    v.endsAt = s.tick + VERSUS.gungameMinutes * 60 * TICK_RATE;
+  }
   if (rule === 'capture') {
     v.limit = VERSUS.captureLimit;
     v.endsAt = s.tick + VERSUS.captureMinutes * 60 * TICK_RATE;
@@ -792,6 +799,9 @@ export function updateVersus(s: SimState): void {
   const v = s.versus;
   if (!v || s.phase !== 'playing') return;
   updateQuad(s);
+  // the time left, called out now and then: 10, 5, 3, 2 and 1 minutes, then 30 seconds (not in rounds, which
+  // have no clock)
+  if (v.rule !== 'rounds') for (const left of VERSUS.timeCalls) if (s.tick === v.endsAt - left * TICK_RATE) s.events.push({ type: 'timeLeft', seconds: left });
 
   if (s.tick >= v.nextCrateAt && v.rule !== 'gungame') {
     v.nextCrateAt = s.tick + VERSUS.crateEveryTicks;

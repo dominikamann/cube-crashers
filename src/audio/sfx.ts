@@ -883,6 +883,9 @@ export function soundsForEvent(e: SimEvent, team?: 0 | 1, me?: number): { id: So
     case 'coinOpRule':
       // an arcade jingle: the rules just changed
       return one('cardPicked', 1.15);
+    case 'timeLeft':
+      // the clock: a bright chime, higher as the end comes closer
+      return one('cardPicked', e.seconds <= 60 ? 1.4 : 1.25);
     // (`e.team` is whose cube it is, or for a capture the team that scored)
     case 'cubeTaken':
       return team === e.team ? one('alarm', 0.8) : one('powerupPicked', 0.8);

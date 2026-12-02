@@ -634,7 +634,7 @@ bots play, from **Ultra Low** (they aim wide and shoot late) to **Ultra High** (
 | **King of the Cube** | A glowing zone moves around the map. A point per second while you hold it alone. |
 | **Zone Conquest** | Hold the glowing zone alone to take it (15 seconds for a team, 10 on your own); then the next one shows up elsewhere. Every side keeps its own hold: a rival in the zone stops everyone, a rival alone in it drains yours, an empty zone lets every hold sink slowly. 5 zones and 9 minutes a match: 3 zones win, otherwise the most. |
 | **Capture the Cube** | Red vs Blue. Steal the other cube and carry it home while yours is at home. Carriers are slow and cannot fly. |
-| **Gun Game** | One weapon at a time: every kill moves you up the ladder (Blaster → Candy Cannon → Hotdog → Boomerang → Pixel Rail → Bomb → Disco Ball → Laser Sword → **Fly Swatter**). A kill with the swatter wins, then the next match moves to a new map. Getting swatted costs you a step. |
+| **Gun Game** | One weapon at a time: every kill moves you up the ladder (Blaster → Candy Cannon → Hotdog → Boomerang → Pixel Rail → Bomb → Disco Ball → Laser Sword → **Fly Swatter**). A kill with the swatter wins, otherwise whoever is furthest up after 15 minutes; then the next match moves to a new map. Getting swatted costs you a step. |
 | **Coin-Op Chaos** | A score race where a random rule changes every 30 seconds: *turbo* (everyone runs faster), *moon* (long floaty jumps), *rapid fire*, *swords only*, *boom* (whoever goes down explodes) or *double damage*. |
 
 - **Free for all** or **Red vs Blue** (teams are evened out; on the LAN everyone can wish for a team).
