@@ -548,7 +548,8 @@ export function createEntities(scene: THREE.Scene, overlay: THREE.Scene): Entiti
             // (the broom's twigs burn while she dances, sweeps and throws, and for good once she glares; the small ones' always)
             burning: !w || dancing || act === 'sweep' || act === 'throw' || act === 'ride' || w.face === 'glare',
             time: time + e.id * 0.37,
-            tint: (flashUntil.get(e.id) ?? 0) > time ? FLASH : undefined,
+            // (the Schrättele does not light up white when she is hit, as Angry Dominik does not: the small ones do)
+            tint: !witchBoss && (flashUntil.get(e.id) ?? 0) > time ? FLASH : undefined,
           });
           continue;
         }

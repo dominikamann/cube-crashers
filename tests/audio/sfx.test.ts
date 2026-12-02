@@ -39,6 +39,7 @@ const EXAMPLES: { [K in SimEvent['type']]: Extract<SimEvent, { type: K }> } = {
   zoneTaken: { type: 'zoneTaken', side: 0, teams: true, taken: 1 },
   chestAppeared: { type: 'chestAppeared', pos: { x: 0, z: 0 }, coins: 20 },
   coinOpRule: { type: 'coinOpRule', rule: 'turbo' },
+  timeLeft: { type: 'timeLeft', seconds: 60 },
   unicornAppeared: { type: 'unicornAppeared', pos: { x: 0, z: 0 } },
   sharkLeap: { type: 'sharkLeap', pos: { x: 0, z: 0 }, playerId: 0 },
   krakenGrab: { type: 'krakenGrab', playerId: 0 },
