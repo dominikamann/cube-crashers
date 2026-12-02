@@ -577,7 +577,8 @@ body.versus .boss { top: 82px; }
 .screen.lobby-screen .lobby-wait::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 8px var(--cyan); animation: lobby-breathe 1.4s ease-in-out infinite; }
 @keyframes lobby-breathe { 0%, 100% { opacity: 0.3; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.1); } }
 .screen.lobby-screen .lobby-row { padding: 5px 9px; gap: 8px; border: 1.5px solid rgba(255, 255, 255, 0.16); border-radius: 8px; background: rgba(16, 13, 42, 0.56); }
-.screen.lobby-screen .lobby-name { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* (the pixel font sits high in its line: lowered 2px the name is level with the swatch and the chips beside it) */
+.screen.lobby-screen .lobby-name { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; transform: translateY(2px); }
 /* a player who is ready: a tag beside the name, as the team chip is, in green */
 .screen.lobby-screen .lobby-row .lobby-ready { flex: none; font-size: 8px; padding: 3px 6px; background: rgba(20, 16, 50, 0.75); color: #3ddc84; border: 2px solid #3ddc84; white-space: nowrap; text-shadow: none; }
 .screen.lobby-screen .lobby-row .lobby-ready + .chip { margin-left: 6px; }
