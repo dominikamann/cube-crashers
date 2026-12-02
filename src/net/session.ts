@@ -165,10 +165,12 @@ export class HostSession {
   }
 
   /** dedicated server: where the next match is played, and by which rule if the server takes turns (see ServerStatus) */
-  setNext(map: string | undefined, rule?: string, fixed = false): void {
-    if (!this.server || (this.server.map === map && this.server.rule === rule)) return;
+  setNext(map: string | undefined, rule?: string, fixed = false, teams?: boolean): void {
+    if (!this.server || (this.server.map === map && this.server.rule === rule && this.server.nextTeams === teams)) return;
     this.server.map = map;
     this.server.rule = rule;
+    if (teams === undefined) delete this.server.nextTeams;
+    else this.server.nextTeams = teams;
     if (map) this.server.fixed = fixed;
     else delete this.server.fixed;
     this.broadcastLobby();

@@ -994,7 +994,10 @@ function startGame() {
       // dev: ?versus=team&demo=win&lobby=1 shows the lobby with the last match, as online and on the LAN
       if (import.meta.env.DEV && params.has('lobby') && role === 'solo') {
         screens.setLastMatch({ won, summary: result });
-        return screens.lobby(s.players.map(p => ({ id: p.id, name: p.name, color: p.color, bot: !!p.bot, team: p.team })), s.difficulty, false, localId(), lanActions, null, null, null);
+        // (&lobby=server: as on a dedicated server between matches, the next one's rule and arena in its badges)
+        const server = params.get('lobby') === 'server' ? { name: 'AmannLabs Versus Discovery', mode: 'discovery' as const, teams: true, startsIn: 26, running: false, map: 'rooftop', rule: 'score', fixed: false, keep: 'level' as const } : null;
+        // (&ready=1: the player has said they are ready)
+        return screens.lobby(s.players.map(p => ({ id: p.id, name: p.name, color: p.color, bot: !!p.bot, team: p.team, ready: params.has('ready') && p.id === localId() })), s.difficulty, false, localId(), lanActions, null, server, null);
       }
       if (role === 'solo') return screens.result(won, result, again, wayOut());
       // online and on the LAN a match ends straight in the lobby, which shows how it went; a host's versus goes on

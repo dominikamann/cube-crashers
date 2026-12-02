@@ -63,6 +63,8 @@ export interface ServerStatus {
   map?: string;
   /** a server that takes turns between the versus rules: the rule of that match */
   rule?: string;
+  /** a versus server between matches: whether the next one is red against blue (only then a team wish shows) */
+  nextTeams?: boolean;
   /** with a map: whether the server always plays on it (true) or picks another for the next match (false) */
   fixed?: boolean;
   /** versus (not Gun Game, which has its ladder): what one's weapons do after a fall */

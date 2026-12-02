@@ -143,7 +143,8 @@ export function rivals(s: SimState, ownerId: number): Player[] {
 
 /**
  * Red and blue: players who chose a team get it, the others go to the smaller team, and the bots come last
- * so they even out whatever the humans picked.
+ * so they even out whatever the humans picked. The teams need not be even, but neither may be empty: when everyone
+ * wishes for red and no bot fills blue, the last of them to come goes to blue.
  */
 export function balanceTeams(players: { id: number; wish?: 0 | 1 | null; bot?: boolean }[]): Record<number, 0 | 1> {
   const out: Record<number, 0 | 1> = {};
@@ -156,6 +157,9 @@ export function balanceTeams(players: { id: number; wish?: 0 | 1 | null; bot?: b
   for (const p of players) if (!p.bot && (p.wish === 0 || p.wish === 1)) put(p.id, p.wish);
   for (const p of players) if (!p.bot && p.wish !== 0 && p.wish !== 1) put(p.id, smaller());
   for (const p of players) if (p.bot) put(p.id, smaller());
+  const empty = size[0] === 0 ? 0 : size[1] === 0 ? 1 : null;
+  const last = [...players].reverse().find(p => out[p.id] !== empty);
+  if (empty !== null && players.length >= 2 && last) out[last.id] = empty;
   return out;
 }
 

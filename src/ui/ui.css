@@ -578,6 +578,9 @@ body.versus .boss { top: 82px; }
 @keyframes lobby-breathe { 0%, 100% { opacity: 0.3; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.1); } }
 .screen.lobby-screen .lobby-row { padding: 5px 9px; gap: 8px; border: 1.5px solid rgba(255, 255, 255, 0.16); border-radius: 8px; background: rgba(16, 13, 42, 0.56); }
 .screen.lobby-screen .lobby-name { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* a player who is ready: a tag beside the name, as the team chip is, in green */
+.screen.lobby-screen .lobby-row .lobby-ready { flex: none; font-size: 8px; padding: 3px 6px; background: rgba(20, 16, 50, 0.75); color: #3ddc84; border: 2px solid #3ddc84; white-space: nowrap; text-shadow: none; }
+.screen.lobby-screen .lobby-row .lobby-ready + .chip { margin-left: 6px; }
 .screen.lobby-screen .lobby-row i { width: 11px; height: 11px; border-width: 1px; flex: none; }
 .screen.lobby-screen .lobby-row .chip { padding: 3px 6px; font-size: 8px; margin-left: auto; }
 .screen.lobby-screen .lobby-hint { font-size: 9px; opacity: 0.8; }
@@ -589,6 +592,9 @@ body.versus .boss { top: 82px; }
 .screen.lobby-screen .last-match { gap: 4px; border: 1.5px dashed rgba(255, 255, 255, 0.22); background: rgba(16, 13, 42, 0.5); opacity: 0.92; }
 .screen.lobby-screen .lobby-section { margin: 0; align-self: flex-start; font-size: 9px; letter-spacing: 1px; text-transform: uppercase; opacity: 0.75; }
 .screen.lobby-screen .lobby-next .lobby-section { color: var(--cyan, #6ff0ff); opacity: 1; }
+/* the next match's badges (a server's rule and arena) under the box's title: a little taller than in the server list */
+.screen.lobby-screen .lobby-next > .badges { justify-content: center; }
+.screen.lobby-screen .lobby-next > .badges .badge { padding: 8px 11px 7px; }
 .screen.lobby-screen .last-match h2 { font-size: clamp(12px, 1.6vw, 15px); margin: 0; }
 .screen.lobby-screen .last-match p { font-size: 9px; margin: 0; }
 .screen.lobby-screen .last-match .ranking-wrap { margin: 4px 0 0; width: 100%; max-width: 100%; box-shadow: none; border-width: 2px; }
@@ -659,7 +665,8 @@ input[type=range].pad-focus, a.pad-focus, .swatch.pad-focus, .vote-card.pad-focu
 .badge { padding: 4px 7px 3px; border: 1.5px solid currentColor; border-radius: 4px; background: rgba(0, 0, 0, 0.35); font-size: 8px; line-height: 1.2; letter-spacing: 0.5px; text-shadow: none; white-space: nowrap; color: rgba(255, 255, 255, 0.8); }
 .badge.mode { color: var(--cyan); }
 .badge:has(.ico) { display: inline-flex; align-items: center; gap: 6px; }
-.badge .ico { font-style: normal; font-size: 1.3em; line-height: 0; }
+/* (the emoji sit low against the pixel font: lifted by 2px they are level with it) */
+.badge .ico { font-style: normal; font-size: 1.3em; line-height: 0; transform: translateY(-2px); }
 .badge.rule { color: #ff8be6; }
 .badge.map { color: var(--gold); }
 .badge.keep { color: #ffb36b; }

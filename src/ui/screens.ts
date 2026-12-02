@@ -1319,12 +1319,14 @@ export function createScreens(root: HTMLElement, actions: ScreenActions, setting
       countdown = null;
       show('lobby-screen', s => {
         text(s, 'h2', '', t('lobby.title', { n: players.length }));
-        if (server) {
-          text(s, 'p', 'lobby-server', server.name);
-          gameBadges(s, { ...server, difficulty });
-        }
+        if (server) text(s, 'p', 'lobby-server', server.name);
+        // (while a match runs, a server's badges are that match's, marked live: above the box)
+        if (server?.running) gameBadges(s, { ...server, difficulty });
         // what follows is the next match (who is in, what is picked, how it starts) and goes into its own box
         const head = s.childElementCount;
+        // (between matches they say what the next one is, its rule and arena: right under the box's title, not above
+        // it, where they could as well be the match just played)
+        if (server && !server.running) gameBadges(s, { ...server, difficulty });
         const list = document.createElement('div');
         list.className = 'lobby txt';
         // rows as even as they come: 4 as 2 + 2, 5 as 3 + 2, 7 as 4 + 3, 10 as 5 + 5, never one left alone
@@ -1338,11 +1340,14 @@ export function createScreens(root: HTMLElement, actions: ScreenActions, setting
           // (a name stays on one line: a long one ends in an ellipsis rather than breaking the row in two)
           const name = document.createElement('span');
           name.className = 'lobby-name';
-          name.textContent = `${p.name}${p.id === 0 ? ' ★' : ''}${p.bot ? ' 🤖' : ''}${p.id === me ? ` (${t('lobby.you')})` : ''}${p.ready ? ' \u2713' : ''}`;
+          name.textContent = `${p.name}${p.id === 0 ? ' ★' : ''}${p.bot ? ' 🤖' : ''}${p.id === me ? ` (${t('lobby.you')})` : ''}`;
           name.title = p.name;
           row.append(swatch, name);
-          // team wish: everyone sets their own, the others see it (not on a server that never plays teams)
-          const teams = !server || server.teams;
+          // who has said they are ready, for everyone to see (the bots always are)
+          if (p.ready && !p.bot) text(row, 'span', 'lobby-ready', t('lobby.isReady'));
+          // team wish: everyone sets their own, the others see it (not on a server that never plays teams, nor when
+          // the server says its next match is everyone for themselves)
+          const teams = !server || (server.teams && server.nextTeams !== false);
           if (!p.bot && teams) {
             const wish = document.createElement('button');
             wish.className = `chip small team-wish${p.team === 0 ? ' red' : p.team === 1 ? ' blue' : ''}`;
@@ -1473,11 +1478,15 @@ export function createScreens(root: HTMLElement, actions: ScreenActions, setting
           bar.className = 'lobby-status';
           s.append(bar);
           countdown = text(bar, 'span', 'lobby-countdown lobby-wait', countdownText(server));
-          // ready only counts between matches
+          // ready only counts between matches: then Leave stands beside it, on the right
           if (!server.running) {
             const ready = !!players.find(p => p.id === me)?.ready;
-            const b = button(s, ready ? t('lobby.isReady') : t('lobby.ready'), () => lan.setReady(!ready), !ready);
-            if (ready) b.classList.add('on');
+            const row = document.createElement('div');
+            row.className = 'row2';
+            s.append(row);
+            // (it stays the yellow button once pressed: only its text says so, a click takes it back)
+            button(row, ready ? t('lobby.isReady') : t('lobby.ready'), () => lan.setReady(!ready), true);
+            button(row, t('lobby.leave'), lan.leave);
             text(s, 'p', 'credits-small', t('lobby.readyHint'));
           }
         } else {
@@ -1494,10 +1503,13 @@ export function createScreens(root: HTMLElement, actions: ScreenActions, setting
           text(bar, 'span', 'lobby-wait', t(game?.running ? 'lobby.runningLan' : game ? 'lobby.waitingStart' : 'lobby.waiting'));
         }
         // Leave on the left; for the host, Start on the right: now it begins, with the game picked above
+        // (on a server between matches Leave already stands beside I am ready)
         const foot = document.createElement('div');
         foot.className = 'row2';
-        s.append(foot);
-        button(foot, t('lobby.leave'), lan.leave);
+        if (!(server && !server.running)) {
+          s.append(foot);
+          button(foot, t('lobby.leave'), lan.leave);
+        }
         if (isHost && !vote) {
           button(foot, t('setup.start'), () => {
             const g = settings.lanGame;
