@@ -38,7 +38,7 @@ export const VERSUS = {
   /** towers only nibble at players: this share of their monster damage */
   towerScale: 1 / 3,
   limit: { ffa: 15, team: 30 },
-  minutes: { ffa: 5, team: 6 },
+  minutes: { ffa: 10, team: 10 },
   roundsToWin: 4,
   roundBreakTicks: 3 * TICK_RATE,
   /** a new crate shows up this often while there are fewer than `maxCrates` */
@@ -74,10 +74,10 @@ export const VERSUS = {
   conquestWins: 3,
   /** zone conquest: an empty zone lets every hold sink this much slower than it builds */
   conquestFade: 0.5,
-  conquestMinutes: 9,
+  conquestMinutes: 10,
   /** capture the cube */
   captureLimit: 3,
-  captureMinutes: 8,
+  captureMinutes: 10,
   /** gun game: long enough to climb the whole ladder (it ends at once with a kill by the swatter) */
   gungameMinutes: 15,
   /** how long is left when the match says so out loud, in seconds */
