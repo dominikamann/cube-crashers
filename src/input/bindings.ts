@@ -1,7 +1,7 @@
 /** Which keyboard key does what. Pure data and helpers, so settings, input and text can share them. */
 import { TOWER_ORDER } from '../sim/config/towers';
 
-export const ACTIONS = ['up', 'down', 'left', 'right', 'jump', 'dash', 'use', 'view', 'zoom', 'map', 'emotes', 'dance', 'team', 'weapon1', 'weapon2', 'weapon3', 'weapon4', 'weapon5', 'weapon6', 'rare'] as const;
+export const ACTIONS = ['up', 'down', 'left', 'right', 'jump', 'dash', 'use', 'view', 'zoom', 'map', 'emotes', 'dance', 'team', 'weapon1', 'weapon2', 'weapon3', 'weapon4', 'weapon5', 'weapon6', 'rare', 'talk'] as const;
 export type Action = (typeof ACTIONS)[number];
 /** action → KeyboardEvent.code */
 export type Bindings = Record<Action, string>;
@@ -18,7 +18,7 @@ export const DEFAULT_BINDINGS: Readonly<Bindings> = Object.freeze({
   zoom: 'KeyZ',
   map: 'KeyM',
   emotes: 'KeyC',
-  dance: 'KeyT',
+  dance: 'KeyG',
   team: 'KeyH',
   weapon1: 'Digit1',
   weapon2: 'Digit2',
@@ -27,7 +27,12 @@ export const DEFAULT_BINDINGS: Readonly<Bindings> = Object.freeze({
   weapon5: 'Digit5',
   weapon6: 'Digit6',
   rare: 'KeyQ',
+  // held: voice chat with everyone in an online or LAN game
+  talk: 'KeyT',
 });
+
+/** keys for an action the saved bindings do not know yet (it came with an update) whose default someone took */
+const SPARE_KEYS = ['KeyX', 'KeyB', 'KeyG', 'KeyN', 'KeyY', 'KeyJ', 'KeyK', 'KeyL', 'KeyU', 'KeyI', 'KeyO', 'KeyF', 'KeyR', 'Digit7', 'Digit8', 'Digit9', 'Digit0'];
 
 /** the weapon slot actions in slot order: they also pick emotes, tower cards and shop offers */
 export const WEAPON_ACTIONS = ['weapon1', 'weapon2', 'weapon3', 'weapon4', 'weapon5', 'weapon6'] as const;
@@ -69,6 +74,16 @@ export function validBindings(raw: unknown): Bindings {
     const v = src[a];
     if (typeof v === 'string' && canBind(v)) out[a] = v;
   }
+  // an action that came with an update gets its default key, or a free one if the player put that key on
+  // something else (rather than everything going back to the defaults)
+  // talking came with dancing moving from T to G: a player whose dance is still on T gets the new pair too
+  if (Object.keys(src).length > 0 && !('talk' in src) && out.dance === 'KeyT' && !ACTIONS.some(a => a !== 'dance' && a !== 'talk' && out[a] === 'KeyG')) out.dance = 'KeyG';
+  if (Object.keys(src).length > 0)
+    for (const a of ACTIONS) {
+      if (a in src) continue;
+      const taken = new Set(ACTIONS.filter(b => b !== a).map(b => out[b]));
+      if (taken.has(out[a])) out[a] = SPARE_KEYS.find(k => !taken.has(k)) ?? out[a];
+    }
   const codes = ACTIONS.map(a => out[a]);
   return new Set(codes).size === codes.length ? out : { ...DEFAULT_BINDINGS };
 }

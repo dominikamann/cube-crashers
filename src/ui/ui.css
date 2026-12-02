@@ -578,7 +578,7 @@ body.versus .boss { top: 82px; }
 @keyframes lobby-breathe { 0%, 100% { opacity: 0.3; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.1); } }
 .screen.lobby-screen .lobby-row { padding: 5px 9px; gap: 8px; border: 1.5px solid rgba(255, 255, 255, 0.16); border-radius: 8px; background: rgba(16, 13, 42, 0.56); }
 /* (the pixel font sits high in its line: lowered 2px the name is level with the swatch and the chips beside it) */
-.screen.lobby-screen .lobby-name { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; transform: translateY(2px); }
+.screen.lobby-screen .lobby-name { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; transform: translateY(1px); }
 /* a player who is ready: a tag beside the name, as the team chip is, in green */
 .screen.lobby-screen .lobby-row .lobby-ready { flex: none; font-size: 8px; padding: 3px 6px; background: rgba(20, 16, 50, 0.75); color: #3ddc84; border: 2px solid #3ddc84; white-space: nowrap; text-shadow: none; }
 .screen.lobby-screen .lobby-row .lobby-ready + .chip { margin-left: 6px; }
@@ -712,3 +712,58 @@ input[type=range].pad-focus, a.pad-focus, .swatch.pad-focus, .vote-card.pad-focu
 .loading-cube i:nth-child(5) { transform: rotateX(90deg) translateZ(28px); background: #fff; }
 .loading-cube i:nth-child(6) { transform: rotateX(-90deg) translateZ(28px); background: var(--pink); }
 @keyframes loading-turn { from { transform: rotateX(-24deg) rotateY(0deg); } to { transform: rotateX(-24deg) rotateY(360deg); } }
+
+/* voice chat: who talks (a list at the left edge, in the lobby and the game), the tag over a talker's head, and
+   the button that mutes everybody else */
+.voice-panel { position: fixed; left: 18px; top: 92px; z-index: 45; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: min(260px, calc(100vw - 32px)); pointer-events: none; }
+.voice-list { display: flex; flex-direction: column; gap: 5px; }
+.voice-row { display: flex; align-items: center; gap: 8px; max-width: 100%; padding: 6px 12px 6px 9px; border-radius: 12px; background: rgba(16, 13, 42, 0.56); border: 1.5px solid rgba(255, 255, 255, 0.16); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: #fff; font-size: 10px; white-space: nowrap; overflow: hidden; animation: voice-in 0.12s ease-out; }
+.voice-row svg { flex: none; color: var(--who, #fff); filter: drop-shadow(0 0 3px var(--who, #fff)); animation: voice-pulse 0.7s ease-in-out infinite alternate; }
+.voice-row .mic-slash { display: none; }
+.voice-row span:not(.voice-icon) { overflow: hidden; text-overflow: ellipsis; }
+.voice-icon { display: inline-grid; place-items: center; }
+.voice-hint { font-size: 8px; color: rgba(255, 255, 255, 0.7); text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7); }
+.voice-hint:empty { display: none; }
+.voice-hint.problem { color: #ffb3c8; font-size: 9px; }
+.voice-tag { display: flex; align-items: center; gap: 5px; min-width: 104px; pointer-events: none; }
+.voice-tag svg { width: 14px; height: 14px; color: var(--who, #1a1530); }
+.voice-tag .mic-slash { display: none; }
+@keyframes voice-in { from { opacity: 0; transform: translateX(-8px); } }
+@keyframes voice-pulse { to { opacity: 0.45; } }
+
+/* the microphone in a lobby row: the player's colour, lit while they talk, struck through when muted */
+.voice-mic { flex: none; display: inline-grid; place-items: center; width: 28px; height: 26px; padding: 0; border-radius: 7px; border: 1.5px solid transparent; background: transparent; color: var(--who, #fff); opacity: 0.9; cursor: pointer; transition: opacity 0.12s, filter 0.12s, background 0.12s; }
+.voice-mic:hover { opacity: 1; }
+.voice-mic .mic-slash { display: none; stroke: var(--red); stroke-width: 2.6; }
+.voice-mic.talking { opacity: 1; filter: drop-shadow(0 0 5px var(--who, #fff)) drop-shadow(0 0 10px var(--who, #fff)); animation: mic-glow 0.6s ease-in-out infinite alternate; }
+.voice-mic.mine.talking:hover { opacity: 1; }
+.voice-mic.muted { opacity: 0.55; }
+.voice-mic.muted .mic-slash { display: inline; }
+.voice-mic.muted.talking { filter: none; animation: none; }
+@keyframes mic-glow { to { filter: drop-shadow(0 0 2px var(--who, #fff)) drop-shadow(0 0 4px var(--who, #fff)); } }
+/* (in front of the name, where a bot has its colour square: both take the same 20 px, so the names line up) */
+.lobby-row > .voice-mic { width: 20px; margin: -4px 0; }
+.screen.lobby-screen .lobby-row > i { margin: 0 4.5px; }
+.voice-mic, .voice-mic:focus { outline: none; box-shadow: none; border-color: transparent; }
+/* (a controller or the keyboard shows where it is; a mouse click leaves no ring) */
+.voice-mic:focus-visible, .voice-mic.pad-focus, .pause-voice-all:focus-visible, .pause-voice-all.pad-focus { outline: 2px solid #fff; outline-offset: 1px; }
+
+/* the pause menu of a game with others: everyone's microphone, a click mutes them; and all at once */
+.pause-voice { display: flex; flex-direction: column; align-items: stretch; gap: 5px; width: min(320px, calc(100vw - 32px)); padding: 10px 12px; border-radius: 12px; background: rgba(16, 13, 42, 0.56); border: 1.5px solid rgba(255, 255, 255, 0.16); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28); }
+.pause-voice-row { display: flex; align-items: center; gap: 8px; font-size: 10px; color: #fff; min-width: 0; }
+.pause-voice-row > .voice-mic { width: 24px; }
+.pause-voice-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pause-voice-all { margin-bottom: 4px; padding: 0 0 6px; border: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.12); background: none; font: inherit; font-size: 10px; color: rgba(255, 255, 255, 0.85); text-align: left; cursor: pointer; outline: none; }
+.pause-voice-all:hover { color: #fff; }
+.pause-voice-all > .voice-mic { --who: #fff; width: 24px; pointer-events: none; }
+
+/* the pause menu: resume, settings and the way out side by side */
+.pause-ways .btn { min-width: 0; width: 200px; padding-left: 12px; padding-right: 12px; }
+
+/* the host's star and a bot's robot beside a name in the lobby: another font than the name, lifted level with it */
+.lobby-name .lobby-tag { display: inline-block; margin-left: 0.6em; font-size: 0.95em; line-height: 1; vertical-align: 0.15em; }
+/* (the star sits lower in its font than the robot: lifted a little more; both measured level with the name) */
+.lobby-name .lobby-tag.star { vertical-align: 0.3em; }
+/* the players are as wide as the box of the game to pick above them (and as a server's or a guest's next match) */
+.screen.lobby-screen .lobby { width: min(800px, 100%); align-self: center; }
+.voice-mic.locked { cursor: default; }

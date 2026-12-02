@@ -53,6 +53,9 @@ import { createEmotes } from './ui/emotes';
 import { KillCamRecorder, type KillCamPlayback } from './killcam';
 import { DAILY_DIFFICULTY, dailyDate, dailySeed, recordDaily } from './daily';
 import { createMarkers } from './ui/markers';
+import { createVoicePanel, type VoiceMember } from './ui/voice-panel';
+import { markVoices, type PauseVoice } from './ui/screens';
+import { createVoiceChat, type VoiceChat } from './audio/voice';
 import { createUpdateBanner } from './ui/update-banner';
 import { createGraphicsTest, type GraphicsTest } from './graphics-test';
 import { createSmoother } from './render/smooth';
@@ -118,6 +121,8 @@ function startGame() {
   let lastLobby = '';
   const mouse = { x: innerWidth / 2, y: innerHeight / 3 };
   let audio: { ctx: AudioContext; mixer: Mixer; music: MusicPlayer; hum: HumVoices; engines: EngineVoices } | null = null;
+  /** voice chat (made further down, once the panel it reports to is there; settings reach it from here) */
+  let voiceChat: VoiceChat | null = null;
   /** the Laser Swords of the players on this screen, from frame to frame (see sword-hum.ts) */
   const swordHum = new SwordHum();
   /** the engines and hooves of the vehicles heard on this screen (see vehicle-sound.ts) */
@@ -234,6 +239,9 @@ function startGame() {
   }
 
   function applySettings() {
+    voiceChat?.setMuted(settings.voiceMuted);
+    voiceChat?.setVolume(settings.voices);
+    voiceChat?.setSelfMuted(settings.micOff);
     audio?.mixer.setMusicVolume(settings.music);
     audio?.mixer.setSfxVolume(settings.sfx);
     keyboard.steerWithMouse = settings.steerWithMouse;
@@ -345,6 +353,8 @@ function startGame() {
     },
     viewMode: () => lanView,
     setGame: (game: GameInfo) => host?.setGame(game),
+    toggleVoiceMute: (id: number) => toggleMute(id),
+    voiceMuted: (id: number) => isMuted(id),
   };
 
   /** two different versus cards for a vote: mode, rule and map at random */
@@ -458,6 +468,33 @@ function startGame() {
   const buildMenu = createBuildMenu(hudRoots[0], kind => keyboard.chooseTower(kind));
   const markers2 = createMarkers(hudRoots[1]);
   const emotes = createEmotes(hudRoots[0]);
+  // voice chat in a game with others: hold the talk key (T) to talk, in the lobby too
+  const voicePanel = createVoicePanel(app, hudRoots[0]);
+  const voice = createVoiceChat({
+    // (the game's audio, made once: not resumed again for every piece of voice)
+    ctx: () => audio?.ctx ?? ensureAudio().ctx,
+    send: frames => (role === 'host' ? host?.sendVoice(frames) : client?.sendVoice(frames)),
+    onProblem: p => voicePanel.say(t(p === 'noMic' ? 'voice.noMic' : 'voice.unsupported')),
+  });
+  voice.setMuted(settings.voiceMuted);
+  voice.setVolume(settings.voices);
+  voice.setSelfMuted(settings.micOff);
+  voiceChat = voice;
+  /** one's own microphone is off: turned off, or it cannot be used */
+  const selfOff = () => voice.selfMuted || voice.micProblem;
+  /** a microphone was clicked: one's own goes on or off (a microphone that could not be used gets another try),
+   *  another player's is muted or heard again, for oneself */
+  const toggleMute = (id: number) => {
+    // (with everybody muted the others' microphones take no clicks: a mute set then would be hidden until later)
+    if (id !== localId()) return voice.muted ? undefined : voice.setPlayerMuted(id, !voice.playerMuted(id));
+    if (voice.micProblem && !voice.selfMuted) return voice.clearMicProblem();
+    settings.micOff = !voice.selfMuted;
+    saveSettings(settings);
+    voice.setSelfMuted(settings.micOff);
+  };
+  // (with everybody muted every other microphone shows struck through; muting all off again shows each as it was)
+  const isMuted = (id: number) => (id === localId() ? selfOff() : voice.muted || voice.playerMuted(id));
+  const hear = (from: number, frames: string[]) => voice.hear(from, frames);
   // the board of who stands where, while Tab is held
   const scoreboard = createScoreboard(app);
   let boardHeld = false;
@@ -789,6 +826,31 @@ function startGame() {
       scoreboard.update(s, (boardHeld || padBoardHeld) && mode === 'playing' && s.run.stage === 'floor', localId(), s.versus ? t(`versus.${s.versus.rule}` as 'versus.score') : t(s.run.mode === 'brawl' ? 'brawl.title' : s.run.mode === 'bossrush' ? 'bossrush.title' : (`mode.${s.run.mode}` as 'mode.run')));
       markers.setVisible(mode === 'playing' || mode === 'paused');
       if (mode === 'playing') markers.update(s, renderer.project);
+      // who talks: the list at the left, the tags over the heads, the mute button in the lobby and the pause menu
+      const voiceRoom = role === 'host' ? host?.lobby : role === 'client' ? client?.lobby : null;
+      if (voiceRoom && (mode === 'lobby' || mode === 'playing' || mode === 'paused' || mode === 'over')) {
+        // (whoever left takes their mute along: a newcomer may get their number)
+        const roomKey = voiceRoom.map(p => p.id).join(',');
+        if (roomKey !== lastRoomKey) {
+          lastRoomKey = roomKey;
+          voice.keepOnly(voiceRoom.map(p => p.id));
+          // the pause menu's list follows who comes and goes
+          if (mode === 'paused' && document.querySelector('.pause-ways')) {
+            // (drawn again, with the focus back on the microphone it was on: a controller keeps its place)
+            const on = (document.activeElement as HTMLElement | null)?.dataset?.id;
+            showPause();
+            if (on !== undefined) document.querySelector<HTMLElement>(`.pause-voice .voice-mic[data-id="${on}"]`)?.focus();
+          }
+        }
+        const inGame = mode === 'playing' || mode === 'paused';
+        const talking = [...(voice.talking ? [localId()] : []), ...voice.speakers()];
+        // (who could talk, only worked out while someone does)
+        const members: VoiceMember[] = talking.length === 0 ? [] : [...voiceRoom, ...s.players.filter(p => !voiceRoom.some(q => q.id === p.id))];
+        // (in the lobby the microphones in the rows say who talks: the list stays empty there, only a problem shows)
+        voicePanel.update({ members, talking: mode === 'lobby' ? [] : talking, me: localId(), s: inGame ? s : null, project: (x, z, y) => renderer.project(x, z, 0, y) });
+        // (the microphones in the lobby and the pause menu light up)
+        if (mode === 'lobby' || mode === 'paused') markVoices(talking, localId(), isMuted, voice.muted, `${localId()}|${selfOff()}|${voice.muted}|${voice.mutedPlayers().join(',')}`);
+      } else voicePanel.hide();
       // quick messages: bubbles over heads, pings on the ground, and the bar while C is open
       const now = performance.now() / 1000;
       emotes.setBar(keyboard.emoteOpen && mode === 'playing' && !padActive);
@@ -1164,6 +1226,7 @@ function startGame() {
       role = 'host';
       setSplit(false);
       host = new HostSession(transport, { name: playerName(), color: settings.color, character: ownedCharacter(profile, settings.character), unlocked: profile.unlocked });
+      host.onVoice = hear;
       host.keepWeapons = settings.versusKeep;
       host.setAutoFill(autoFill);
       host.setDifficulty(settings.difficulty);
@@ -1241,6 +1304,7 @@ function startGame() {
     role = 'client';
     setSplit(false);
     client = new ClientSession(transport, { name: playerName(), color: settings.color, character: ownedCharacter(profile, settings.character), unlocked: profile.unlocked, key: rejoinKey });
+    client.onVoice = hear;
     mode = 'lobby';
     lastLobby = '';
   }
@@ -1370,6 +1434,7 @@ function startGame() {
     client?.leave();
     host = null;
     client = null;
+    voice.stop();
     role = 'solo';
     if (toTitleScreen) toTitle();
   }
@@ -1389,6 +1454,31 @@ function startGame() {
     audio?.mixer.setPaused(false);
   }
 
+  /** the pause menu's voice chat: everyone in the game with their microphone, and the button for all at once */
+  function pauseVoice(): PauseVoice {
+    return {
+      // (everyone who can talk: the lobby, so also whoever waits there to come into the running game)
+      players: () => ((role === 'host' ? host?.lobby : client?.lobby) ?? []).filter(p => !p.bot).map(p => ({ id: p.id, name: p.name, color: p.color })),
+      me: localId(),
+      toggleVoiceMute: id => toggleMute(id),
+      voiceMuted: id => isMuted(id),
+      allMuted: () => settings.voiceMuted,
+      setAllMuted: on => {
+        settings.voiceMuted = on;
+        saveSettings(settings);
+        voice.setMuted(on);
+      },
+    };
+  }
+
+  /** who was in the room last frame (see the voice panel in the frame loop) */
+  let lastRoomKey = '';
+  /** the pause menu: with others, a guest leaves (the game goes on), the host ends it for everyone */
+  function showPause() {
+    const out = wayOut();
+    screens.pause(role !== 'solo', out && { ...out, label: t(role === 'host' ? 'pause.endGame' : 'pause.leave') }, role === 'solo' ? undefined : pauseVoice());
+  }
+
   function pause() {
     if (mode !== 'playing') return;
     mode = 'paused';
@@ -1401,7 +1491,8 @@ function startGame() {
     // (the frames go on behind the menu and keep it quiet too; this only does it at once)
     audio?.hum.silence();
     audio?.engines.silence();
-    screens.pause(role !== 'solo', wayOut());
+    // (a guest leaves and the game goes on without them; the host's leaving ends it for everyone)
+    showPause();
   }
 
   function toTitle() {
@@ -1544,9 +1635,13 @@ function startGame() {
       e.preventDefault();
       boardHeld = mode === 'playing';
     }
+    // the talk key, held: voice chat with everyone in the game or the lobby (not while typing into a field)
+    const typing = e.target instanceof HTMLElement && !!e.target.closest('input, textarea, select');
+    if (e.code === settings.bindings.talk && !e.repeat && !typing && role !== 'solo' && mode !== 'title') voice.press();
     if (mode === 'playing') keyboard.keyDown(e.code, performance.now(), e.repeat);
   });
   addEventListener('keyup', e => {
+    if (e.code === settings.bindings.talk) voice.release();
     if (e.code === 'Tab') boardHeld = false;
     keyboard.keyUp(e.code, performance.now());
   });
@@ -1592,6 +1687,7 @@ function startGame() {
   });
   addEventListener('blur', () => {
     boardHeld = false;
+    voice.release();
     if (role === 'solo') pause();
     else keyboard.releaseAll();
   });

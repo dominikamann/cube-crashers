@@ -5,8 +5,8 @@ import { parseMessage } from '../../src/net/protocol';
 import { DEFAULT_BINDINGS, actionOf } from '../../src/input/bindings';
 
 describe('a player dances', () => {
-  it('on the dance key (T), and everyone gets to see it', () => {
-    expect(actionOf(DEFAULT_BINDINGS, 'KeyT')).toBe('dance');
+  it('on the dance key (G; T is for talking), and everyone gets to see it', () => {
+    expect(actionOf(DEFAULT_BINDINGS, 'KeyG')).toBe('dance');
     const s = createSim(floor01, 1, { mode: 'quick', players: 2 });
     stepSim(s, [{ type: 'emote', playerId: 1, emote: 'dance' }]);
     expect(s.events).toContainEqual({ type: 'emote', playerId: 1, emote: 'dance' });

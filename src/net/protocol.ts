@@ -41,6 +41,13 @@ export const SNAPSHOT_EVERY_TICKS = 2;
 /** a server name in the server list */
 export const MAX_SERVER_NAME = 40;
 
+/** voice chat: opus frames (base64) per message, at most, and the longest a frame may be */
+export const MAX_VOICE_FRAMES = 6;
+export const MAX_VOICE_FRAME_CHARS = 1024;
+const BASE64 = /^[A-Za-z0-9+/]+=*$/;
+const validFrames = (d: unknown): d is string[] =>
+  Array.isArray(d) && d.length >= 1 && d.length <= MAX_VOICE_FRAMES && d.every(f => typeof f === 'string' && f.length <= MAX_VOICE_FRAME_CHARS && BASE64.test(f));
+
 /** what a dedicated server plays: a co-op game (the Tower Run, a Single floor, …), one versus rule, or Discovery (all of them in turn) */
 export type ServerMode = 'coop' | 'quick' | 'brawl' | 'bossrush' | 'endless' | 'discovery' | 'gungame' | 'coinop' | 'score' | 'king' | 'rounds' | 'capture' | 'conquest';
 export const SERVER_MODES: ServerMode[] = ['coop', 'quick', 'brawl', 'bossrush', 'endless', 'discovery', 'gungame', 'coinop', 'score', 'king', 'rounds', 'capture', 'conquest'];
@@ -147,6 +154,9 @@ export type ClientMessage =
   | { type: 'vote'; choice: 0 | 1 }
   | { type: 'team'; team: 0 | 1 | null }
   | { type: 'ready'; ready: boolean }
+  /** voice chat while the talk key is held: a few opus frames. (Hosts before 1.6.21 drop it, like any message they
+   *  do not know: no new protocol version needed) */
+  | { type: 'voice'; d: string[] }
   /** the server list asking who is there (answered with 'info', then the connection is closed) */
   | { type: 'info' }
   | { type: 'leave' };
@@ -159,6 +169,8 @@ export type HostMessage =
   | ({ type: 'info' } & ServerInfo)
   | { type: 'start'; seed: number; difficulty: Difficulty; players: LobbyPlayer[]; mode?: RunMode; maps?: string[]; unlocked?: string[]; versus?: { mode: VersusMode; rule: VersusRule; chaos?: boolean; boss?: boolean; teams?: Record<number, 0 | 1> }; mapId?: string; view?: ViewMode }
   | { type: 'snap'; state: SnapState; events: SimEvent[] }
+  /** someone's voice, passed on by the host (`from`: their player id) */
+  | { type: 'voice'; from: number; d: string[] }
   | { type: 'bye'; reason: 'hostLeft' };
 
 export type Message = ClientMessage | HostMessage;
@@ -221,6 +233,10 @@ export function parseMessage(raw: string): Message | null {
       return { type: 'info', name: m.name.slice(0, MAX_SERVER_NAME), mode: m.mode as ServerMode, players: m.players, bots: Math.min(m.players, (m.bots as number | undefined) ?? 0), max: m.max, version: m.version.slice(0, 16), protocol: m.protocol, playing: m.playing, ...(m.map ? { map: m.map as string } : {}), ...(m.rule ? { rule: m.rule as string } : {}), ...(typeof m.fixed === 'boolean' ? { fixed: m.fixed } : {}), ...(m.difficulty ? { difficulty: m.difficulty as string } : {}), ...(m.view ? { view: m.view as ViewMode } : {}), ...(KEEP_WEAPONS.includes(m.keep as KeepWeapons) ? { keep: m.keep as KeepWeapons } : {}) };
     case 'leave':
       return { type: 'leave' };
+    case 'voice':
+      if (!validFrames(m.d)) return null;
+      // (from the host it says whose voice it is; a client's own word for that is never taken, see HostSession)
+      return m.from === undefined ? { type: 'voice', d: m.d } : isNum(m.from) ? { type: 'voice', from: m.from, d: m.d } : null;
     case 'welcome':
       return isNum(m.playerId) ? { type: 'welcome', playerId: m.playerId } : null;
     case 'reject':

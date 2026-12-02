@@ -17,6 +17,9 @@ publish:
   repo: cube-crashers
 mac:
   category: public.app-category.games
+  # voice chat: macOS asks once whether the game may use the microphone (without this text it would close the app)
+  extendInfo:
+    NSMicrophoneUsageDescription: Cube Crashers uses the microphone for voice chat while you hold the talk key.
   target:
     # zip is what the macOS auto-updater downloads; dmg is for people installing by hand
     - target: dmg

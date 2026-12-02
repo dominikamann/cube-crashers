@@ -21,6 +21,8 @@ import { ACTIONS, assignKey, canBind, DEFAULT_BINDINGS, keyLabel, validBindings,
 export interface Settings {
   music: number;
   sfx: number;
+  /** how loud the other players' voices are (voice chat), 0 to 1 */
+  voices: number;
   name: string;
   difficulty: Difficulty;
   /** versus: how well the bots play */
@@ -78,6 +80,10 @@ export interface Settings {
   bindings: Bindings;
   /** colours and shapes that do not rely on telling red from green */
   colorBlind: boolean;
+  /** voice chat: everybody else muted (the lobby's and the pause menu's button, Settings → Sound) */
+  voiceMuted: boolean;
+  /** voice chat: one's own microphone off (the talk key sends nothing) */
+  micOff: boolean;
 }
 
 const TIP_COUNT = 16;
@@ -112,7 +118,7 @@ const ICONS = {
 };
 const SETTINGS_KEY = 'cube-crashers.settings';
 const SCORES_KEY = 'cube-crashers.scores';
-const DEFAULTS: Settings = { music: 0.8, sfx: 0.9, name: '', difficulty: 'ultraLow', versusBots: 'low', lanGame: 'run', brawlMap: 'arena', rushMap: 'own', steerWithMouse: false, mouseSensitivity: 1, showMap: true, graphics: 'high', damageNumbers: true, showFps: false, killCam: true, color: null, character: null, localPlayers: 1, quickMap: 'floor01', versusMode: 'ffa', versusRule: 'score', versusMap: 'neon', versusSize: 4, versusChaos: false, versusKeep: 'none', splitTogether: true, versusDiscovery: true, servers: [], bindings: { ...DEFAULT_BINDINGS }, colorBlind: false };
+const DEFAULTS: Settings = { music: 0.8, sfx: 0.9, voices: 1, name: '', difficulty: 'ultraLow', versusBots: 'low', lanGame: 'run', brawlMap: 'arena', rushMap: 'own', steerWithMouse: false, mouseSensitivity: 1, showMap: true, graphics: 'high', damageNumbers: true, showFps: false, killCam: true, color: null, character: null, localPlayers: 1, quickMap: 'floor01', versusMode: 'ffa', versusRule: 'score', versusMap: 'neon', versusSize: 4, versusChaos: false, versusKeep: 'none', splitTogether: true, versusDiscovery: true, servers: [], bindings: { ...DEFAULT_BINDINGS }, colorBlind: false, voiceMuted: false, micOff: false };
 
 /** words for the name of a player who did not pick one */
 export const FUN_NAMES = {
@@ -141,6 +147,9 @@ export function loadSettings(): Settings {
     if (![0.5, 1, 1.5, 2, 3].includes(loaded.mouseSensitivity)) loaded.mouseSensitivity = 1;
     loaded.bindings = validBindings(loaded.bindings);
     loaded.colorBlind = loaded.colorBlind === true;
+    loaded.voiceMuted = loaded.voiceMuted === true;
+    loaded.micOff = loaded.micOff === true;
+    if (typeof loaded.voices !== 'number' || !(loaded.voices >= 0 && loaded.voices <= 1)) loaded.voices = 1;
     if (!isCharacter(loaded.character)) loaded.character = null;
     if (!DIFFICULTIES.includes(loaded.versusBots)) loaded.versusBots = 'low';
     if (!['run', 'quick', 'bossrush', 'brawl', 'endless', 'versus'].includes(loaded.lanGame)) loaded.lanGame = 'run';
@@ -298,12 +307,89 @@ export interface LanActions {
   viewMode(): 'both' | 'fp' | 'top';
   /** host: what Start will begin, for the badges in everyone's lobby */
   setGame(game: GameInfo): void;
+  /** voice chat: mute one player for oneself, or hear them again; whether they are muted */
+  toggleVoiceMute(id: number): void;
+  voiceMuted(id: number): boolean;
 }
+
+/** the microphone of a player in the lobby: in their colour, lit while they talk (see markVoices), struck through when muted */
+export const MIC_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11.5" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21M8.5 21h7"/><path class="mic-slash" d="M4 3.5l16 17"/></svg>';
+
+/** what a microphone button needs: mute one player for oneself, and whether they are */
+interface VoiceMutes {
+  toggleVoiceMute(id: number): void;
+  voiceMuted(id: number): boolean;
+}
+
+/** the pause menu of a game with others: everyone's microphone, to mute one of them or all at once */
+export interface PauseVoice extends VoiceMutes {
+  /** who is in the game now (asked each time the menu is drawn, also when coming back from the settings) */
+  players(): { id: number; name: string; color: number }[];
+  me: number;
+  allMuted(): boolean;
+  setAllMuted(on: boolean): void;
+}
+
+/** a player's microphone (the lobby, the pause menu): their colour, lit while they talk (markVoices), a click mutes
+ *  them for oneself and strikes it through; one's own only lights up */
+function micButton(p: { id: number; name: string; color: number }, me: number, voice: VoiceMutes, click: () => void = () => {}): HTMLElement {
+  const mine = p.id === me;
+  const mic = document.createElement('button');
+  // (one's own: on or off for oneself; another's: muted for oneself)
+  const label = (off: boolean) => (mine ? t(off ? 'voice.micOn' : 'voice.micOff') : t(off ? 'voice.unmute' : 'voice.mute', { name: p.name }));
+  const draw = () => {
+    const off = voice.voiceMuted(p.id);
+    mic.className = `voice-mic${off ? ' muted' : ''}${mine ? ' mine' : ''}`;
+    mic.title = label(off);
+    mic.setAttribute('aria-label', label(off));
+    mic.setAttribute('aria-pressed', String(off));
+  };
+  mic.dataset.id = String(p.id);
+  mic.dataset.name = p.name;
+  mic.style.setProperty('--who', cssColor(playerColor(p.color)));
+  mic.innerHTML = MIC_SVG;
+  draw();
+  mic.addEventListener('click', e => {
+    click();
+    // (no ring left behind after a mouse click; a controller or the keyboard keeps its place)
+    if ((e as MouseEvent).detail > 0) mic.blur();
+    voice.toggleVoiceMute(p.id);
+    draw();
+  });
+  return mic;
+}
+
+/** the speaker of "mute all" in the pause menu: struck through like a microphone when everybody is muted */
+const SPEAKER_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12.5 5v14l-5-4.5H4z" fill="currentColor"/><path d="M16 9a4.5 4.5 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="mic-slash" d="M4 3.5l16 17"/></svg>';
+
+/** Lights the microphones (lobby, pause menu) of whoever talks right now (called every frame: the lobby itself is only
+ *  drawn again when something in it changes). */
+export function markVoices(talking: number[], me: number, mutedOf: (id: number) => boolean, allMuted: boolean, stamp: string): void {
+  // (nothing to do while nothing changes: no lookup every frame)
+  const key = `${talking.join(',')}|${stamp}`;
+  const screen = document.querySelector('.screen');
+  if (key === lastVoices.key && screen === lastVoices.screen) return;
+  lastVoices = { key, screen };
+  for (const mic of document.querySelectorAll<HTMLElement>('.voice-mic[data-id]')) {
+    const id = Number(mic.dataset.id);
+    const off = mutedOf(id);
+    mic.classList.toggle('talking', talking.includes(id));
+    // (struck through: muted one by one, everybody muted at once, or one's own off; also when it could not be used)
+    mic.classList.toggle('muted', off);
+    mic.setAttribute('aria-pressed', String(off));
+    // (what a click does now: one's own on or off; another's, or nothing while everybody is muted)
+    const locked = id !== me && allMuted;
+    mic.classList.toggle('locked', locked);
+    mic.title = id === me ? t(off ? 'voice.micOn' : 'voice.micOff') : locked ? t('voice.unmuteAll') : t(off ? 'voice.unmute' : 'voice.mute', { name: mic.dataset.name ?? '' });
+    mic.setAttribute('aria-label', mic.title);
+  }
+}
+let lastVoices: { key: string; screen: Element | null } = { key: '', screen: null };
 
 export interface Screens {
   title(): void;
   /** `live`: a game with others that goes on while this menu is open */
-  pause(live?: boolean, leave?: { label: string; action: () => void }): void;
+  pause(live?: boolean, leave?: { label: string; action: () => void }, voice?: PauseVoice): void;
   /** `leave`: in a game with others, the way out of it (back to the list one came from) instead of "Main menu" */
   result(won: boolean, summary: RunSummary, again?: { label: string; action: () => void }, leave?: { label: string; action: () => void }): void;
   /**
@@ -343,7 +429,8 @@ export function createScreens(root: HTMLElement, actions: ScreenActions, setting
     screen.className = `screen ${cls}`;
     build(screen);
     layer.append(screen);
-    screen.querySelector<HTMLButtonElement>('button')?.focus();
+    // (not a player's microphone: Enter on a screen just drawn must not mute anyone)
+    screen.querySelector<HTMLButtonElement>('button:not(.voice-mic)')?.focus();
   }
 
   /** the match that just ended, for the lobby (see setLastMatch); its `next` goes once */
@@ -895,8 +982,8 @@ export function createScreens(root: HTMLElement, actions: ScreenActions, setting
       chips(t('settings.fps'), onOff, () => settings.showFps, v => (settings.showFps = v));
 
       section(t('settings.sound'), true);
-      for (const key of ['music', 'sfx'] as const) {
-        const label = t(key === 'music' ? 'settings.music' : 'settings.sfx');
+      for (const key of ['music', 'sfx', 'voices'] as const) {
+        const label = t(key === 'music' ? 'settings.music' : key === 'sfx' ? 'settings.sfx' : 'settings.voices');
         const input = document.createElement('input');
         input.type = 'range';
         input.min = '0';
@@ -916,6 +1003,9 @@ export function createScreens(root: HTMLElement, actions: ScreenActions, setting
           changed();
         });
       }
+      chips(t('settings.mic'), onOff, () => !settings.micOff, v => (settings.micOff = !v));
+      chips(t('settings.voice'), onOff, () => !settings.voiceMuted, v => (settings.voiceMuted = !v));
+      text(card, 'div', 'settings-note', t('settings.voiceHint'));
 
       section(t('settings.about'));
       text(row(t('settings.version')), 'span', 'settings-version', `v${APP_VERSION}`);
@@ -1289,15 +1379,56 @@ export function createScreens(root: HTMLElement, actions: ScreenActions, setting
         }
       });
     },
-    pause(live = false, leave) {
-      back = () => api.pause(live, leave);
+    pause(live = false, leave, voice) {
+      back = () => api.pause(live, leave, voice);
       show('', s => {
         text(s, 'h2', '', t(live ? 'pause.titleLive' : 'pause.title'));
         if (live) text(s, 'p', 'pause-live', t('pause.live'));
-        button(s, t('menu.resume'), actions.resume, true);
-        button(s, t('menu.settings'), settingsScreen);
-        if (leave) button(s, leave.label, leave.action);
-        else button(s, t('menu.mainMenu'), actions.mainMenu);
+        // the three ways on side by side; the voice chat's box below
+        const ways = document.createElement('div');
+        ways.className = 'row2 pause-ways';
+        s.append(ways);
+        button(ways, t('menu.resume'), actions.resume, true);
+        button(ways, t('menu.settings'), settingsScreen);
+        if (leave) button(ways, leave.label, leave.action);
+        else button(ways, t('pause.endGame'), actions.mainMenu);
+        // voice chat: who is in the game, each with their microphone (a click mutes them), and everybody at once
+        const inRoom = voice?.players() ?? [];
+        if (voice && inRoom.length > 1) {
+          const box = document.createElement('div');
+          box.className = 'pause-voice';
+          for (const p of inRoom) {
+            const row = document.createElement('div');
+            row.className = 'pause-voice-row';
+            row.append(micButton(p, voice.me, voice, actions.click));
+            text(row, 'span', 'pause-voice-name', p.id === voice.me ? `${p.name} (${t('lobby.you')})` : p.name);
+            box.append(row);
+          }
+          // everybody at once: a row like a player's, with a speaker (struck through when all are muted)
+          const all = document.createElement('button');
+          all.className = 'pause-voice-row pause-voice-all';
+          const icon = document.createElement('span');
+          icon.innerHTML = SPEAKER_SVG;
+          const label = text(all, 'span', 'pause-voice-name', '');
+          all.prepend(icon);
+          const drawAll = () => {
+            const on = voice.allMuted();
+            icon.className = `voice-mic${on ? ' muted' : ''}`;
+            label.textContent = t(on ? 'voice.unmuteAll' : 'voice.muteAll');
+            all.setAttribute('aria-pressed', String(on));
+          };
+          drawAll();
+          all.addEventListener('click', e => {
+            actions.click();
+            if (e.detail > 0) all.blur();
+            voice.setAllMuted(!voice.allMuted());
+            drawAll();
+          });
+          // (on top: a list of ten players would push it out of reach)
+          box.prepend(all);
+          s.append(box);
+        }
+
       });
     },
     result(won, r, again, leave) {
@@ -1327,6 +1458,8 @@ export function createScreens(root: HTMLElement, actions: ScreenActions, setting
         // (between matches they say what the next one is, its rule and arena: right under the box's title, not above
         // it, where they could as well be the match just played)
         if (server && !server.running) gameBadges(s, { ...server, difficulty });
+        // (a LAN host's pick, for those who join it, in the same place: how hard only once there is a game it is for)
+        if (!server && !isHost && game) gameBadges(s, { ...game, difficulty });
         const list = document.createElement('div');
         list.className = 'lobby txt';
         // rows as even as they come: 4 as 2 + 2, 5 as 3 + 2, 7 as 4 + 3, 10 as 5 + 5, never one left alone
@@ -1340,9 +1473,15 @@ export function createScreens(root: HTMLElement, actions: ScreenActions, setting
           // (a name stays on one line: a long one ends in an ellipsis rather than breaking the row in two)
           const name = document.createElement('span');
           name.className = 'lobby-name';
-          name.textContent = `${p.name}${p.id === 0 ? ' ★' : ''}${p.bot ? ' 🤖' : ''}${p.id === me ? ` (${t('lobby.you')})` : ''}`;
+          name.textContent = p.name;
+          // (the star of the host and a bot's robot are not in the pixel font: their own spans, set level with the text)
+          if (p.id === 0) text(name, 'span', 'lobby-tag star', '\u2605');
+          if (p.bot) text(name, 'span', 'lobby-tag', '\u{1F916}');
+          if (p.id === me) name.append(` (${t('lobby.you')})`);
           name.title = p.name;
-          row.append(swatch, name);
+          // voice chat: a person's microphone in their colour stands where a bot has its square: lit while they talk,
+          // a click mutes them for oneself
+          row.append(p.bot ? swatch : micButton(p, me, lan), name);
           // who has said they are ready, for everyone to see (the bots always are)
           if (p.ready && !p.bot) text(row, 'span', 'lobby-ready', t('lobby.isReady'));
           // team wish: everyone sets their own, the others see it (not on a server that never plays teams, nor when
@@ -1384,10 +1523,12 @@ export function createScreens(root: HTMLElement, actions: ScreenActions, setting
         if (isHost) {
           // the host's card: what to play, row by row. A label on the left, the choices on the right; a click on a
           // game starts it for everyone
-          text(s, 'p', 'lobby-hint', t('lobby.hostHint'));
+          const hint = text(s, 'p', 'lobby-hint', t('lobby.hostHint'));
           const card = document.createElement('div');
           card.className = 'setup-body lobby-card';
-          s.append(card);
+          // (the game to pick stands at the top of the box, above who is in, like the next match on a server)
+          s.insertBefore(card, list);
+          s.insertBefore(hint, card);
           const rowOf = (title: string) => {
             const g = document.createElement('div');
             g.className = 'setup-row';
@@ -1487,19 +1628,15 @@ export function createScreens(root: HTMLElement, actions: ScreenActions, setting
             // (it stays the yellow button once pressed: only its text says so, a click takes it back)
             button(row, ready ? t('lobby.isReady') : t('lobby.ready'), () => lan.setReady(!ready), true);
             button(row, t('lobby.leave'), lan.leave);
+            // (when the match starts stands under the buttons)
+            row.after(bar);
             text(s, 'p', 'credits-small', t('lobby.readyHint'));
           }
         } else {
-          // what the host has picked (an older host does not say: then just how hard it is) and what happens now,
-          // together in one bar
+          // what happens now (what the host has picked stands under the box's title)
           const bar = document.createElement('div');
           bar.className = 'lobby-status';
           s.append(bar);
-          // (how hard only once there is a game it is for: before the host has picked one it would say nothing)
-          if (game) {
-            gameBadges(bar, { ...game, difficulty });
-            text(bar, 'span', 'lobby-sep', '');
-          }
           text(bar, 'span', 'lobby-wait', t(game?.running ? 'lobby.runningLan' : game ? 'lobby.waitingStart' : 'lobby.waiting'));
         }
         // Leave on the left; for the host, Start on the right: now it begins, with the game picked above

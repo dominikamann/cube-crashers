@@ -46,6 +46,24 @@ describe('key bindings', () => {
     expect(odd.twirl).toBeUndefined();
   });
 
+  it('a new action from an update gets its default key, or a free one if that key is taken', () => {
+    const { talk: _, ...before } = DEFAULT_BINDINGS;
+    // saved before talking came, dancing on T: dancing moves to G and talking takes T, as for a new player
+    const old = validBindings({ ...before, dance: 'KeyT' });
+    expect(old.dance).toBe('KeyG');
+    expect(old.talk).toBe('KeyT');
+    // G taken by something else: dancing stays on T, talking takes X
+    const busy = validBindings({ ...before, dance: 'KeyT', use: 'KeyG' });
+    expect(busy.dance).toBe('KeyT');
+    expect(busy.talk).toBe('KeyX');
+    // T was free: talking gets it
+    expect(validBindings({ ...before, dance: 'KeyF' }).talk).toBe('KeyT');
+    // T and X taken as well: the next free one
+    const mine = validBindings({ ...before, dance: 'KeyT', use: 'KeyG', jump: 'KeyX' });
+    expect(mine.jump).toBe('KeyX');
+    expect(mine.talk).toBe('KeyB');
+  });
+
   it('two actions on one key fall back to the defaults', () => {
     expect(validBindings({ ...DEFAULT_BINDINGS, use: 'Space' })).toEqual(DEFAULT_BINDINGS);
   });

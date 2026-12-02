@@ -52,6 +52,14 @@ function createWindow() {
   // the window only ever shows the game: no navigation, no pop-ups (e.g. a file dropped on the window);
   // the credits links open in the system browser (or the mail program)
   win.webContents.on('will-navigate', e => e.preventDefault());
+  // the microphone (voice chat) only for the game's own page and only as audio: no camera, no other page. Other
+  // requests (the pointer capture of first person, full screen) are granted as before
+  const ownPage = url => typeof url === 'string' && (url.startsWith('file://') || (!!devUrl && url.startsWith(devUrl)));
+  win.webContents.session.setPermissionRequestHandler((contents, permission, callback, details) => {
+    if (permission !== 'media') return callback(true);
+    const types = details?.mediaTypes ?? [];
+    callback(ownPage(details?.requestingUrl ?? contents.getURL()) && types.length > 0 && types.every(t => t === 'audio'));
+  });
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (EXTERNAL_LINKS.includes(url)) shell.openExternal(url);
     return { action: 'deny' };

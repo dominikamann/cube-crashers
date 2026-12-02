@@ -678,7 +678,8 @@ window when you pressed V, the game cannot capture it: *Click to aim* appears, a
 | `Z` | Zoom out / in |
 | `M` | Show or hide the minimap (in first person it is smaller and see-through anyway) |
 | `C` | Quick messages: then `1` Help! · `2` Over here! (at the crosshair) · `3` Nest here! · `4` Need coins! · `5` Nice! · `6` GG |
-| `T` | Dance: your character does its dance, for everyone to see (it ends when you walk on) |
+| `G` | Dance: your character does its dance, for everyone to see (it ends when you walk on) |
+| `T` (hold) | Voice chat online and on the LAN: everyone hears you while you hold it, in the lobby too. A click on a microphone in the lobby or the pause menu mutes that player (or your own); *Mute all* in the pause menu mutes everybody else |
 | `H` | Team overview: everyone in the team with their lives, for ten seconds (it also shows for a moment when a teammate loses a life) |
 | Middle mouse button | Ping: "Over here!" at the crosshair, for everyone |
 | `Tab` (hold) | The board of who stands where: points, kills and falls in versus (teams apart), score, kills, coins, helping up and falls in a co-op game |
@@ -1062,7 +1063,7 @@ the dependencies, `npm run licenses` writes that list again (a test fails until 
 
 ## Privacy
 
-The game has no account, no ads, no tracking and no analytics. What it stores and what it sends (updates and the server list from GitHub, your name to the servers you join) is in its privacy policy: [English](https://cubecrashers.amannlabs.eu/privacy-game.html) · [Deutsch](https://cubecrashers.amannlabs.eu/datenschutz-spiel.html). The credits link it too.
+The game has no account, no ads, no tracking and no analytics. What it stores and what it sends (updates and the server list from GitHub, your name to the servers you join, your voice to the other players while you hold the talk key) is in its privacy policy: [English](https://cubecrashers.amannlabs.eu/privacy-game.html) · [Deutsch](https://cubecrashers.amannlabs.eu/datenschutz-spiel.html). The credits link it too.
 
 ## License
 

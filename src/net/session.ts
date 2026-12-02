@@ -21,6 +21,9 @@ export const BOT_IDS = 1000;
 export const SEAT_HOLD_MS = 60_000;
 /** how long a versus vote stays open */
 export const VOTE_SECONDS = 30;
+/** voice chat: a client may send this many voice messages a second (one every 60 ms is what the game sends) */
+export const VOICE_PER_SECOND = 25;
+
 /** names for bots that fill a match up */
 const BOT_NAMES = ['Bot Turbo', 'Bot Pixel', 'Bot Crispy', 'Bot Wobbly', 'Bot Sneaky', 'Bot Cosmic', 'Bot Funky', 'Bot Lucky', 'Bot Zippy', 'Bot Mango'];
 
@@ -83,6 +86,29 @@ export class HostSession {
     });
   }
 
+  /** voice chat on the host's own screen: someone's voice (not on a dedicated server, which only passes it on) */
+  onVoice: ((from: number, frames: string[]) => void) | null = null;
+  /** voice messages per client in the current second, so nobody floods the others */
+  private voiceCount = new Map<number, { second: number; n: number }>();
+
+  /** The host speaks: its voice goes to everyone in the lobby. */
+  sendVoice(frames: string[]): void {
+    this.sendRaw('all', JSON.stringify({ type: 'voice', from: 0, d: frames }));
+  }
+
+  /** a client's voice goes to everyone else in the lobby (and to the host's own speakers) */
+  private passVoice(from: number, frames: string[]): void {
+    if (!this.lobby.some(p => p.id === from && !p.bot)) return;
+    const second = Math.floor(this.now() / 1000);
+    const c = this.voiceCount.get(from);
+    if (c && c.second === second) {
+      if (++c.n > VOICE_PER_SECOND) return;
+    } else this.voiceCount.set(from, { second, n: 1 });
+    const data = JSON.stringify({ type: 'voice', from, d: frames });
+    for (const p of this.lobby) if (p.id !== 0 && p.id !== from && !p.bot) this.net.send(p.id, data);
+    this.onVoice?.(from, frames);
+  }
+
   /** who each client is across connections (the key of its hello) */
   private keys = new Map<number, string>();
   /** seats kept for those whose connection broke off during a game: what they had, until when it is kept */
@@ -100,6 +126,7 @@ export class HostSession {
     if (was < 0) return;
     this.lobby.splice(was, 1);
     this.unlockedBy.delete(peer);
+    this.voiceCount.delete(peer);
     this.pending.delete(peer);
     this.lastInput.delete(peer);
     const s = this.sim, body = s?.players.find(p => p.id === peer);
@@ -385,7 +412,11 @@ export class HostSession {
       if (!p || this.sim) return;
       p.ready = m.ready;
       this.broadcastLobby();
+    } else if (m.type === 'voice') {
+      // (whose voice it is, is the connection's: whatever `from` a client wrote in is not taken)
+      this.passVoice(from, m.d);
     } else if (m.type === 'leave') {
+      this.voiceCount.delete(from);
       const i = this.lobby.findIndex(p => p.id === from);
       // (whoever says goodbye is gone for good: no seat is kept)
       this.keys.delete(from);
@@ -604,6 +635,9 @@ export class ClientSession {
         this.lastHeard = this.now();
         if (this.view && applySnapshot(this.view, m.state)) this.events.push(...m.events);
         break;
+      case 'voice':
+        if ('from' in m && m.from !== this.playerId) this.onVoice?.(m.from, m.d);
+        break;
       case 'bye':
         this.bye = true;
         this.status = 'hostLeft';
@@ -613,6 +647,15 @@ export class ClientSession {
 
   /** the versus vote the host is running, if any */
   vote: LobbyVote | null = null;
+
+  /** voice chat: someone else's voice, as the host passed it on */
+  onVoice: ((from: number, frames: string[]) => void) | null = null;
+
+  /** Speaks: a few opus frames for everyone else (in the lobby and in the game). */
+  sendVoice(frames: string[]): void {
+    if (this.status !== 'lobby' && this.status !== 'playing') return;
+    this.net.send('all', JSON.stringify({ type: 'voice', d: frames }));
+  }
 
   castVote(choice: 0 | 1): void {
     this.net.send('all', JSON.stringify({ type: 'vote', choice }));
