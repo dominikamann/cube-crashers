@@ -14,6 +14,8 @@ describe('who leads, under a call of the time left', () => {
     s.versus!.scores[a.id] = 11;
     s.versus!.scores[b.id] = 7;
     expect(standing(s)).toBe('Anna leads · 4 more kills win');
+    expect(standing(s, a.id)).toBe('You lead · 4 more kills win');
+    expect(standing(s, b.id)).toBe('Anna leads · 4 more kills win');
     s.versus!.scores[a.id] = 14;
     expect(standing(s)).toBe('Anna leads · 1 more kill wins');
     s.versus!.scores[b.id] = 14;

@@ -533,7 +533,7 @@ export function createHud(root: HTMLElement, onShop: ShopActions): Hud {
             break;
           case 'timeLeft':
             // (and under it who leads, and how much they still need to win)
-            toast(e.seconds >= 120 ? t('toast.minutesLeft', { n: e.seconds / 60 }) : e.seconds === 60 ? t('toast.minuteLeft') : t('toast.secondsLeft', { n: e.seconds }), e.seconds <= 60 ? 'final' : 'warn', standing(s));
+            toast(e.seconds >= 120 ? t('toast.minutesLeft', { n: e.seconds / 60 }) : e.seconds === 60 ? t('toast.minuteLeft') : t('toast.secondsLeft', { n: e.seconds }), e.seconds <= 60 ? 'final' : 'warn', standing(s, p.id));
             break;
           case 'gunLevel':
             if (e.playerId === p.id) toast(t('toast.gunLevel', { weapon: t(`weapon.${e.weapon}` as 'weapon.bomb') }), 'good');

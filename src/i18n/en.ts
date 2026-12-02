@@ -553,6 +553,7 @@ export const en = {
   'toast.secondsLeft': 'Only {n} seconds left!',
   'lead.leads': '{who} leads · {togo}',
   'lead.level': 'Neck and neck · {togo}',
+  'lead.you': 'You lead · {togo}',
   'lead.kill': '1 more kill wins',
   'lead.kills': '{n} more kills win',
   'lead.point': '1 more point wins',
