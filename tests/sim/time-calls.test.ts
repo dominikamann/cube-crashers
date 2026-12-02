@@ -15,7 +15,7 @@ describe('the time a versus match has left', () => {
     expect(VERSUS.gungameMinutes).toBe(15);
   });
 
-  it('is called out at 3, 2 and 1 minutes and 30 seconds before the end, each once', () => {
+  it('is called out every full minute and at 30 seconds before the end, each once', () => {
     const s = match('score');
     run(s, 10 * TICK_RATE);
     expect(s.phase).toBe('playing');
@@ -24,15 +24,18 @@ describe('the time a versus match has left', () => {
     expect(calls(run(s, 180 * TICK_RATE))).toEqual([180, 120, 60, 30]);
   });
 
-  it('calls out 10 and 5 minutes in a long match', () => {
-    const s = match('gungame');
-    const events: SimEvent[] = [];
-    while (s.tick < s.versus!.endsAt - 299 * TICK_RATE) {
-      // (skip the quiet minutes in between: only the ticks round a call are played)
-      const next = [600, 300].map(x => s.versus!.endsAt - x * TICK_RATE).find(at => at > s.tick + TICK_RATE);
-      if (next !== undefined && s.tick < next - TICK_RATE) s.tick = next - TICK_RATE;
-      events.push(...run(s, 2 * TICK_RATE));
+  it('a whole match calls out every minute it has left, but not its full length at the kick-off', () => {
+    const s = match('score');
+    const v = s.versus!;
+    expect(v.endsAt - s.tick).toBe(10 * 60 * TICK_RATE);
+    const events: SimEvent[] = [...run(s, 2)];
+    while (s.tick < v.endsAt - 29 * TICK_RATE) {
+      // (skip the quiet seconds in between: only the ticks round each full minute and the last call are played)
+      const marks = [...Array.from({ length: 10 }, (_, i) => (10 - i) * 60), VERSUS.lastCallSeconds].map(x => v.endsAt - x * TICK_RATE);
+      const next = marks.find(at => at > s.tick + 1);
+      if (next !== undefined && s.tick < next - 2) s.tick = next - 2;
+      events.push(...run(s, 4));
     }
-    expect(calls(events)).toEqual([600, 300]);
+    expect(calls(events)).toEqual([540, 480, 420, 360, 300, 240, 180, 120, 60, 30]);
   });
 });

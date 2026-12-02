@@ -26,6 +26,7 @@ export type SoundId =
   | 'tower_medic'
   | 'playerHit'
   | 'groundHurt'
+  | 'kickoff'
   | 'vehicleHit'
   | 'hitConfirm'
   | 'killConfirm'
@@ -283,6 +284,12 @@ export const SOUNDS: Record<SoundId, SynthParams[]> = {
   // a soft two-note chime, like a hospital call bell
   tower_medic: notes('sine', [784, 1047], 0.09, 0.05, 0.25),
   playerHit: [{ wave: 'square', freq: 300, freqEnd: 150, attack: 0.001, sustain: 0.02, decay: 0.06, volume: 0.07 }],
+  // the kick-off: a referee's whistle, a short blast and a long one with the pea rattling in it
+  kickoff: [
+    { wave: 'sine', freq: 2750, attack: 0.008, sustain: 0.09, decay: 0.03, volume: 0.085, vibrato: { rate: 32, depth: 110 } },
+    { wave: 'sine', freq: 2750, freqEnd: 2650, attack: 0.01, sustain: 0.42, decay: 0.12, volume: 0.095, vibrato: { rate: 34, depth: 140 }, at: 0.17 },
+    { wave: 'noise', freq: 900, attack: 0.01, sustain: 0.42, decay: 0.1, volume: 0.02, lowpass: 5200, at: 0.17 },
+  ],
   // the glitch (the swamp, the live grating) biting at your feet, four times a second: a soft, low crackle, not a hit
   groundHurt: [{ wave: 'noise', freq: 600, attack: 0.004, sustain: 0.02, decay: 0.05, volume: 0.025, lowpass: 700 }],
   // a clank on metal (or a unicorn's hide): the vehicle took it
@@ -850,8 +857,8 @@ export function soundsForEvent(e: SimEvent, team?: 0 | 1, me?: number): { id: So
     case 'raceWreck':
       return one('kartDestroyed');
     case 'countdown':
-      // a beep for every number, rising, and a fanfare at GO!
-      return e.n > 0 ? one('comboUp', 0.7 + 0.07 * (6 - e.n)) : one('elevatorOpen', 1.15);
+      // a beep for every number, rising, and the referee's whistle at GO!
+      return e.n > 0 ? one('comboUp', 0.7 + 0.07 * (6 - e.n)) : one('kickoff');
     case 'raceLap':
       return one('comboUp', 1 + 0.1 * Math.min(e.lap, 6));
     case 'raceEnd':

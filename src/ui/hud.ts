@@ -23,6 +23,7 @@ import { padAt } from '../sim/systems/towers';
 import { CAPTURE_RANGE, conquestHold, conquestLead, cubeHome, kingZone, side, VERSUS } from '../sim/systems/versus';
 import { KART, VEHICLES } from '../sim/systems/vehicles';
 import { TICK_RATE, type SimEvent, type SimState } from '../sim/types';
+import { standing } from './standing';
 import { createMinimap } from './minimap';
 import { bossHp } from '../sim/systems/boss';
 import { floorDef } from '../sim/config/floors';
@@ -531,7 +532,8 @@ export function createHud(root: HTMLElement, onShop: ShopActions): Hud {
             toast(t(`coinop.${e.rule}` as 'coinop.turbo'), 'final');
             break;
           case 'timeLeft':
-            toast(e.seconds >= 120 ? t('toast.minutesLeft', { n: e.seconds / 60 }) : e.seconds === 60 ? t('toast.minuteLeft') : t('toast.secondsLeft', { n: e.seconds }), e.seconds <= 60 ? 'final' : 'warn');
+            // (and under it who leads, and how much they still need to win)
+            toast(e.seconds >= 120 ? t('toast.minutesLeft', { n: e.seconds / 60 }) : e.seconds === 60 ? t('toast.minuteLeft') : t('toast.secondsLeft', { n: e.seconds }), e.seconds <= 60 ? 'final' : 'warn', standing(s));
             break;
           case 'gunLevel':
             if (e.playerId === p.id) toast(t('toast.gunLevel', { weapon: t(`weapon.${e.weapon}` as 'weapon.bomb') }), 'good');

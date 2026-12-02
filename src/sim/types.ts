@@ -616,6 +616,8 @@ export interface VersusState {
   limit: number;
   /** score race: the match ends at this tick */
   endsAt: number;
+  /** the tick it was set up at */
+  startedAt?: number;
   /** kills per player id */
   scores: Record<number, number>;
   teamScores: [number, number];

@@ -222,3 +222,13 @@ describe('the floor biting at your feet', () => {
     expect(Math.max(...SOUNDS.groundHurt.map(l => l.volume))).toBeLessThan(SOUNDS.playerHit[0].volume / 2);
   });
 });
+
+describe('the kick-off', () => {
+  it("is a referee's whistle at GO!, after the rising beeps", () => {
+    expect(soundsForEvent({ type: 'countdown', n: 0 }).map(x => x.id)).toEqual(['kickoff']);
+    expect(soundsForEvent({ type: 'countdown', n: 3 }).map(x => x.id)).toEqual(['comboUp']);
+    // (high and trilling, as a whistle is)
+    expect(Math.max(...SOUNDS.kickoff.map(l => l.freq))).toBeGreaterThan(2000);
+    expect(SOUNDS.kickoff.some(l => l.vibrato && l.vibrato.rate > 20)).toBe(true);
+  });
+});
