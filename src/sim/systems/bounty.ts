@@ -6,7 +6,7 @@ import { spotClear } from './ground';
 /**
  * What makes a kill count for more in a versus match where kills score (score race, coin-op chaos): the
  * bounty on whoever leads, a run of kills that everyone hears about, revenge, two kills in a row. And for every
- * versus match: Quad Damage, which shows up at the same spot again and again and draws everyone there.
+ * versus match: Quad Damage, which shows up now here, now there, and draws everyone to it.
  */
 export const BOUNTY = {
   /** a run of this many kills without falling is announced to everyone */
@@ -23,6 +23,9 @@ export const BOUNTY = {
   quadEveryTicks: 45 * TICK_RATE,
   quadLifeTicks: 30 * TICK_RATE,
   quadTicks: 15 * TICK_RATE,
+  /** how many of the power-up spots nearest the middle it takes turns between, at most this much further out than the nearest */
+  quadSpots: 4,
+  quadSpread: 10,
   quad: 4,
 };
 
@@ -88,29 +91,42 @@ export function endStreak(s: SimState, victim: Player): void {
   if (s.versus?.streaks) delete s.versus.streaks[victim.id];
 }
 
-/** where Quad Damage shows up: the power-up spot nearest the middle of the map (the same one every time) */
-function quadSpot(s: SimState): Vec2 | undefined {
+/**
+ * where Quad Damage may show up: the few power-up spots nearest the middle of the map, where the fighting is (none
+ * much further out than the nearest: on some maps the next ones lie out at the edges)
+ */
+function quadSpots(s: SimState): Vec2[] {
   const mid = { x: s.map.w / 2, z: s.map.h / 2 };
-  const spots = s.map.powerSpots.length > 0 ? s.map.powerSpots : s.map.crateSpots;
-  return [...spots].sort((a, b) => dist(a, mid) - dist(b, mid))[0];
+  const spots = (s.map.powerSpots.length > 0 ? s.map.powerSpots : s.map.crateSpots).map(p => ({ p, d: dist(p, mid) })).sort((a, b) => a.d - b.d);
+  return spots.filter(x => x.d <= spots[0].d + BOUNTY.quadSpread).slice(0, BOUNTY.quadSpots).map(x => x.p);
 }
 
 /**
- * Every versus match: Quad Damage comes back at its spot, as long as none lies there. Is the spot taken just then
- * (a power-up, a crate, a parked kart), it comes a second later, once the spot is free, not a whole round later.
+ * Every versus match: Quad Damage comes back now and then, as long as none lies there, each time somewhere else
+ * round the middle: on one of its spots that is free just then (no power-up, crate or parked kart on it), never the
+ * one it lay on last, so it has to be found. Is none free, it comes a second later, not a whole round later.
  */
 export function updateQuad(s: SimState): void {
   const v = s.versus;
   if (!v) return;
   v.nextQuadAt ??= s.tick + BOUNTY.quadFirstTicks;
   if (s.tick < v.nextQuadAt) return;
-  const at = quadSpot(s);
-  if (at && !s.powerups.some(p => p.kind === 'quad') && !spotClear(s, at)) {
+  if (s.powerups.some(p => p.kind === 'quad')) {
+    v.nextQuadAt = s.tick + BOUNTY.quadEveryTicks;
+    return;
+  }
+  const spots = quadSpots(s);
+  const last = v.quadSpot;
+  const free = spots.filter(p => spotClear(s, p) && !(last && p.x === last.x && p.z === last.z));
+  // (a map with a single spot has it come back there)
+  const pool = free.length > 0 ? free : spots.length === 1 && spotClear(s, spots[0]) ? spots : [];
+  if (pool.length === 0) {
     v.nextQuadAt = s.tick + TICK_RATE;
     return;
   }
+  const at = { ...s.rng.pick(pool) };
   v.nextQuadAt = s.tick + BOUNTY.quadEveryTicks;
-  if (!at || s.powerups.some(p => p.kind === 'quad')) return;
+  v.quadSpot = at;
   s.powerups.push({ id: s.nextId++, kind: 'quad', pos: { ...at }, expiresAt: s.tick + BOUNTY.quadLifeTicks });
   s.events.push({ type: 'powerupSpawned', kind: 'quad', pos: { ...at } });
 }

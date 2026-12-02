@@ -651,6 +651,8 @@ export interface VersusState {
   lastKillAt?: Record<number, number>;
   /** when Quad Damage shows up next */
   nextQuadAt?: number;
+  /** where it lay last (the next one shows up somewhere else) */
+  quadSpot?: Vec2;
 }
 
 export interface MazeState {

@@ -114,18 +114,34 @@ describe('Quad Damage', () => {
     }
   });
 
-  it('a spot that is taken just then only puts it off for a moment, not for a whole round', () => {
+  it('spots that are all taken just then only put it off for a moment, not for a whole round', () => {
     const s = match(2);
     s.crates = [];
     for (let i = 0; i < BOUNTY.quadFirstTicks - 1; i++) stepSim(s, []);
-    // something else lies right on the spot when it is due
-    const mid = { x: s.map.w / 2, z: s.map.h / 2 };
-    const spot = [...s.map.powerSpots].sort((p, q) => Math.hypot(p.x - mid.x, p.z - mid.z) - Math.hypot(q.x - mid.x, q.z - mid.z))[0];
-    s.powerups = [{ id: s.nextId++, kind: 'heart', pos: { ...spot }, expiresAt: s.tick + 3 * 60 } as (typeof s.powerups)[number]];
+    // something else lies on every spot near the middle when it is due
+    s.powerups = s.map.powerSpots.map(spot => ({ id: s.nextId++, kind: 'heart', pos: { ...spot }, expiresAt: s.tick + 3 * 60 }) as (typeof s.powerups)[number]);
     for (let i = 0; i < 10; i++) stepSim(s, []);
     expect(s.powerups.some(p => p.kind === 'quad')).toBe(false);
     s.powerups = [];
     for (let i = 0; i < 2 * 60; i++) stepSim(s, []);
     expect(s.powerups.some(p => p.kind === 'quad')).toBe(true);
+  });
+
+  it('shows up somewhere else each time, but always round the middle, where the fighting is', () => {
+    const s = match(2);
+    s.crates = [];
+    const mid = { x: s.map.w / 2, z: s.map.h / 2 };
+    const far = (p: { x: number; z: number }) => Math.hypot(p.x - mid.x, p.z - mid.z);
+    const nearest = Math.min(...s.map.powerSpots.map(far));
+    const seen: { x: number; z: number }[] = [];
+    for (let n = 0; n < 6; n++) {
+      // (each one is gone before the next is due)
+      while (!s.powerups.some(p => p.kind === 'quad')) stepSim(s, []);
+      const q = s.powerups.find(p => p.kind === 'quad')!;
+      seen.push({ ...q.pos });
+      s.powerups = [];
+    }
+    for (let i = 1; i < seen.length; i++) expect(seen[i]).not.toEqual(seen[i - 1]);
+    for (const p of seen) expect(far(p)).toBeLessThanOrEqual(nearest + BOUNTY.quadSpread);
   });
 });
