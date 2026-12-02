@@ -144,4 +144,15 @@ describe('Quad Damage', () => {
     for (let i = 1; i < seen.length; i++) expect(seen[i]).not.toEqual(seen[i - 1]);
     for (const p of seen) expect(far(p)).toBeLessThanOrEqual(nearest + BOUNTY.quadSpread);
   });
+
+  it('comes back where it lay last when every other spot round the middle stays taken', () => {
+    const s = match(2);
+    s.crates = [];
+    while (!s.powerups.some(p => p.kind === 'quad')) stepSim(s, []);
+    const first = { ...s.powerups.find(p => p.kind === 'quad')!.pos };
+    // (hearts lie on every other spot, for good)
+    s.powerups = s.map.powerSpots.filter(p => p.x !== first.x || p.z !== first.z).map(spot => ({ id: s.nextId++, kind: 'heart', pos: { ...spot }, expiresAt: Number.MAX_SAFE_INTEGER }) as (typeof s.powerups)[number]);
+    for (let i = 0; i < BOUNTY.quadEveryTicks + BOUNTY.quadLifeTicks + 2 * 60; i++) stepSim(s, []);
+    expect(s.powerups.find(p => p.kind === 'quad')?.pos).toEqual(first);
+  });
 });

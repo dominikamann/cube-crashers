@@ -653,6 +653,8 @@ export interface VersusState {
   nextQuadAt?: number;
   /** where it lay last (the next one shows up somewhere else) */
   quadSpot?: Vec2;
+  /** since when the next one has waited for a free spot other than that */
+  quadDueAt?: number;
 }
 
 export interface MazeState {

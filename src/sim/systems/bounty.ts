@@ -117,13 +117,17 @@ export function updateQuad(s: SimState): void {
   }
   const spots = quadSpots(s);
   const last = v.quadSpot;
-  const free = spots.filter(p => spotClear(s, p) && !(last && p.x === last.x && p.z === last.z));
-  // (a map with a single spot has it come back there)
-  const pool = free.length > 0 ? free : spots.length === 1 && spotClear(s, spots[0]) ? spots : [];
+  const clear = spots.filter(p => spotClear(s, p));
+  const elsewhere = clear.filter(p => !(last && p.x === last.x && p.z === last.z));
+  // (where it lay last only when no other spot has come free for a while: a single spot, or the others taken for
+  // good by parked karts)
+  const due = (v.quadDueAt ??= s.tick);
+  const pool = elsewhere.length > 0 ? elsewhere : s.tick - due >= BOUNTY.quadLifeTicks || clear.length === spots.length ? clear : [];
   if (pool.length === 0) {
     v.nextQuadAt = s.tick + TICK_RATE;
     return;
   }
+  v.quadDueAt = undefined;
   const at = { ...s.rng.pick(pool) };
   v.nextQuadAt = s.tick + BOUNTY.quadEveryTicks;
   v.quadSpot = at;
