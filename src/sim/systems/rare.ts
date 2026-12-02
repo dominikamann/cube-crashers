@@ -1,13 +1,14 @@
 import { spotClear } from './ground';
-import { carryingCube, jumpTicks } from './versus';
+import { carryingCube, jumpTicks, pvpDamage, rivals } from './versus';
 import { perchable } from '../map/perch';
 import { PLAYER_RADIUS } from '../config/balance';
 import { JETPACK, jetTank, RARE } from '../config/rare';
-import { BLOCKS_WALKER, hasLos, isFree, Tile, tileAt } from '../map/tilemap';
+import { BLOCKS_AIR, BLOCKS_WALKER, hasLos, isFree, moveCircle, Tile, tileAt } from '../map/tilemap';
 import { DT, type Enemy, type Player, type SimState, type Vec2 } from '../types';
 import { dist, targets } from '../util';
 import { damageEnemy, damageMany, explode, wormShare } from './combat';
 import { fireMissile, updateLocks } from './missile';
+import { damagePlayer, holdInBubble } from './player';
 
 /** In the air from a jump or on a jetpack: no contact, glitch or ground blast damage. */
 export function airborne(p: Player): boolean {
@@ -88,6 +89,8 @@ export function makeBubble(s: SimState, pos: Vec2, ownerId: number): void {
   const popAt = s.tick + RARE.bubble.stuckTicks;
   s.bubbles.push({ id: s.nextId++, pos: { ...pos }, ownerId, popAt });
   for (const e of targets(s)) if (dist(e.pos, pos) <= RARE.bubble.radius + e.radius) e.stuckUntil = popAt;
+  // versus: a rival in it is held too, for a shorter while
+  if (ownerId >= 0) for (const r of rivals(s, ownerId)) if (dist(r.pos, pos) <= RARE.bubble.radius + PLAYER_RADIUS) holdInBubble(s, r, popAt, RARE.bubble.rivalStuckTicks);
 }
 
 /** Fires the selected rare weapon. Returns true when something happened (for the event). */
@@ -108,6 +111,12 @@ export function fireRare(s: SimState, p: Player): boolean {
           e.frozenUntil = s.tick + c.frozenTicks;
         }
         damageEnemy(s, e, c.damage * part(e), r.kind, p.id);
+      }
+      // a rival in the stream is chilled too: slowed down for as long as it keeps hitting them, and hurt
+      for (const o of rivals(s, p.id)) {
+        if (!inCone(p.pos, p.aim, o.pos, c.range + PLAYER_RADIUS, c.halfConeDeg) || !hasLos(s.map, p.pos, o.pos) || s.tick < o.invulnUntil) continue;
+        o.slowUntil = s.tick + c.rivalSlowTicks;
+        damagePlayer(s, o, pvpDamage(c.damage), 'shot', p.id);
       }
       return true;
     }
@@ -140,6 +149,11 @@ export function fireRare(s: SimState, p: Player): boolean {
           e.knock.z *= c.maxKnock / k;
         }
       }
+      // a rival in the stream is blown away (not one in a vehicle, up on a wall or flying)
+      for (const o of rivals(s, p.id)) {
+        if (o.vehicleId !== null || o.perched || o.flying || !inCone(p.pos, p.aim, o.pos, c.range + PLAYER_RADIUS, c.halfConeDeg) || !hasLos(s.map, p.pos, o.pos)) continue;
+        moveCircle(s.map, o.pos, p.aim.x * c.rivalPush * DT, p.aim.z * c.rivalPush * DT, PLAYER_RADIUS, o.air > 0 ? BLOCKS_AIR : BLOCKS_WALKER);
+      }
       for (const coin of s.coins) {
         if (!inCone(p.pos, p.aim, coin.pos, c.range, c.halfConeDeg)) continue;
         const d = dist(coin.pos, p.pos) || 1;
@@ -160,8 +174,18 @@ export function fireRare(s: SimState, p: Player): boolean {
         .sort((a, b) => dist(a.pos, at) - dist(b.pos, at))
         .slice(0, c.chain);
       damageMany(s, next, c.chainDamage, r.kind, p.id);
+      // versus: the smash and the lightning hurt rivals as well (the lightning jumps to the nearest of them too)
+      const foes = rivals(s, p.id).filter(o => !o.flying && s.tick >= o.invulnUntil);
+      const smashed = foes.filter(o => dist(o.pos, at) <= c.radius + PLAYER_RADIUS);
+      for (const o of smashed) damagePlayer(s, o, pvpDamage(c.damage), 'explosion', p.id);
+      const struck = foes
+        .filter(o => !smashed.includes(o) && dist(o.pos, at) <= c.chainRange)
+        .sort((a, b) => dist(a.pos, at) - dist(b.pos, at))
+        .slice(0, c.chain);
+      for (const o of struck) damagePlayer(s, o, pvpDamage(c.chainDamage), 'explosion', p.id);
       s.events.push({ type: 'explosion', pos: at, radius: c.radius });
-      if (next.length > 0) s.events.push({ type: 'teslaChain', points: [at, ...next.map(e => ({ ...e.pos }))] });
+      const chained = [...next.map(e => ({ ...e.pos })), ...struck.map(o => ({ ...o.pos }))];
+      if (chained.length > 0) s.events.push({ type: 'teslaChain', points: [at, ...chained] });
       return true;
     }
     case 'missileLauncher':

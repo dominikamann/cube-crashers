@@ -232,6 +232,17 @@ function startClimb(s: SimState, p: Player, dir: Vec2): boolean {
  *  short shove: a small rammer's) before they are up again */
 export const FLING = { ease: 0.1, min: 3.5, lieTicks: 45, lieFrom: 3 };
 
+/** versus: how fast a slowed player still runs (a rival's Slush Machine, a hotdog puddle; see Player.slowUntil) */
+export const SLOWED = 0.55;
+
+/** versus: holds a rival in a bubble at `pos` until `popAt`, no longer than `ticks` (not one in a vehicle or in the air) */
+export function holdInBubble(s: SimState, r: Player, popAt: number, ticks: number): void {
+  if (r.vehicleId !== null || r.flying || r.perched || s.tick < r.invulnUntil) return;
+  r.stuckUntil = Math.max(r.stuckUntil ?? 0, Math.min(popAt, s.tick + ticks));
+  r.flung = undefined;
+  r.dashTicks = 0;
+}
+
 /** knocks a player over: thrown `dist` tiles along `dir`, then flat on the floor a moment (a Rhino's charge, a
  *  vehicle that runs them down). Not one in a vehicle (the vehicle takes the hit), up on a wall, or already down. */
 export function knockDown(s: SimState, p: Player, dir: Vec2, dist: number, by?: number): void {
@@ -291,11 +302,13 @@ function updateOne(s: SimState, p: Player, it: Intent): void {
   }
 
   const before = { ...p.pos };
-  const len = Math.hypot(it.move.x, it.move.z);
+  // (held in a rival's bubble: no step, no dash, no jump, no take-off until it pops)
+  const held = s.tick < (p.stuckUntil ?? 0) && p.vehicleId === null;
+  const len = held ? 0 : Math.hypot(it.move.x, it.move.z);
   const moveDir = len > 0 ? { x: it.move.x / len, z: it.move.z / len } : null;
   if (moveDir) p.facing = moveDir;
 
-  const flying = updateFlight(s, p, it.fly);
+  const flying = updateFlight(s, p, it.fly && !held);
   // (a throw ends when one is no longer on the floor on foot: in a vehicle, on a ladder, on a wall, flying)
   if (p.flung && (p.vehicleId !== null || p.climb || p.perched || flying)) p.flung = undefined;
   const turbo = coinOpRule(s) === 'turbo' ? VERSUS.turbo : 1;
@@ -334,7 +347,7 @@ function updateOne(s: SimState, p: Player, it: Intent): void {
       if (!isFree(s.map, p.pos, PLAYER_RADIUS, BLOCKS_WALKER)) p.pos = nearestFree(s.map, p.pos, PLAYER_RADIUS, BLOCKS_WALKER);
     }
   } else if (p.vehicleId === null && !flying) {
-    if (it.dash && p.dashCharges > 0 && p.dashTicks === 0 && p.air === 0) {
+    if (it.dash && !held && p.dashCharges > 0 && p.dashTicks === 0 && p.air === 0) {
       p.dashCharges--;
       if (p.dashRecharge <= 0) p.dashRecharge = DASH_RECHARGE_TICKS;
       p.dashTicks = DASH_TICKS;
@@ -366,7 +379,7 @@ function updateOne(s: SimState, p: Player, it: Intent): void {
     } else if (moveDir) {
       const boost = s.tick < p.boostUntil ? BOOST_FACTOR : 1;
       const carry = carryingCube(s, p) ? VERSUS.carrySpeed : 1;
-      const speed = PLAYER_SPEED * (1 + 0.12 * p.perks.speed) * boost * carry * turbo * webSlow(s, p) * Math.min(len, 1);
+      const speed = PLAYER_SPEED * (1 + 0.12 * p.perks.speed) * boost * carry * turbo * webSlow(s, p) * (s.tick < (p.slowUntil ?? 0) ? SLOWED : 1) * Math.min(len, 1);
       // in the air you clear barriers (low walls), only real walls stop you
       moveCircle(s.map, p.pos, moveDir.x * speed * DT, moveDir.z * speed * DT, PLAYER_RADIUS, p.air > 0 ? BLOCKS_AIR : BLOCKS_WALKER);
     }
@@ -378,7 +391,7 @@ function updateOne(s: SimState, p: Player, it: Intent): void {
     // running up a ramp at a barrier: a hop over it of itself, as a kart takes it (only running: walking slowly the
     // hop would not carry over it, and the player would land on it and be put back, again and again)
     const hop = !!moveDir && Math.min(len, 1) >= 0.6 && p.vehicleId === null && tileAt(s.map, p.pos.x, p.pos.z) === Tile.Ramp && tileAt(s.map, p.pos.x + moveDir.x * 0.9, p.pos.z + moveDir.z * 0.9) === Tile.LowWall;
-    if ((it.jump || hop) && p.air === 0 && p.dashTicks === 0 && !p.flying && s.run.stage !== 'maze') {
+    if ((it.jump || hop) && !held && p.air === 0 && p.dashTicks === 0 && !p.flying && s.run.stage !== 'maze') {
       p.air = jumpTicks(s);
       s.events.push({ type: 'jump', playerId: p.id });
     } else if (p.air > 0) {

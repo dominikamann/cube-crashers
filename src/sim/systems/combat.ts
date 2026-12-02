@@ -10,7 +10,7 @@ import { jumpLift, pvpDamage, rivals } from './versus';
 import { DT, type DamageSource, type Enemy, type Player, type Projectile, type SimState, type Vec2 } from '../types';
 import { dist, targets, allBosses } from '../util';
 import { spawnEnemy } from './enemies';
-import { damagePlayer } from './player';
+import { damagePlayer, holdInBubble } from './player';
 import { airborne, makeBubble } from './rare';
 import { stepMissile } from './missile';
 import { quadOf } from './bounty';
@@ -325,6 +325,14 @@ export function updateProjectiles(s: SimState): void {
         p.hitIds.push(e.id);
         damageEnemy(s, e, p.damage, p.kind, owner(p.ownerId));
       }
+      // versus: it cuts rivals as well (each once per round of re-hits, as a monster; it rolls on the floor)
+      if (s.versus && p.ownerId >= 0)
+        for (const r of rivals(s, p.ownerId)) {
+          const mark = -1 - r.id;
+          if (p.hitIds.includes(mark) || airborne(r) || s.tick < r.invulnUntil || dist(p.pos, r.pos) > PLAYER_RADIUS + 0.4) continue;
+          p.hitIds.push(mark);
+          damagePlayer(s, r, pvpDamage(p.damage), 'shot', p.ownerId);
+        }
       keep.push(p);
       continue;
     }
@@ -336,7 +344,8 @@ export function updateProjectiles(s: SimState): void {
 
     if (p.kind === 'bubblegumBazooka') {
       const hitWall = tileAt(s.map, p.pos.x, p.pos.z) === Tile.Wall;
-      const hitEnemy = targets(s).some(e => dist(p.pos, e.pos) <= e.radius + HIT_PADDING);
+      // (it bursts on a monster, and in versus on a rival)
+      const hitEnemy = targets(s).some(e => dist(p.pos, e.pos) <= e.radius + HIT_PADDING) || (p.ownerId >= 0 && rivals(s, p.ownerId).some(r => !airborne(r) && dist(p.pos, r.pos) <= PLAYER_RADIUS + HIT_PADDING));
       if (hitWall || hitEnemy || s.tick >= p.until) {
         makeBubble(s, hitWall ? { x: p.pos.x - p.vel.x * DT, z: p.pos.z - p.vel.z * DT } : p.pos, p.ownerId);
         continue;
@@ -417,6 +426,12 @@ export function updateProjectiles(s: SimState): void {
         if (p.hitIds.includes(mark) || over || !atHeightOf(p, r) || s.tick < r.invulnUntil || nearestOnFlight(p, r.pos) > PLAYER_RADIUS + HIT_PADDING || shotDamage(p, r.pos) <= 0) continue;
         damagePlayer(s, r, pvpDamage(shotDamage(p, r.pos)), 'shot', p.ownerId);
         p.hitIds.push(mark);
+        // a soap bubble holds a rival too, for a shorter while than a monster
+        if (p.kind === 'bubbleWand' && r.downUntil === null && r.vehicleId === null) {
+          const popAt = s.tick + Math.min(BUBBLE_WAND.stuckTicks, RARE.bubble.rivalStuckTicks);
+          holdInBubble(s, r, popAt, RARE.bubble.rivalStuckTicks);
+          if (r.stuckUntil === popAt) s.bubbles.push({ id: s.nextId++, pos: { ...r.pos }, ownerId: p.ownerId, popAt });
+        }
         if (p.pierce <= 0) {
           alive = false;
           break;
@@ -436,6 +451,8 @@ export function updateAreas(s: SimState): void {
     a.nextAt = s.tick + a.interval;
     damageInRadius(s, a.pos, a.radius, a.damage, a.kind, owner(a.ownerId));
     if (a.slows) for (const e of s.enemies) if (dist(e.pos, a.pos) <= a.radius + e.radius) e.slowUntil = Math.max(e.slowUntil, s.tick + HOTDOG.slowTicks);
+    // versus: the puddle slows the owner's rivals too
+    if (a.slows && s.versus && a.ownerId >= 0) for (const r of rivals(s, a.ownerId)) if (!airborne(r) && dist(r.pos, a.pos) <= a.radius + PLAYER_RADIUS) r.slowUntil = Math.max(r.slowUntil ?? 0, s.tick + HOTDOG.slowTicks);
   }
 }
 
@@ -443,7 +460,8 @@ export function updateMines(s: SimState): void {
   s.mines = s.mines.filter(m => {
     if (s.tick >= m.expiresAt) return false;
     if (s.tick < m.armedAt) return true;
-    const touched = targets(s).some(e => dist(m.pos, e.pos) <= MINE.trigger + e.radius);
+    // (a monster sets it off, and in versus a rival of whoever laid it, walking over it)
+    const touched = targets(s).some(e => dist(m.pos, e.pos) <= MINE.trigger + e.radius) || (m.ownerId >= 0 && rivals(s, m.ownerId).some(r => !airborne(r) && dist(m.pos, r.pos) <= MINE.trigger + PLAYER_RADIUS));
     if (!touched) return true;
     explode(s, m.pos, MINE.radius, { enemy: m.damage }, 'bananaMine', owner(m.ownerId));
     return false;

@@ -177,6 +177,10 @@ export interface Player {
   rapidUntil: number;
   /** Quad Damage: until when this player's hits count four times */
   quadUntil?: number;
+  /** versus: slowed until then (a rival's Slush Machine, a hotdog puddle) */
+  slowUntil?: number;
+  /** versus: held in a rival's bubble until then, unable to move */
+  stuckUntil?: number;
   magnetUntil: number;
   /** where the player gets back up after going down */
   safePoint: Vec2;
