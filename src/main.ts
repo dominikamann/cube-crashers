@@ -21,7 +21,7 @@ import { loadKeyboardLayout } from './input/bindings';
 import { createVersusBot } from './bots/versus';
 import { locked } from './sim/systems/missile';
 import { balanceTeams, conquestHold, discovery, DISCOVERY_MAPS, plainFloor, side as versusSide } from './sim/systems/versus';
-import { normalizePad, padBoard, PadControls, PadMenu, padFamily, type PadSnapshot } from './input/gamepad';
+import { normalizePad, PAD, padBoard, PadControls, PadMenu, padFamily, type PadSnapshot } from './input/gamepad';
 import { nextInDirection } from './input/pad-nav';
 import { uiZoom } from './ui/scale';
 import { createLoop } from './loop';
@@ -498,6 +498,8 @@ function startGame() {
   // the board of who stands where, while Tab is held
   const scoreboard = createScoreboard(app);
   let boardHeld = false;
+  /** the talk button on a controller (L3) is held */
+  let padTalking = false;
   /** the Lock-On Launcher on this screen: whether its lock was there last frame, and how many missiles were after this player */
   /** the Lock-On Launcher, per view: whether its player had a lock, and how many missiles were after them */
   const hadLock = [false, false], wasChased = [0, 0];
@@ -1529,6 +1531,11 @@ function startGame() {
     requestAnimationFrame(pollPadMenus);
     if (mode === 'playing') playedUntil = performance.now();
     const all = readPads();
+    // the left stick pressed in and held (L3): voice chat, like the talk key; it only lets go of a press it made
+    const talk = role !== 'solo' && mode !== 'title' && all.some(g => !!g.buttons[PAD.L3]?.pressed);
+    if (talk && !padTalking) voice.press();
+    else if (!talk && padTalking) voice.release();
+    padTalking = talk;
     if (all.length === 0) return;
     // any controller can pause and steer the menus
     const reads = all.slice(0, 2).map((g, i) => padMenus[i].read(g));

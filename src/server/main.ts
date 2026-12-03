@@ -65,7 +65,8 @@ async function main() {
   };
   const log = (line: string) => console.log(`${new Date().toISOString().slice(0, 19).replace('T', ' ')}  ${line}`);
   const host = new HostSession(transport, { name: cfg.name, dedicated: serverIdentity(cfg) });
-  const server = new DedicatedServer(host, cfg, { log });
+  // a random seed, not the clock: servers started in the same moment (after an update) would otherwise open with the same map
+  const server = new DedicatedServer(host, cfg, { log, seed: 1 + Math.floor(Math.random() * 2147483646) });
 
   // (a map only where the mode takes one)
   const map = mapChoices(cfg.mode) && cfg.map ? ` on ${cfg.map}` : '';

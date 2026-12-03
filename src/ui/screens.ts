@@ -86,7 +86,7 @@ export interface Settings {
   micOff: boolean;
 }
 
-const TIP_COUNT = 16;
+const TIP_COUNT = 18;
 const FP_TIP_KEY = 'cube-crashers.fpTipSeen';
 const seen = (key: string) => {
   try {

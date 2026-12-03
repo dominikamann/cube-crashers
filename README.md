@@ -699,6 +699,7 @@ stick to choose, **A** to confirm, **B** to go back).
 | Right stick | Aim; the view slides ahead the further you push (all the way also fires). In first person: turn and tilt |
 | `View` (Back) | First person on / off |
 | `R3` (press the right stick) | Zoom out / in |
+| `L3` (press and hold the left stick) | Voice chat: talk while held, like `T` |
 | `RT` | Fire |
 | `A` | Jump; hold to fly with a jetpack |
 | `B` | Dash · close the build menu |

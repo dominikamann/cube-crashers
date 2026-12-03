@@ -660,5 +660,7 @@ export const en = {
   'tip.12': "On the LAN, 'Let everyone vote' puts two matches up for a 30-second vote.",
   'tip.13': 'Bots fill the LAN lobby up to the size you choose and make room when friends join.',
   'tip.15': 'Press {key.view} (View on a controller) to play in first person, like a classic shooter.',
+  'tip.16': 'Online and on the LAN, hold {key.talk} (press and hold the left stick on a controller) to talk to everyone.',
+  'tip.17': 'Too loud? Click a player\'s microphone in the lobby or the pause menu to mute them; Mute all silences everyone.',
   'tip.14': 'Now and then a reward card offers a rare weapon. Don\'t miss it!',
 };
