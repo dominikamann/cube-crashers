@@ -124,7 +124,8 @@ export function jumpLift(s: SimState, p: Player): number {
 
 /** a coin-op rule other than the current one */
 function nextCoinOp(s: SimState, current: CoinOpRule | null): CoinOpRule {
-  const others = COIN_OP_RULES.filter(r => r !== current);
+  // (Gun Game with coin-op rules: never swords only, the ladder hands out the weapons)
+  const others = COIN_OP_RULES.filter(r => r !== current && !(r === 'swords' && s.versus?.rule === 'gungame'));
   return others[Math.floor(s.rng.next() * others.length) % others.length];
 }
 
@@ -321,7 +322,7 @@ function keptWeapons(s: SimState, p: Player): HeldWeapon[] | null {
 /** how long until the next boss: somewhere between `from` and `to` */
 const bossWait = (s: SimState, [from, to]: number[]) => Math.round(from + s.rng.next() * (to - from));
 
-export function setupVersus(s: SimState, mode: VersusMode, rule: VersusRule, chaos = false, teams?: Record<number, 0 | 1>, boss = false, keep?: KeepWeapons): void {
+export function setupVersus(s: SimState, mode: VersusMode, rule: VersusRule, chaos = false, teams?: Record<number, 0 | 1>, boss = false, keep?: KeepWeapons, coinop = false): void {
   // capture the cube needs two teams; gun game is everyone for themselves
   if (rule === 'capture') mode = 'team';
   if (rule === 'gungame') mode = 'ffa';
@@ -351,7 +352,8 @@ export function setupVersus(s: SimState, mode: VersusMode, rule: VersusRule, cha
     coinop: null,
   };
   const v = s.versus;
-  if (rule === 'coinop') {
+  // Coin-Op Chaos, or its rules on top of another rule (a server's --coinop)
+  if (rule === 'coinop' || coinop) {
     v.coinop = { rule: nextCoinOp(s, null), nextAt: s.tick + VERSUS.coinOpEveryTicks };
     s.events.push({ type: 'coinOpRule', rule: v.coinop.rule });
   }

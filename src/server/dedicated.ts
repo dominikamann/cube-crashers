@@ -45,6 +45,7 @@ export class DedicatedServer {
     if (cfg.mode === 'discovery' && !cfg.rules && cfg.teams) this.log('note: --teams does nothing in discovery, which takes turns between teams and free for all');
     if (isCoop(cfg.mode) && (cfg.monsters || cfg.teams)) this.log('note: --monsters and --teams are for versus');
     if ((isCoop(cfg.mode) || cfg.mode === 'gungame') && cfg.keep !== 'none') this.log(`note: --keep does nothing in ${cfg.mode}${cfg.mode === 'gungame' ? ', whose ladder decides the weapon after a fall' : ', it is for versus'}`);
+    if (cfg.coinop && (isCoop(cfg.mode) || cfg.mode === 'coinop')) this.log(`note: --coinop does nothing in ${cfg.mode}${cfg.mode === 'coinop' ? ', which has the coin-op rules already' : ', it is for versus'}`);
     if ((cfg.mode === 'coop' || cfg.mode === 'endless') && cfg.map) this.log(`note: --map does nothing in ${cfg.mode}, which brings its own floors`);
   }
 
@@ -79,8 +80,13 @@ export class DedicatedServer {
     if (left === 0 || this.host.allReady()) this.start();
   }
 
-  /** the next match's arena and rule */
+  /** the next match's arena and rule, with the coin-op rules on top for --coinop */
   private next(): VersusOption {
+    const option = this.draw();
+    return this.cfg.coinop && option.rule !== 'coinop' ? { ...option, coinop: true } : option;
+  }
+
+  private draw(): VersusOption {
     const i = this.step++;
     // like a LAN host's "rotation": any arena of the game but the one just played (not the Town with the view from above)
     const map = versusMapFor(this.cfg.map ?? MAP_ROTATION, this.lastMap, this.random, this.cfg.view === 'top');

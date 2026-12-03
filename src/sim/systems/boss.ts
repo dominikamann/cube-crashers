@@ -357,14 +357,28 @@ function updateBrawl(s: SimState): void {
 }
 
 function telegraph(s: SimState, pos: Vec2, radius: number, damage: number, delay = BOSS.warnTicks, more: Pick<Blast, 'fling' | 'hidden' | 'bolt'> = {}): void {
-  s.blasts.push({ id: s.nextId++, pos: { ...pos }, radius, createdAt: s.tick, at: s.tick + delay, damage, ...more });
+  s.blasts.push({ id: s.nextId++, pos: { ...pos }, radius, createdAt: s.tick, at: s.tick + delay, damage, towers: true, ...more });
   if (!more.hidden) s.events.push({ type: 'blastWarning', pos: { ...pos }, radius });
 }
 
+/** how far round a boss it notices a tower: one this close is what its blows go for when they aim at a tower */
+const BOSS_TOWER_REACH = 8;
+
+/** The tower a boss's blow aims at: the nearest one close to the boss, else any of them. */
+function towerFor(s: SimState, b: BossState): Vec2 {
+  const body = b.enemyId !== null ? byId(s, b.enemyId) : undefined;
+  const near = body ? s.towers.filter(t => dist(t.pos, body.pos) <= BOSS_TOWER_REACH).sort((x, y) => dist(x.pos, body.pos) - dist(y.pos, body.pos))[0] : undefined;
+  return (near ?? s.rng.pick(s.towers)).pos;
+}
+
 function attack(s: SimState, b: BossState): void {
-  // (it goes for those it sees, nobody else)
+  // (it goes for those it sees, nobody else; with nobody in sight it smashes a tower close by, if there is one)
   const alive = seenBy(s, b);
-  if (alive.length === 0) return;
+  if (alive.length === 0) {
+    const body = b.enemyId !== null ? byId(s, b.enemyId) : undefined;
+    if (body && s.towers.some(t => dist(t.pos, body.pos) <= BOSS_TOWER_REACH)) telegraph(s, towerFor(s, b), BOSS.stompRadius, BOSS.stompDamage);
+    return;
+  }
   // its voice goes with its big moves only (a roar every few seconds would wear thin)
   const voice = () => s.events.push({ type: 'bossAttack', kind: b.kind });
   if (b.kind === 'megaBlock') {
@@ -386,7 +400,7 @@ function attack(s: SimState, b: BossState): void {
             telegraph(s, { x: p.pos.x + Math.cos(a) * r, z: p.pos.z + Math.sin(a) * r }, BOSS.stompRadius * 0.7, BOSS.stompDamage, BOSS.megaWarnTicks + 20 + i * 8);
           }
       }
-      if (s.towers.length > 0 && s.rng.next() < 0.5) telegraph(s, s.rng.pick(s.towers).pos, BOSS.stompRadius, BOSS.stompDamage);
+      if (s.towers.length > 0 && s.rng.next() < 0.5) telegraph(s, towerFor(s, b), BOSS.stompRadius, BOSS.stompDamage);
     } else {
       voice();
       const p = s.rng.pick(alive);
@@ -542,7 +556,7 @@ function attack(s: SimState, b: BossState): void {
     if (roll < 0.4 || worms.length === 0) {
       // a strike at a player or a tower (from the second phase on: under every player)
       const tower = s.towers.length > 0 && s.rng.next() < 0.35;
-      if (tower) telegraph(s, s.rng.pick(s.towers).pos, BOSS.strikeRadius, BOSS.strikeDamage);
+      if (tower) telegraph(s, towerFor(s, b), BOSS.strikeRadius, BOSS.strikeDamage);
       else
         for (const p of b.phase >= 2 ? alive : [s.rng.pick(alive)]) {
           // under them, and once hurt a moment later where they are running to as well

@@ -137,6 +137,8 @@ export interface VersusOption {
   chaos?: boolean;
   /** with chaos: now and then a boss breaks in too */
   boss?: boolean;
+  /** the coin-op rules on top: a random one every 30 seconds (a server's --coinop) */
+  coinop?: boolean;
 }
 
 export interface LobbyVote {
@@ -192,7 +194,7 @@ const optView = (v: unknown) => v === undefined || VIEW_MODES.includes(v as View
 const validGame = (v: unknown) => v === undefined || (isObj(v) && SERVER_MODES.includes(v.mode as ServerMode) && optText(v.map) && (v.teams === undefined || typeof v.teams === 'boolean') && optView(v.view) && (v.running === undefined || typeof v.running === 'boolean'));
 const validServer = (v: unknown) =>
   v === undefined || (isObj(v) && typeof v.name === 'string' && SERVER_MODES.includes(v.mode as ServerMode) && typeof v.teams === 'boolean' && typeof v.running === 'boolean' && (v.startsIn === null || isNum(v.startsIn)) && (v.map === undefined || typeof v.map === 'string') && (v.rule === undefined || typeof v.rule === 'string'));
-const validVersus = (v: unknown) => v === undefined || (isObj(v) && (v.mode === 'ffa' || v.mode === 'team') && VERSUS_RULES.includes(v.rule as VersusRule) && (v.chaos === undefined || typeof v.chaos === 'boolean') && (v.boss === undefined || typeof v.boss === 'boolean') && validTeams(v.teams));
+const validVersus = (v: unknown) => v === undefined || (isObj(v) && (v.mode === 'ffa' || v.mode === 'team') && VERSUS_RULES.includes(v.rule as VersusRule) && (v.chaos === undefined || typeof v.chaos === 'boolean') && (v.boss === undefined || typeof v.boss === 'boolean') && (v.coinop === undefined || typeof v.coinop === 'boolean') && validTeams(v.teams));
 
 /** Parses and validates one message from the network. Anything unexpected is dropped (null). */
 export function parseMessage(raw: string): Message | null {

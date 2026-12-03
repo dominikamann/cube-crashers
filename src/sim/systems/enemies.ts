@@ -5,7 +5,7 @@ import { ELITE, ENEMIES } from '../config/enemies';
 import { RARE } from '../config/rare';
 import { buildFlowField, flowDir } from '../map/flowfield';
 import { BLOCKS_ENEMY, hasLos, moveCircle, nearestFree } from '../map/tilemap';
-import { DT, type Enemy, type EnemyKind, type Horde, type Player, type SimState, type Vec2 } from '../types';
+import { DT, type Enemy, type EnemyKind, type Horde, type Player, type SimState, type Tower, type Vec2 } from '../types';
 import { dist, allBosses } from '../util';
 import { damageEnemy, explode, isBossBody, solidEdge } from './combat';
 import { aloft, held } from './rare';
@@ -238,6 +238,29 @@ function charge(s: SimState, e: Enemy, players: Player[]): void {
   }
 }
 
+/**
+ * Towers under siege: a monster this close to a tower (and seeing it) goes for it while no player is near; touching
+ * it, it bites the tower as it would bite a player, with this share of its contact damage
+ */
+export const TOWER_SIEGE = { reach: 4, playerFar: 7, share: 0.6 };
+/** how close a monster has to be to a tower to touch it (the tower stands on a pad, about a tile wide) */
+const TOWER_TOUCH = 0.6;
+
+/** The tower this monster goes for: the nearest one in reach and in sight, while no player is near; or null. */
+function towerToSiege(s: SimState, e: Enemy, playerDist: number): Tower | null {
+  if (playerDist < TOWER_SIEGE.playerFar || (ENEMIES[e.kind].contactDamage <= 0 && e.kind !== 'bomber')) return null;
+  let best: Tower | null = null, bestD = TOWER_SIEGE.reach;
+  for (const t of s.towers) {
+    if (t.hp <= 0) continue;
+    const d = dist(t.pos, e.pos);
+    if (d <= bestD && hasLos(s.map, e.pos, t.pos)) {
+      best = t;
+      bestD = d;
+    }
+  }
+  return best;
+}
+
 /** Desired walking direction and speed factor of an enemy in the 'move' state; may start a windup. */
 function think(s: SimState, e: Enemy, horde: Horde | undefined, players: Player[], field: Int16Array): { dir: Vec2; factor: number } {
   const still = { dir: { x: 0, z: 0 }, factor: 0 };
@@ -245,6 +268,16 @@ function think(s: SimState, e: Enemy, horde: Horde | undefined, players: Player[
     return dist(e.pos, horde.waypoint) > 2 ? { dir: unit(e.pos, horde.waypoint), factor: ROAM_SPEED_FACTOR } : still;
   }
   const target = nearestPlayer(players, e.pos);
+  // a tower close by and no player near: the monster goes for the tower (a bomber lights its fuse there)
+  const siege = ridesBroom(e) ? null : towerToSiege(s, e, target?.d ?? Infinity);
+  if (siege) {
+    const td = dist(siege.pos, e.pos);
+    if (e.kind === 'bomber' && td <= BOMBER.trigger + e.radius) {
+      startWindup(s, e, siege.pos, BOMBER.fuseTicks, 'fuse');
+      return still;
+    }
+    return td > e.radius + TOWER_TOUCH ? { dir: unit(e.pos, siege.pos), factor: 1 } : still;
+  }
   if (!target) return still;
   const { p, d } = target;
   const los = d < SIGHT && hasLos(s.map, e.pos, p.pos);
@@ -358,6 +391,21 @@ function contactDamage(s: SimState, players: Player[]): void {
       strongest = Math.max(strongest, dps);
     }
     if (total > 0) damagePlayer(s, p, (strongest + CROWD_CONTACT_SHARE * (total - strongest)) * DT, 'contact');
+  }
+}
+
+/** Monsters (and bosses) touching a tower hurt it, by the same rule as a player but with TOWER_SIEGE.share. */
+function towerContact(s: SimState): void {
+  for (const t of s.towers) {
+    let strongest = 0, total = 0;
+    for (const e of s.enemies) {
+      if (e.hp <= 0 || e.fly || e.state === 'stunned' || held(s, e) || witchAloft(s, e)) continue;
+      if (dist(t.pos, e.pos) >= Math.max(e.radius + TOWER_TOUCH, isBossBody(s, e) ? solidEdge(s, e) + TOWER_TOUCH : 0)) continue;
+      const dps = ENEMIES[e.kind].contactDamage * (e.elite ? ELITE.contact : 1);
+      total += dps;
+      strongest = Math.max(strongest, dps);
+    }
+    if (total > 0) t.hp -= (strongest + CROWD_CONTACT_SHARE * (total - strongest)) * TOWER_SIEGE.share * DT;
   }
 }
 
@@ -522,4 +570,5 @@ export function updateEnemies(s: SimState): void {
   }
 
   contactDamage(s, players);
+  towerContact(s);
 }

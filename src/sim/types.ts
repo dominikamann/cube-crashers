@@ -436,6 +436,8 @@ export interface Blast {
   hidden?: boolean;
   /** it comes down as a bolt of lightning (the strikes that fall with Angry Dominik's attacks) */
   bolt?: boolean;
+  /** it hurts towers as well (a boss's blow) */
+  towers?: boolean;
   /** it creeps after this player until it lands, this many tiles a tick at most (the helicopter's missiles) */
   homing?: { target: number; speed: number };
 }

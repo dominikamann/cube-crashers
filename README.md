@@ -544,6 +544,7 @@ docker run -d -p 47800:47800 ghcr.io/dominikamann/cube-crashers-server --mode ca
 | `--view <view>` | `both`, `fp` (first person only) or `top` (from above only; then without the Town) | both |
 | `--countdown <seconds>` | Wait this long for players before a match | 30 |
 | `--monsters` | Monster hordes join versus matches | off |
+| `--coinop` | The Coin-Op Chaos rules on top of the versus rule: a random one every 30 seconds (in Gun Game without *swords only*) | off |
 | `--web` | Players from the browser version may join (see [below](#let-players-from-the-browser-join)) | off |
 | `--compress` | Squeezes what the server sends (the desktop app and the browser version both take it). Measured with four players: a versus match went from about 157 KB/s to 5 KB/s of upload per player, a busy co-op floor from about 460 KB/s to 73 KB/s; the server needs one and a half to two times the processor time for it and some 5 to 20 MB more memory | off |
 | `--config <file>` | Read the options from a JSON file | `./server.json` if it exists |

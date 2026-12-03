@@ -98,6 +98,13 @@ describe('the dedicated server', () => {
     expect(steps).toBe(0);
   });
 
+  it('--coinop puts the coin-op rules on top of every match (Gun Game here)', () => {
+    const { host, run } = setup({ mode: 'gungame', coinop: true, countdown: 5 });
+    run(6);
+    expect(host.sim?.versus?.rule).toBe('gungame');
+    expect(host.sim?.versus?.coinop).toBeTruthy();
+  });
+
   it('Discovery keeps a fixed arena and monster hordes when they are set', () => {
     const { host, cs, run } = setup({ mode: 'discovery', map: 'candy', monsters: true });
     for (let i = 0; i < 3; i++) {

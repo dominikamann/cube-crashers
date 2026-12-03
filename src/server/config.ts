@@ -37,6 +37,8 @@ export interface ServerConfig {
   web: boolean;
   /** squeeze what the server sends: a fraction of the upload, for more work per player */
   compress: boolean;
+  /** versus: the coin-op rules on top of the rule, a random one every 30 seconds (Gun Game without swords only) */
+  coinop: boolean;
 }
 
 /** how the lobby introduces the server; teams = red against blue can happen, so team wishes matter */
@@ -72,7 +74,7 @@ export function mapChoices(mode: ServerMode, view: ViewMode = 'both'): string[] 
 const DIFFICULTIES: Difficulty[] = ['ultraLow', 'low', 'medium', 'high', 'ultraHigh'];
 
 export function defaultConfig(): ServerConfig {
-  return { name: 'Cube Crashers Server', port: 47800, mode: 'discovery', rules: null, map: null, teams: false, difficulty: 'medium', bots: 4, view: 'both', countdown: 30, monsters: false, keep: 'none', web: false, compress: false };
+  return { name: 'Cube Crashers Server', port: 47800, mode: 'discovery', rules: null, map: null, teams: false, difficulty: 'medium', bots: 4, view: 'both', countdown: 30, monsters: false, keep: 'none', web: false, compress: false, coinop: false };
 }
 
 /** name of the setting, its flag and environment variable, and how to read it */
@@ -90,6 +92,7 @@ const FIELDS: { key: keyof ServerConfig; flag: boolean }[] = [
   { key: 'keep', flag: false },
   { key: 'web', flag: true },
   { key: 'compress', flag: true },
+  { key: 'coinop', flag: true },
 ];
 
 const envName = (key: string) => `CC_${key.toUpperCase()}`;
@@ -148,6 +151,7 @@ export function parseConfig(argv: string[], env: Record<string, string | undefin
   if (raw.keep !== undefined) c.keep = oneOf('keep', raw.keep, KEEP_WEAPONS);
   if (raw.web !== undefined) c.web = bool(raw.web);
   if (raw.compress !== undefined) c.compress = bool(raw.compress);
+  if (raw.coinop !== undefined) c.coinop = bool(raw.coinop);
   if (raw.map !== undefined && raw.map !== null && raw.map !== '') {
     const allowed = mapChoices(c.mode, c.view);
     // (the Tower Run and Endless bring their own floors: a map left in the settings is not an error, the server says it is unused)
@@ -199,6 +203,8 @@ export const HELP = `Cube Crashers dedicated server
                        (back as they were); the jetpack and a rare weapon go with the fall, Gun Game keeps its ladder
   --web                let players from the browser version join (needs a TLS proxy, see the README)
   --compress           squeeze what the server sends: far less upload, more work for the processor
+  --coinop             versus: the Coin-Op Chaos rules on top, a random one every 30 seconds (turbo, moon jumps,
+                       rapid fire, everything explodes, double damage, and swords only except in Gun Game)
   --config <file>      read settings from a JSON file (default ./server.json if it exists)
   --licenses           the licenses of the libraries and data this server is built with
 

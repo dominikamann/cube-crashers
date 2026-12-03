@@ -85,3 +85,23 @@ describe('Coin-Op Chaos', () => {
     expect(hit('double')).toBeCloseTo(hit('turbo') * 2);
   });
 });
+
+describe('the coin-op rules on top of another rule (a server with --coinop)', () => {
+  it('Gun Game gets a rule every 30 seconds, never swords only, and its ladder stays', () => {
+    const s = createSim(floorNeon, 5, { mode: 'versus', players: 3, versus: { mode: 'ffa', rule: 'gungame', coinop: true } });
+    expect(s.versus!.rule).toBe('gungame');
+    const seen = new Set<CoinOpRule>([s.versus!.coinop!.rule]);
+    for (let i = 0; i < 30; i++) {
+      run(s, VERSUS.coinOpEveryTicks + 1);
+      if (!s.versus?.coinop) break;
+      seen.add(s.versus.coinop.rule);
+    }
+    expect(seen.has('swords')).toBe(false);
+    expect(seen.size).toBeGreaterThanOrEqual(3);
+  });
+
+  it('without the option a rule has no coin-op rules', () => {
+    const s = createSim(floorNeon, 5, { mode: 'versus', players: 3, versus: { mode: 'ffa', rule: 'gungame' } });
+    expect(s.versus!.coinop).toBeNull();
+  });
+});

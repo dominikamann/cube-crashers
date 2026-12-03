@@ -13,6 +13,8 @@ describe('dedicated server settings', () => {
     const c = parseConfig(['--name', 'Gun Club', '--mode', 'gungame', '--port', '5000', '--bots', '6', '--view', 'fp', '--countdown', '10', '--monsters'], {}, null);
     expect(c).toMatchObject({ name: 'Gun Club', mode: 'gungame', port: 5000, bots: 6, view: 'fp', countdown: 10, monsters: true });
     expect(parseConfig(['--name=Eq Style', '--teams'], {}, null)).toMatchObject({ name: 'Eq Style', teams: true });
+    expect(parseConfig(['--coinop'], {}, null).coinop).toBe(true);
+    expect(parseConfig([], { CC_COINOP: '1' }, null).coinop).toBe(true);
   });
 
   it('flags win over environment variables, which win over the file', () => {

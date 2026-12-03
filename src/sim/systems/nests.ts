@@ -355,7 +355,7 @@ export function updateBlasts(s: SimState): void {
       return true;
     }
     const before = b.fling ? s.players.map(p => (p.downUntil === null ? p.hp : -1)) : [];
-    explode(s, b.pos, b.radius, { player: b.damage }, 'explosion');
+    explode(s, b.pos, b.radius, b.towers ? { player: b.damage, tower: b.damage } : { player: b.damage }, 'explosion');
     if (b.bolt) s.events.push({ type: 'lightning', pos: { ...b.pos } });
     // a blast that flings (Angry Dominik's hammer) throws whoever it hurt away from where the blow came from:
     // they fly off over the next moments (see player.ts), and a wall stops the flight

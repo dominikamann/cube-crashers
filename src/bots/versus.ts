@@ -42,6 +42,8 @@ export function createVersusBot(id: number, level: Difficulty = 'ultraHigh'): (s
   let spotted: { id: number; at: number } | null = null;
   /** it hesitated: no shot before this tick */
   let hesitateUntil = 0;
+  /** its own beat for hopping and turning when strafing, so the bots of a match do not all hop in the same tick */
+  const beat = (id * 37) % 150;
   const aim = (point: Vec2): Command => ({ type: 'aim', playerId: id, point: { x: point.x + wobble.x, z: point.z + wobble.z } });
   let field: Int16Array | null = null;
   let fieldKey = '';
@@ -143,7 +145,7 @@ export function createVersusBot(id: number, level: Difficulty = 'ultraHigh'): (s
       move = go(s, p.pos, objective);
       // well inside the zone: sidestep instead of standing still, a harder target
       if (zone && seen && d(p.pos, zone.pos) < zone.radius * 0.5) {
-        if (tick % 90 === 0) strafe = -strafe;
+        if ((tick + beat) % 90 === 0) strafe = -strafe;
         const k = d(seen.pos, p.pos) || 1;
         const tx = (seen.pos.x - p.pos.x) / k, tz = (seen.pos.z - p.pos.z) / k;
         // (a wall in the way: the other way round)
@@ -162,7 +164,7 @@ export function createVersusBot(id: number, level: Difficulty = 'ultraHigh'): (s
       const want = Math.min(6, (REACH[w?.kind ?? 'pixelBlaster'] ?? 6) * 0.7);
       const dist = d(seen.pos, p.pos);
       const tx = (seen.pos.x - p.pos.x) / dist, tz = (seen.pos.z - p.pos.z) / dist;
-      if (tick % 90 === 0) strafe = -strafe;
+      if ((tick + beat) % 90 === 0) strafe = -strafe;
       const push = dist > want + 1 ? 1 : dist < want - 1 ? -1 : 0;
       move = { x: tx * push - tz * strafe * 0.7, z: tz * push + tx * strafe * 0.7 };
       // lead the target: aim where it will be when the shot gets there
@@ -176,7 +178,7 @@ export function createVersusBot(id: number, level: Difficulty = 'ultraHigh'): (s
       // the best loaded weapon in reach
       fireBest(dist);
       // hop now and then: harder to hit, and a stomp when close
-      if (dist < 1.6 || tick % 150 === 0) cmds.push({ type: 'jump', playerId: id });
+      if (dist < 1.6 || (tick + beat) % 150 === 0) cmds.push({ type: 'jump', playerId: id });
     } else {
       const crate = s.crates.slice().sort((a, b) => d(a.pos, p.pos) - d(b.pos, p.pos))[0];
       const card = s.offers.find(o => s.tick >= o.armedAt)?.cardPos[0];
