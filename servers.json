@@ -5,6 +5,16 @@
     {"name": "AmannLabs Town, Jungle & Underwater", "address": "158.101.168.15:47801"},
     {"name": "AmannLabs Gun Game Chaos", "address": "92.5.153.196:47801"},
     {"name": "AmannLabs Boss Rush", "address": "92.5.153.196:47802"},
-    {"name": "AmannLabs Capture & Hold the Zones", "address": "158.101.168.15:47802"}
+    {"name": "AmannLabs Capture & Hold the Zones", "address": "158.101.168.15:47802"},
+    {"name": "AmannLabs Gun Game Arena", "address": "92.6.84.87:47800"},
+    {"name": "AmannLabs Capture the Cube 4 vs 4", "address": "92.6.84.87:47801"},
+    {"name": "AmannLabs Score Race", "address": "92.6.84.87:47802"},
+    {"name": "AmannLabs Red vs Blue 4 vs 4", "address": "92.6.84.87:47803"},
+    {"name": "AmannLabs Last Cube Standing", "address": "92.6.84.87:47804"},
+    {"name": "AmannLabs Coin-Op Chaos", "address": "92.6.84.87:47805"},
+    {"name": "AmannLabs Discovery First Person", "address": "92.6.84.87:47806"},
+    {"name": "AmannLabs Boss Brawl", "address": "92.6.84.87:47807"},
+    {"name": "AmannLabs Endless", "address": "92.6.84.87:47808"},
+    {"name": "AmannLabs Tower Run Hard", "address": "92.6.84.87:47809"}
   ]
 }
