@@ -1,20 +1,20 @@
 {
   "servers": [
-    {"name": "AmannLabs Versus Discovery", "address": "92.5.153.196:47800"},
-    {"name": "AmannLabs Tower Run Easy", "address": "158.101.168.15:47800"},
-    {"name": "AmannLabs Town, Jungle & Underwater", "address": "158.101.168.15:47801"},
-    {"name": "AmannLabs Gun Game Chaos", "address": "92.5.153.196:47801"},
-    {"name": "AmannLabs Boss Rush", "address": "92.5.153.196:47802"},
-    {"name": "AmannLabs Capture & Hold the Zones", "address": "158.101.168.15:47802"},
-    {"name": "AmannLabs Gun Game Arena", "address": "92.6.84.87:47800"},
-    {"name": "AmannLabs Capture the Cube 4 vs 4", "address": "92.6.84.87:47801"},
-    {"name": "AmannLabs Score Race", "address": "92.6.84.87:47802"},
-    {"name": "AmannLabs Red vs Blue 4 vs 4", "address": "92.6.84.87:47803"},
-    {"name": "AmannLabs Last Cube Standing", "address": "92.6.84.87:47804"},
-    {"name": "AmannLabs Coin-Op Chaos", "address": "92.6.84.87:47805"},
-    {"name": "AmannLabs Discovery First Person", "address": "92.6.84.87:47806"},
-    {"name": "AmannLabs Boss Brawl", "address": "92.6.84.87:47807"},
-    {"name": "AmannLabs Endless", "address": "92.6.84.87:47808"},
-    {"name": "AmannLabs Tower Run Hard", "address": "92.6.84.87:47809"}
+    {"name": "Discovery · every rule in turn", "address": "92.5.153.196:47800"},
+    {"name": "Tower Run · easy", "address": "158.101.168.15:47800"},
+    {"name": "Town, Jungle & Underwater · co-op", "address": "158.101.168.15:47801"},
+    {"name": "Gun Game Chaos · new rule every 30s", "address": "92.5.153.196:47801"},
+    {"name": "Boss Rush · all bosses in a row", "address": "92.5.153.196:47802"},
+    {"name": "Capture, Conquest & King · teams", "address": "158.101.168.15:47802"},
+    {"name": "Gun Game · climb the weapon ladder", "address": "92.6.84.87:47800"},
+    {"name": "Capture the Cube · 4 vs 4", "address": "92.6.84.87:47801"},
+    {"name": "Score Race · most knockouts wins", "address": "92.6.84.87:47802"},
+    {"name": "Red vs Blue · team score race 4 vs 4", "address": "92.6.84.87:47803"},
+    {"name": "Last Cube Standing · no respawn", "address": "92.6.84.87:47804"},
+    {"name": "Coin-Op Chaos · new rule every 30s", "address": "92.6.84.87:47805"},
+    {"name": "Discovery · first person only", "address": "92.6.84.87:47806"},
+    {"name": "Boss Brawl · co-op against a boss", "address": "92.6.84.87:47807"},
+    {"name": "Endless · co-op, wave after wave", "address": "92.6.84.87:47808"},
+    {"name": "Tower Run · hard", "address": "92.6.84.87:47809"}
   ]
 }
