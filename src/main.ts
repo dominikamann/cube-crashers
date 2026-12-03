@@ -498,8 +498,8 @@ function startGame() {
   // the board of who stands where, while Tab is held
   const scoreboard = createScoreboard(app);
   let boardHeld = false;
-  /** the talk button on a controller (L3) is held */
-  let padTalking = false;
+  /** the talk button on a controller (L3) is held, and the talk key: either keeps the microphone open */
+  let padTalking = false, keyTalking = false;
   /** the Lock-On Launcher on this screen: whether its lock was there last frame, and how many missiles were after this player */
   /** the Lock-On Launcher, per view: whether its player had a lock, and how many missiles were after them */
   const hadLock = [false, false], wasChased = [0, 0];
@@ -1534,7 +1534,7 @@ function startGame() {
     // the left stick pressed in and held (L3): voice chat, like the talk key; it only lets go of a press it made
     const talk = role !== 'solo' && mode !== 'title' && all.some(g => !!g.buttons[PAD.L3]?.pressed);
     if (talk && !padTalking) voice.press();
-    else if (!talk && padTalking) voice.release();
+    else if (!talk && padTalking && !keyTalking) voice.release();
     padTalking = talk;
     if (all.length === 0) return;
     // any controller can pause and steer the menus
@@ -1644,11 +1644,17 @@ function startGame() {
     }
     // the talk key, held: voice chat with everyone in the game or the lobby (not while typing into a field)
     const typing = e.target instanceof HTMLElement && !!e.target.closest('input, textarea, select');
-    if (e.code === settings.bindings.talk && !e.repeat && !typing && role !== 'solo' && mode !== 'title') voice.press();
+    if (e.code === settings.bindings.talk && !e.repeat && !typing && role !== 'solo' && mode !== 'title') {
+      keyTalking = true;
+      voice.press();
+    }
     if (mode === 'playing') keyboard.keyDown(e.code, performance.now(), e.repeat);
   });
   addEventListener('keyup', e => {
-    if (e.code === settings.bindings.talk) voice.release();
+    if (e.code === settings.bindings.talk) {
+      keyTalking = false;
+      if (!padTalking) voice.release();
+    }
     if (e.code === 'Tab') boardHeld = false;
     keyboard.keyUp(e.code, performance.now());
   });
@@ -1694,6 +1700,7 @@ function startGame() {
   });
   addEventListener('blur', () => {
     boardHeld = false;
+    keyTalking = false;
     voice.release();
     if (role === 'solo') pause();
     else keyboard.releaseAll();

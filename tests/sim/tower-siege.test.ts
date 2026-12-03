@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { stepSim } from '../../src/sim/sim';
+import { createSim, stepSim } from '../../src/sim/sim';
+import { FLOORS } from '../../src/sim/config/floors';
 import { spawnEnemy, TOWER_SIEGE } from '../../src/sim/systems/enemies';
 import type { Command } from '../../src/sim/types';
 import { GATE_PAD, padAtPos, quietSim, rel, run } from './helpers';
@@ -59,5 +60,31 @@ describe('monsters and towers', () => {
     s.blasts.push({ id: s.nextId++, pos: { ...pad }, radius: 1.5, createdAt: s.tick, at: s.tick + 1, damage: 10, towers: true });
     run(s, 3);
     expect(tower.hp).toBe(tower.maxHp - 10);
+  });
+});
+
+describe('a boss and towers', () => {
+  it('with no player in sight, a boss smashes a tower close by, at the pace of its attacks', () => {
+    const s = createSim(FLOORS.arena.map, 4, { mode: 'quick', players: 1 });
+    const body = s.enemies.find(e => e.id === s.boss!.enemyId)!;
+    // the player far off and out of its sight
+    s.players[0].pos = { x: -100, z: -100 };
+    // a boss in the fight (not one still wandering, unaware of the players)
+    s.boss!.unseen = undefined;
+    s.boss!.roam = undefined;
+    s.boss!.waiting = undefined;
+    s.boss!.nextAttackAt = 0;
+    const pos = { x: body.pos.x + 3, z: body.pos.z };
+    s.towers.push({ id: s.nextId++, kind: 'frost', padId: -1, pos, hp: 40, maxHp: 40, cooldown: 0, level: 1, buildLeft: 0, upgrading: false, ownerId: 0 });
+    let warnings = 0;
+    for (let i = 0; i < 4 * 60; i++) {
+      s.players[0].pos = { x: -100, z: -100 };
+      stepSim(s, []);
+      warnings += s.events.filter(e => e.type === 'blastWarning').length;
+    }
+    expect(warnings).toBeGreaterThanOrEqual(1);
+    // (not every half second: at the pace of its attacks)
+    expect(warnings).toBeLessThanOrEqual(4);
+    expect(s.blasts.every(b => b.towers)).toBe(true);
   });
 });

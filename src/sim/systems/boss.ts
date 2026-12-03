@@ -372,13 +372,9 @@ function towerFor(s: SimState, b: BossState): Vec2 {
 }
 
 function attack(s: SimState, b: BossState): void {
-  // (it goes for those it sees, nobody else; with nobody in sight it smashes a tower close by, if there is one)
+  // (it goes for those it sees, nobody else)
   const alive = seenBy(s, b);
-  if (alive.length === 0) {
-    const body = b.enemyId !== null ? byId(s, b.enemyId) : undefined;
-    if (body && s.towers.some(t => dist(t.pos, body.pos) <= BOSS_TOWER_REACH)) telegraph(s, towerFor(s, b), BOSS.stompRadius, BOSS.stompDamage);
-    return;
-  }
+  if (alive.length === 0) return;
   // its voice goes with its big moves only (a roar every few seconds would wear thin)
   const voice = () => s.events.push({ type: 'bossAttack', kind: b.kind });
   if (b.kind === 'megaBlock') {
@@ -954,9 +950,14 @@ function updateOne(s: SimState, b: BossState, intents?: Map<number, Intent>): vo
   // (the witch finishes what she is doing before she starts on something new)
   // (and the helicopter its run, its descent or its climb)
   if (s.tick >= b.nextAttackAt && !witchBusy(b) && !heliBusy(b)) {
-    // (a boss attacks nobody it does not see: it tries again in a moment)
+    // (a boss attacks nobody it does not see: it tries again in a moment; but a tower close by it smashes, at
+    // the pace of its attacks)
     if (seenBy(s, b).length === 0) {
-      b.nextAttackAt = s.tick + TICK_RATE / 2;
+      const body = b.enemyId !== null ? byId(s, b.enemyId) : undefined;
+      if (body && s.towers.some(t => dist(t.pos, body.pos) <= BOSS_TOWER_REACH)) {
+        telegraph(s, towerFor(s, b), BOSS.stompRadius, BOSS.stompDamage);
+        b.nextAttackAt = s.tick + Math.round(BOSS.attackSeconds[b.phase] * TICK_RATE);
+      } else b.nextAttackAt = s.tick + TICK_RATE / 2;
       return;
     }
     attack(s, b);
