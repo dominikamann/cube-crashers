@@ -1,6 +1,6 @@
 {
   "servers": [
-    {"name": "Discovery · every rule in turn", "address": "92.5.153.196:47800"},
+    {"name": "Discovery · every match a new mode", "address": "92.5.153.196:47800"},
     {"name": "Tower Run · easy", "address": "158.101.168.15:47800"},
     {"name": "Town, Jungle & Underwater · co-op", "address": "158.101.168.15:47801"},
     {"name": "Gun Game Chaos · new rule every 30s", "address": "92.5.153.196:47801"},
@@ -13,9 +13,9 @@
     {"name": "Red vs Blue · team score race 4 vs 4", "address": "92.6.84.87:47803"},
     {"name": "Last Cube Standing · no respawn", "address": "92.6.84.87:47804"},
     {"name": "Coin-Op Chaos · new rule every 30s", "address": "92.6.84.87:47805"},
-    {"name": "Discovery · first person only", "address": "92.6.84.87:47806"},
+    {"name": "First Person · every match a new mode", "address": "92.6.84.87:47806"},
     {"name": "Boss Brawl · co-op against a boss", "address": "92.6.84.87:47807"},
-    {"name": "Endless · co-op, wave after wave", "address": "92.6.84.87:47808"},
+    {"name": "Endless · nests grow back, high score", "address": "92.6.84.87:47808"},
     {"name": "Tower Run · hard", "address": "92.6.84.87:47809"}
   ]
 }
