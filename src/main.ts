@@ -657,6 +657,15 @@ function startGame() {
           if (s.tick >= go && s.tick < go + 120) cmds = [...cmds.filter(c => c.playerId !== me.id), { type: 'move', playerId: me.id, dir }];
         }
         stepSim(s, cmds);
+        // dev (&arsenal=1): the whole arsenal again after every fall, so a test can go on
+        if (import.meta.env.DEV && params.has('arsenal') && role === 'solo' && s === solo) {
+          const me0 = s.players[0];
+          if (me0 && me0.downUntil === null && me0.weapons.length < ALL_WEAPONS.length) {
+            me0.weapons = (['pixelRail', ...ALL_WEAPONS.filter(k => k !== 'pixelRail')] as WeaponKind[]).map(kind => ({ kind, level: 3, cooldown: 0 }));
+            me0.selected = 0;
+          }
+          if (me0 && !me0.rare) me0.rare = { kind: 'thunderHammer', until: s.tick + 36000, cooldown: 0 };
+        }
         // dev (?die=n[,seconds[,pad|wall]], for screenshots): after so many seconds, n monsters fall in a ring round
         // the first player (or along the edge of the nearest tower pad, or along the nearest wall), to look at what
         // they leave on the floor
