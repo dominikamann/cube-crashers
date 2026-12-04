@@ -20,6 +20,8 @@ b.fill(3, 8, 50, 51, '~');
 b.put('S', [32, 60]).put('E', [32, 62]);
 b.put('N', ...NESTS);
 b.autoNestSurroundings();
+// (no build pad down in the crater: it stays an empty hollow, like a pond)
+for (let z = 44; z <= 56; z++) for (let x = 12; x <= 24; x++) if (b.at(x, z) === 'p' && Math.hypot(x + 0.5 - 18, z + 0.5 - 50) < 6) b.put('.', [x, z]);
 b.put('V', [28, 58], [36, 58]);
 b.put('*', [18, 18], [46, 40], [32, 30], [8, 58]);
 b.put('c', [24, 40], [40, 12], [56, 32], [6, 24]);

@@ -657,8 +657,25 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
   const nearGun = (p: Projectile): number => {
     if (p.behavior === 'lob' || p.behavior === 'saw' || p.behavior === 'missile') return 0;
     const o = p.arc ?? p.from;
-    return o ? Math.max(0, 1 - Math.hypot(p.pos.x - o.x, p.pos.z - o.z) / GUN_RUN) : 0;
+    return o ? Math.max(0, 1 - Math.hypot(p.pos.x - o.x, p.pos.z - o.z) / gunRun(p)) : 0;
   };
+  /**
+   * How far out a shot drawn from the muzzle meets its line: seen from above, at the crosshair (which lies on its
+   * line), so it flies straight from the muzzle to where it was aimed; in first person a few tiles out. Kept for
+   * each shot from when it is first seen.
+   */
+  const runs = new Map<number, number>();
+  let lastRuns = 0;
+  const gunRun = (p: Projectile): number => {
+    let r = runs.get(p.id);
+    if (r === undefined) {
+      const o = p.arc ?? p.from, owner = lastState?.players.find(x => x.id === p.ownerId);
+      r = !eyes.has(p.ownerId) && o && owner ? Math.max(2, Math.min(12, Math.hypot(owner.aimPoint.x - o.x, owner.aimPoint.z - o.z))) : GUN_RUN;
+      runs.set(p.id, r);
+    }
+    return r;
+  };
+  let lastState: SimState | null = null;
   /**
    * A shot is drawn coming out of the muzzle of the weapon that fired it (in first person the one in hand on the
    * screen, else the one the figure holds), and running into its line over the first tiles: where it is for
@@ -782,6 +799,13 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
 
       // what flies
       const now = new Map<number, SeenShot>();
+      lastState = s;
+      // (the runs of shots that are gone are forgotten now and then)
+      if (s.tick - lastRuns > 120) {
+        lastRuns = s.tick;
+        const live = new Set(s.projectiles.map(x => x.id));
+        for (const id of runs.keys()) if (!live.has(id)) runs.delete(id);
+      }
       for (const shot of s.projectiles) {
         // (a monster's shot is drawn with the monsters; a missile has its own look, see lock-on.ts)
         if (shot.hostile || shot.behavior === 'missile') continue;
@@ -800,7 +824,7 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
         const owner = s.players.find(pl => pl.id === p.ownerId);
         // (one that comes out of a muzzle is not seen for its first tile and grows out of nothing over the next one
         // and a half, so it never covers the weapon or starts inside it)
-        const out = gun.k > 0 ? Math.max(0, Math.min(1, ((1 - gun.k) * GUN_RUN - 0.9) / 1.4)) : !owner ? 1 : Math.max(0, Math.min(1, (Math.hypot(p.pos.x - owner.pos.x, p.pos.z - owner.pos.z) - 0.5) / 0.8));
+        const out = gun.k > 0 ? Math.max(0, Math.min(1, ((1 - gun.k) * gunRun(shot) - 1.4) / 1.6)) : !owner ? 1 : Math.max(0, Math.min(1, (Math.hypot(p.pos.x - owner.pos.x, p.pos.z - owner.pos.z) - 0.5) / 0.8));
         if (p.behavior === 'lob') {
           const t = Math.min(1, (s.tick - p.launchedAt!) / (p.until - p.launchedAt!));
           y = 0.6 + up + 4 * 2.5 * t * (1 - t);
