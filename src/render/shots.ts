@@ -760,9 +760,13 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
           const ax = dx / len, az = dz / len, start = Math.min(1, len);
           // (out of the barrel: from the muzzle of the rail in hand, straight to where it stops, so it runs at a slant
           // to the crosshair; without a weapon in sight, from a little in front of the shooter at hand height)
-          const muzzle = muzzleOf(shooter(s, e.from, e.playerId)?.id ?? -1);
+          const who = shooter(s, e.from, e.playerId);
+          const muzzle = muzzleOf(who?.id ?? -1);
           if (muzzle) {
-            const bx = e.to.x - muzzle.x, by = HAND - muzzle.y, bz = e.to.z - muzzle.z, blen = Math.hypot(bx, by, bz) || 0.001;
+            // (in first person it ends where the view's line is at its end: up in the sky, or down on the floor)
+            const lift = who ? (who.flying ? 2.5 : who.perched ? SHOT_HEIGHT.perch : 0) : 0;
+            const endY = who?.aimPitch !== undefined ? Math.max(0.05, SHOT_HEIGHT.eye + lift + Math.tan(who.aimPitch) * len) : HAND;
+            const bx = e.to.x - muzzle.x, by = endY - muzzle.y, bz = e.to.z - muzzle.z, blen = Math.hypot(bx, by, bz) || 0.001;
             rails.push({ x: muzzle.x, y: muzzle.y, z: muzzle.z, yaw: Math.atan2(bx, bz), pitch: -Math.asin(by / blen), len: blen, age: 0 });
           } else rails.push({ x: e.from.x + ax * start, y: HAND, z: e.from.z + az * start, yaw: Math.atan2(ax, az), pitch: 0, len: len - start, age: 0 });
           if (!eyes.has(shooter(s, e.from, e.playerId)?.id ?? -1)) fx.flash(e.from.x + ax * (start + 0.5), HAND, e.from.z + az * (start + 0.5), 1.1, 0x9ff8ff, 0.12, false);

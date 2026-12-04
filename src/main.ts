@@ -1814,7 +1814,7 @@ function startGame() {
     // dev: &arsenal=1 in versus too: every weapon (the Pixel Rail first) and the special weapons on the rare key
     if (import.meta.env.DEV && params.has('arsenal')) {
       solo.players[0].weapons = (['pixelRail', ...ALL_WEAPONS.filter(k => k !== 'pixelRail')] as WeaponKind[]).map(kind => ({ kind, level: 3, cooldown: 0 }));
-      solo.players[0].rare = { kind: 'slushMachine', until: solo.tick + 36000, cooldown: 0 };
+      solo.players[0].rare = { kind: 'thunderHammer', until: solo.tick + 36000, cooldown: 0 };
     }
     // dev: &view=top keeps the camera above the arena (for recordings)
     if (params.get('view') === 'top') keyboard.setFirstPerson(false, { x: 0, z: -1 });
@@ -1851,7 +1851,7 @@ function applyDemo(sim: SimState) {
   if (params.has('arsenal')) {
     // (the sniper first: the Pixel Rail is the one to try on the hills)
     sim.players[0].weapons = (['pixelRail', ...ALL_WEAPONS.filter(k => k !== 'pixelRail')] as WeaponKind[]).map(kind => ({ kind, level: 3, cooldown: 0 }));
-    sim.players[0].rare = { kind: 'slushMachine', until: sim.tick + 36000, cooldown: 0 };
+    sim.players[0].rare = { kind: 'thunderHammer', until: sim.tick + 36000, cooldown: 0 };
   }
   // (&all=1 also straps a jetpack on, with a full tank)
   if (params.has('all')) Object.assign(sim.players[0], { jetpack: true, jetFuel: 300 });
