@@ -3,6 +3,7 @@ import { Tile, type FloorMap } from '../sim/map/tilemap';
 import { shotHeight } from '../sim/systems/shot-height';
 import type { SimEvent, SimState } from '../sim/types';
 import { InstancedPool } from './pool';
+import { TERRAIN_GLSL, terrainUniforms } from './terrain';
 import { hash } from './props';
 import { buildWorldLife } from './ambience-worlds';
 
@@ -453,8 +454,10 @@ function drawBird(b: Bird, time: number, size: number, flying: boolean, bodies: 
 export function softPool(group: THREE.Group, owned: { dispose(): void }[], pools: InstancedPool[], opacity: number, blending: THREE.Blending = THREE.NormalBlending): InstancedPool {
   const geo = new THREE.PlaneGeometry(1, 1);
   const mat = new THREE.ShaderMaterial({
-    uniforms: { opacity: { value: opacity } },
+    // (the height pilot: a puff rides on the hills by the ground under its middle, so it keeps its shape, see terrain.ts)
+    uniforms: { opacity: { value: opacity }, ...terrainUniforms() },
     vertexShader: `
+      ${TERRAIN_GLSL}
       varying vec2 vUv;
       varying vec3 vColor;
       void main() {
@@ -463,7 +466,9 @@ export function softPool(group: THREE.Group, owned: { dispose(): void }[], pools
         #ifdef USE_INSTANCING_COLOR
           vColor = instanceColor;
         #endif
-        vec4 mv = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+        vec4 wp = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+        wp.y += terrainAt(wp.xz);
+        vec4 mv = viewMatrix * wp;
         float size = length(instanceMatrix[0].xyz);
         mv.xy += position.xy * size;
         gl_Position = projectionMatrix * mv;

@@ -486,9 +486,11 @@ export function createRenderer(canvas: HTMLCanvasElement, map: FloorMap): GameRe
         Object.assign(sc, { left: -20 - spread, right: 20 + spread, top: 24 + spread, bottom: -24 - spread });
         sc.updateProjectionMatrix();
       }
-      sun.position.set(mid.x + 9, 22, mid.z + 8);
+      // (the height pilot: over the hills as high above the land as over a flat floor, so the light falls the same)
+      const land = terrainY(mid.x, mid.z);
+      sun.position.set(mid.x + 9, 22 + land, mid.z + 8);
       sun.target.position.copy(mid);
-      fill.position.set(mid.x - 10, 12, mid.z - 6);
+      fill.position.set(mid.x - 10, 12 + land, mid.z - 6);
       fill.target.position.copy(mid);
 
       // the sun is the same for every view, so its shadows are drawn once per frame; again for a view only if

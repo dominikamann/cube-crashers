@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { SimEvent, SimState, Vec2 } from '../sim/types';
 import { allBosses } from '../sim/util';
 import { InstancedPool, lambert } from './pool';
+import { terrainY } from './terrain';
 
 /**
  * The witch's bonfire: logs in a ring of stones, voxel flames that leap and flicker, sparks that rise, a glow on
@@ -192,7 +193,8 @@ export function createWitchFires(scene: THREE.Scene): WitchFires {
           scene.add(light);
         }
         const f = live[0];
-        light.position.set(f.pos.x, 1.6, f.pos.z);
+        // (on the hills over the fire, which the shader lifts onto the ground)
+        light.position.set(f.pos.x, 1.6 + terrainY(f.pos.x, f.pos.z), f.pos.z);
         light.intensity = (night > 0.5 ? 9 : 3.5) * (f.heat / 2.1) * (0.85 + 0.15 * Math.sin(time * 17) * Math.sin(time * 7.3));
       } else if (light && dying.length === 0) {
         scene.remove(light);
