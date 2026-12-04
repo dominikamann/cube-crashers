@@ -75,6 +75,8 @@ const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 
 const applyUiZoom = () => document.documentElement.style.setProperty('--ui-zoom', String(uiZoom(innerWidth, innerHeight)));
 applyUiZoom();
 addEventListener('resize', applyUiZoom);
+/** first person: how long the view falls over before a kill cam takes over (seconds) */
+const KILLCAM_FALL_SECONDS = 0.7;
 const randomSeed = () => (Date.now() ^ (Math.random() * 0xffffffff)) >>> 0;
 
 if (params.has('sound')) {
@@ -423,6 +425,15 @@ function startGame() {
     root.append(d);
     return d;
   });
+  // first person, gone down: a red flash, then the edges of the view stay dark until they are up again
+  const downGlow = hudRoots.map(root => {
+    const d = document.createElement('div');
+    d.className = 'down-glow';
+    root.append(d);
+    return d;
+  });
+  /** whose fall each view showed last frame (null: nobody's) */
+  const wasDown: (number | null)[] = [null, null];
   /** plays a one-off CSS animation (again, if it still runs) */
   const flash = (el: HTMLElement, cls: string, others: string[] = []) => {
     el.classList.remove(cls, ...others);
@@ -508,6 +519,9 @@ function startGame() {
   // the kill cam: a recording of the last seconds of a versus match, and the replay being shown
   const killcam = new KillCamRecorder();
   let replay: KillCamPlayback | null = null;
+  /** first person: a kill cam waits this long (seconds) while the view falls over, then takes over; it runs on
+   *  meanwhile, unseen, so it still ends with the kill before the respawn */
+  let replayIn = 0;
   /** where the kill cam looks, and for which replay (a new one starts at the killer's aim) */
   let killYaw = 0;
   let killYawFor: KillCamPlayback | null = null;
@@ -727,6 +741,7 @@ function startGame() {
         const kill = frameEvents.find(e => e.type === 'pvpKill' && e.victimId === localId() && e.killerId !== null && e.killerId !== localId());
         if (kill && kill.type === 'pvpKill') {
           replay = killcam.start(kill.killerId!);
+          replayIn = (padActive ? padCtl : keyboard).firstPerson ? KILLCAM_FALL_SECONDS : 0;
           const who = s.players.find(p => p.id === kill.killerId);
           killBanner.querySelector('b')!.textContent = t('killcam.banner', { name: who?.name ?? '?' });
           // (with a controller its button skips it, see pollPadMenus)
@@ -735,10 +750,15 @@ function startGame() {
       }
       const me = s.players.find(p => p.id === localId());
       if (replay && (mode !== 'playing' || !s.versus || (me && me.downUntil === null) || !replay.advance(frameDt))) replay = null;
-      killBanner.style.display = replay ? '' : 'none';
+      // (while the view still falls the replay is not shown, nor heard)
+      replayIn = replay ? Math.max(0, replayIn - frameDt) : 0;
+      if (replay && replayIn > 0) replay.takeEvents();
+      /** the replay on screen */
+      const watching = replayIn > 0 ? null : replay;
+      killBanner.style.display = watching ? '' : 'none';
       // out of lives in a team game: the camera follows a teammate who is still in
       const watch = (id: number) => (view().players.find(p => p.id === id)?.out ? view().players.find(p => !p.out)?.id ?? id : id);
-      renderer.setViews(replay ? [replay.killerId] : split ? [watch(0), watch(1)] : [watch(localId())]);
+      renderer.setViews(watching ? [watching.killerId] : split ? [watch(0), watch(1)] : [watch(localId())]);
       renderer.setZoomedOut(0, zoomedOut !== padCtl.zoomedOut);
       if (split) renderer.setZoomedOut(1, padCtl2.zoomedOut);
       // first person (everywhere but the elevator shop): view 0 follows player 1's input, view 1 the second pad
@@ -769,22 +789,32 @@ function startGame() {
       const fp0 = mode === 'playing' || mode === 'paused' ? (padActive ? padCtl : keyboard) : null;
       const fp0on = !!fp0?.firstPerson && view().run.stage !== 'shop';
       // the kill cam is watched through the eyes of who did it: the view turns with their aim, a little smoothed
-      const killer = replay?.state.players.find(p => p.id === replay!.killerId);
+      const killer = watching?.state.players.find(p => p.id === watching!.killerId);
       if (killer) {
         const want = Math.atan2(-killer.aim.x, -killer.aim.z);
         const off = Math.atan2(Math.sin(want - killYaw), Math.cos(want - killYaw));
-        killYaw = killYawFor === replay ? killYaw + off * Math.min(1, frameDt * 12) : want;
-        killYawFor = replay;
+        killYaw = killYawFor === watching ? killYaw + off * Math.min(1, frameDt * 12) : want;
+        killYawFor = watching;
       }
-      renderer.setFirstPerson(0, killer ? { yaw: killYaw, pitch: -0.06 } : fp0on && !replay ? { yaw: fp0!.yaw, pitch: fp0!.pitch } : null);
+      renderer.setFirstPerson(0, killer ? { yaw: killYaw, pitch: -0.06 } : fp0on && !watching ? { yaw: fp0!.yaw, pitch: fp0!.pitch } : null);
       const fp1on = split && padCtl2.firstPerson && view().run.stage !== 'shop';
       renderer.setFirstPerson(1, fp1on ? { yaw: padCtl2.yaw, pitch: padCtl2.pitch } : null);
-      fpCross[0].style.display = fp0on && mode === 'playing' && !replay ? '' : 'none';
+      // first person, gone down: the view lies on the floor (see the renderer), darkened round the edges, without a crosshair
+      const downIn = (on: boolean, id: number) => on && (mode === 'playing' || mode === 'paused') && (s.players.find(p => p.id === id)?.downUntil ?? null) !== null;
+      const eyes = [watch(localId()), watch(1)];
+      const down0 = downIn(fp0on && !watching, eyes[0]), down1 = downIn(fp1on, eyes[1]);
+      [down0, down1].forEach((down, i) => {
+        downGlow[i].classList.toggle('on', down);
+        // (the flash once as they fall, not again on coming back from the kill cam)
+        if (down && wasDown[i] !== eyes[i]) flash(hurtGlow[i], 'fall', ['on', 'fall']);
+        if (!(i === 0 && watching)) wasDown[i] = down ? eyes[i] : null;
+      });
+      fpCross[0].style.display = fp0on && mode === 'playing' && !watching && !down0 ? '' : 'none';
       // in first person the minimap shrinks and fades so it does not get in the way; the map key hides it
       document.body.classList.toggle('fp', fp0on && !split);
       document.body.classList.toggle('no-map', !settings.showMap);
-      fpCross[1].style.display = fp1on && mode === 'playing' ? '' : 'none';
-      fpClick.style.display = fp0on && mode === 'playing' && !replay && !padActive && fp0 === keyboard && document.pointerLockElement !== canvas ? '' : 'none';
+      fpCross[1].style.display = fp1on && mode === 'playing' && !down1 ? '' : 'none';
+      fpClick.style.display = fp0on && mode === 'playing' && !watching && !padActive && fp0 === keyboard && document.pointerLockElement !== canvas ? '' : 'none';
       // (the shop is seen from above and bought from with the mouse: the pointer is free there, and caught again after it)
       const inShop = view().run.stage === 'shop';
       if (mode !== 'playing' || padActive || !keyboard.firstPerson || inShop) lockPointer(false);
@@ -801,15 +831,15 @@ function startGame() {
       if (split) renderer.setLookAhead(1, true);
       // players and vehicles are drawn between two ticks, so a fast kart glides instead of hopping, and so is
       // where a player aims, so the figure turns and its crosshair slides as smoothly as the body runs
-      const shown = replay ? replay.state : s;
+      const shown = watching ? watching.state : s;
       // (a LAN client's state comes in snapshots: there the smoother goes by the time between frames. So does the
       // kill cam's: its replay runs by its own clock, not by the ticks of the match that goes on behind it)
       // a new floor is built behind the loading screen first, instead of in the middle of a frame, which stood still
       if (!preparing && renderer.needsBuild(shown)) prepareFloor(shown);
       if (!preparing) {
-        const restore = smooth(shown, alpha, role === 'client' || replay ? { frameDt } : undefined);
+        const restore = smooth(shown, alpha, role === 'client' || watching ? { frameDt } : undefined);
         try {
-          renderer.render(shown, alpha, replay ? replay.takeEvents() : frameEvents, frameDt);
+          renderer.render(shown, alpha, watching ? watching.takeEvents() : frameEvents, frameDt);
           // (the graphics test draws the picture a second time: see graphics-test.ts)
           if (gfxTest) renderer.render(shown, alpha, [], 0);
         } finally {
@@ -825,7 +855,7 @@ function startGame() {
       hud2.setShopFocus(padCtl2.shopFocus);
       buildMenu2.setPadLabels(true);
       hud.update(s, frameEvents, menuOpen, performance.now() / 1000, localId());
-      if (mode === 'playing' && !replay) {
+      if (mode === 'playing' && !watching) {
         hitFeedback(0, localId(), frameEvents, s);
         if (split) hitFeedback(1, 1, frameEvents, s);
       }
@@ -894,16 +924,16 @@ function startGame() {
         for (const snd of swordClashes(frameEvents)) audio.mixer.play(snd.id, snd.pitch);
         // the Laser Sword in a hand on this screen: it lights and goes out, and hums while it is drawn; only while a
         // match is played and shown (not paused, not in a menu, not over, not in the kill cam)
-        const hum = swordHum.frame(s, split ? [localId(), 1] : [localId()], mode === 'playing' && !replay && s.phase === 'playing', frameDt);
+        const hum = swordHum.frame(s, split ? [localId(), 1] : [localId()], mode === 'playing' && !watching && s.phase === 'playing', frameDt);
         for (const cue of hum.cues) audio.mixer.play(cue);
         audio.hum.set(hum.voices);
         // the vehicles: engines that rev with the speed, the unicorn's hooves (same rule: only while it is played and shown)
-        const ride = vehicleSound.frame(s, split ? [localId(), 1] : [localId()], mode === 'playing' && !replay && s.phase === 'playing', frameDt);
+        const ride = vehicleSound.frame(s, split ? [localId(), 1] : [localId()], mode === 'playing' && !watching && s.phase === 'playing', frameDt);
         for (const cue of ride.cues) audio.mixer.play(cue.id, cue.pitch);
         audio.engines.set(ride.voices);
         // the big bosses' feet: the Rhino trotting and thundering in its charge, King Rex, the Tarantula Queen,
         // Angry Dominik; louder the closer they are
-        for (const step of bossSteps.frame(s, split ? [localId(), 1] : [localId()], mode === 'playing' && !replay && s.phase === 'playing', frameDt)) audio.mixer.play(step.id, step.pitch, true, step.volume);
+        for (const step of bossSteps.frame(s, split ? [localId(), 1] : [localId()], mode === 'playing' && !watching && s.phase === 'playing', frameDt)) audio.mixer.play(step.id, step.pitch, true, step.volume);
         // the Lock-On Launcher: a tone when the lock is there, an alarm when a missile is after a player on this screen
         for (const [view, id] of [[0, localId()], [1, 1]] as const) {
           const mine = view === 0 || split ? s.players.find(p => p.id === id) : undefined;
@@ -931,7 +961,7 @@ function startGame() {
         audio.mixer.setAmbience('mazeSiren', maze.siren, maze.speed);
         audio.mixer.setAmbience('mazeScared', maze.scared);
         // the Mega Block hums as it shoves itself along, louder the closer and higher the faster
-        const block = megaHum.frame(s, split ? [localId(), 1] : [localId()], mode === 'playing' && !replay && s.phase === 'playing', frameDt);
+        const block = megaHum.frame(s, split ? [localId(), 1] : [localId()], mode === 'playing' && !watching && s.phase === 'playing', frameDt);
         audio.mixer.setAmbience('megaHum', block.level, block.speed);
         const quiet = maze.siren > 0 || maze.scared > 0;
         if (quiet !== mazeQuiet) {
@@ -1556,7 +1586,7 @@ function startGame() {
       else if (mode === 'paused') resume();
       return;
     }
-    if (mode === 'playing' && replay && e.a) {
+    if (mode === 'playing' && replay && replayIn <= 0 && e.a) {
       replay = null;
       return;
     }
@@ -1683,7 +1713,7 @@ function startGame() {
     const inGame = target === canvas || (keyboard.firstPerson && !target?.closest('button, a, input, select, label'));
     if (!inGame) return;
     // a click skips the kill cam
-    if (replay) {
+    if (replay && replayIn <= 0) {
       replay = null;
       return;
     }
