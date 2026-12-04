@@ -672,7 +672,7 @@ come back (a click skips it; *Settings → Kill cam* switches it off).
 
 ## First-person view
 
-Press **V** (controller: **View**) to switch between first person and the view from above. Every game starts in
+Press **V** (controller: **View**) to switch between the view from above and first person. Versus starts in
 first person. The mouse turns and tilts the view (it is captured; **Esc** pauses and frees it), on a controller
 the right stick. **W** walks where you look. You see your weapon in hand; hotdogs and bombs land where the
 crosshair meets the ground, with a marker. In a kart you sit behind the wheel, on a hoverboard you see its nose.
@@ -1036,7 +1036,7 @@ docs/         gameplay GIF and screenshots
 - [x] A different minigame between the floors: Kart Rally, Lane Defense, Glitch Maze
 - [x] Neon Highway
 - [x] Versus for up to 10 (alone with bots or on the LAN): Score Race, Last Cube Standing, King of the Cube, Zone Conquest, Capture the Cube, Gun Game, Discovery, monsters on demand
-- [x] First-person view as a switch (the default for every game since 1.6.23)
+- [x] First-person view as a switch (and the default for versus)
 - [x] Dedicated server (Docker or Node) and Online Multiplayer with a shared server list
 - [x] Emotes and pings, for online play
 - [x] Coin-Op Chaos: a versus mode where a random rule changes every 30 seconds

@@ -1092,15 +1092,16 @@ function startGame() {
     screens.hide();
     setHudVisible(true);
     mode = 'playing';
-    // every game starts in first person, as versus always has (V / View switches to the view from above)
+    // versus is played in first person by default (V / View switches back); everything else from above
     const s = view();
+    const versus = s.run.mode === 'versus';
     const aimOf = (id: number) => { const p = s.players.find(x => x.id === id); return p ? lookOf(p) : { x: 0, z: -1 }; };
     raceView.reset();
     townView.reset();
-    keyboard.setFirstPerson(true, aimOf(localId()));
-    padCtl.setFirstPerson(true, aimOf(localId()));
-    padCtl2.setFirstPerson(true, aimOf(1));
-    if (!padActive) lockPointer(true);
+    keyboard.setFirstPerson(versus, aimOf(localId()));
+    padCtl.setFirstPerson(versus, aimOf(localId()));
+    padCtl2.setFirstPerson(versus, aimOf(1));
+    if (versus && !padActive) lockPointer(true);
     loop.resume();
     frameCounter.reset();
     bossesUp = 0;
