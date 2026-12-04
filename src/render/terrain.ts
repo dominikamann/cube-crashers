@@ -86,8 +86,8 @@ float terrainAt(vec2 p) {
 // How far a vertex at world position wp goes up, for a thing whose own middle is at origin. A small thing (a figure,
 // a monster, a coin, one block of a wall) is lifted as a whole by the ground under its middle, so it stays upright
 // and keeps its shape; what reaches below the floor (the foot of a wall) goes down to the ground under it as
-// well, so no gap opens on a slope; what is close to the floor comes up with the ground on the uphill side, so
-// nothing sinks into a hill. What is large and built in one piece (the floor, the decoration) follows the
+// well, so no gap opens on a slope; what lies flat on the floor follows the ground point by point, so nothing
+// floats over a hill or sinks into it. What is large and built in one piece (the floor, the decoration) follows the
 // ground vertex by vertex.
 float terrainLift(vec3 wp, vec3 origin) {
   if (terrainInfo.z < 0.5) return 0.0;
@@ -96,10 +96,9 @@ float terrainLift(vec3 wp, vec3 origin) {
   float here = terrainAt(wp.xz);
   // the foot of a wall goes down into the slope, so no gap opens under it
   if (wp.y < -0.05) return min(lift, here) - 0.3;
-  // what is close to the floor (the bottom of a crate as it turns, a mine, a ring on the floor) never goes into
-  // the slope: on the uphill side it comes up with the ground
-  if (wp.y < 0.3) lift = max(lift, here);
-  return lift;
+  // what lies flat on the floor (a nest's ground, a ring, the bottom of a crate, the feet) lies on the ground point
+  // by point; higher up the thing is lifted as a whole, so it stays upright and keeps its shape
+  return mix(here, lift, smoothstep(0.12, 0.5, wp.y));
 }
 vec3 terrainOrigin() {
   vec4 o = vec4(0.0, 0.0, 0.0, 1.0);

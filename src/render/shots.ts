@@ -569,9 +569,16 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
     if (!who) return;
     const ax = who.aim.x, az = who.aim.z;
     // (from where they are: up on a jetpack, or on top of the roof they stand on)
-    const y = HAND + (who.flying ? 2.5 : who.perched ? wallTop(s.map, who.pos.x, who.pos.z) : 0);
-    // (a little way in front: in first person the eyes are where the shooter stands)
-    const mx = e.pos.x + ax * 1.05, mz = e.pos.z + az * 1.05;
+    let y = HAND + (who.flying ? 2.5 : who.perched ? wallTop(s.map, who.pos.x, who.pos.z) : 0);
+    // (a little way in front: in first person the eyes are where the shooter stands; seen from outside, at the
+    // muzzle of the weapon in the figure's hand)
+    let mx = e.pos.x + ax * 1.05, mz = e.pos.z + az * 1.05;
+    const muzzle = eyes.has(who.id) ? null : muzzleOf(who.id);
+    if (muzzle) {
+      mx = muzzle.x;
+      mz = muzzle.z;
+      y = muzzle.y;
+    }
     const level = who.weapons[who.selected]?.level ?? 1;
     // (whoever is looked through sees the flash on the weapon in their own hand: one in the air in front of the eyes would fill the view)
     const far = !eyes.has(who.id);
@@ -642,13 +649,15 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
    * running into its line through the middle of the view over the first tiles (where it is for the rules is
    * the line itself: this is only how it looks).
    */
+  /** how far out a shot drawn from the muzzle meets its line */
+  const GUN_RUN = 4;
   /** where a player's shots come out (see setMuzzles) */
   let muzzleOf: (id: number) => THREE.Vector3 | null = () => null;
   /** how much of the way from the weapon a shot still has to go: 1 at the muzzle, 0 after a few tiles */
   const nearGun = (p: Projectile): number => {
     if (p.behavior === 'lob' || p.behavior === 'saw' || p.behavior === 'missile') return 0;
     const o = p.arc ?? p.from;
-    return o ? Math.max(0, 1 - Math.hypot(p.pos.x - o.x, p.pos.z - o.z) / 3) : 0;
+    return o ? Math.max(0, 1 - Math.hypot(p.pos.x - o.x, p.pos.z - o.z) / GUN_RUN) : 0;
   };
   /**
    * A shot is drawn coming out of the muzzle of the weapon that fired it (in first person the one in hand on the
@@ -659,7 +668,9 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
     const k = nearGun(p);
     const m = k > 0 ? muzzleOf(p.ownerId) : null;
     if (!m) return { p, k: 0, y: 0 };
-    const e = k * k;
+    // (weighed straight by the way gone: the shot runs in a straight line from the muzzle to where it is on its
+    // line GUN_RUN tiles out)
+    const e = k;
     return { p: { ...p, pos: { x: p.pos.x + (m.x - p.pos.x) * e, z: p.pos.z + (m.z - p.pos.z) * e } }, k: e, y: m.y };
   };
 
