@@ -205,7 +205,8 @@ export function shotHeight(p: Projectile): number {
 /** The height pilot: where a shot's way through the air starts and ends on the land (once), and the ground under it now. */
 export function groundShot(m: FloorMap, p: Projectile): void {
   const a = p.arc;
-  if (!m.terrain || !a) return;
+  // (what turns and comes back, a boomerang or a yo-yo, keeps to its height over the land under it)
+  if (!m.terrain || !a || p.behavior === 'boomerang') return;
   if (!p.ground) {
     const sp = Math.hypot(p.vel.x, p.vel.z) || 1;
     p.ground = { g0: groundAt(m, a.x, a.z), g1: groundAt(m, a.x + (p.vel.x / sp) * a.reach, a.z + (p.vel.z / sp) * a.reach), here: 0 };
