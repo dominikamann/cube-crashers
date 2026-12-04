@@ -1825,7 +1825,11 @@ function startGame() {
 function applyDemo(sim: SimState) {
   const all: WeaponKind[] = ['pixelBlaster', 'laserSword', 'candyCannon', 'bananaMine', 'bomb', 'discoBall'];
   // (&all=1: every weapon of the game, at level 3)
-  sim.players[0].weapons = params.has('all') ? ALL_WEAPONS.map(kind => ({ kind, level: 3, cooldown: 0 })) : all.map(kind => ({ kind, level: 2, cooldown: 0 }));
+  // (&set=2, 3: the next six weapons of the game, the ones not in the first set, to try them all in turn)
+  const set = Number(params.get('set')) || 1;
+  const rest = ALL_WEAPONS.filter(k => !all.includes(k));
+  const pick = set > 1 ? rest.slice((set - 2) * 6, (set - 1) * 6) : all;
+  sim.players[0].weapons = params.has('all') ? ALL_WEAPONS.map(kind => ({ kind, level: 3, cooldown: 0 })) : (pick.length ? pick : all).map(kind => ({ kind, level: 2, cooldown: 0 }));
   sim.players[0].coins = 200;
   // (&all=1 also straps a jetpack on, with a full tank)
   if (params.has('all')) Object.assign(sim.players[0], { jetpack: true, jetFuel: 300 });
