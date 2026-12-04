@@ -6,6 +6,7 @@ import { createSim, stepSim } from '../../src/sim/sim';
 import { DIFFICULTY } from '../../src/sim/config/difficulty';
 import { BOSS, dominikHits, laserAngle, laserHits, spawnBoss } from '../../src/sim/systems/boss';
 import { spawnEnemy } from '../../src/sim/systems/enemies';
+import { updateProjectiles } from '../../src/sim/systems/combat';
 import { MINI, releaseMiniDominik } from '../../src/sim/systems/mini-dominik';
 import { fireRare } from '../../src/sim/systems/rare';
 import { Tile } from '../../src/sim/map/tilemap';
@@ -119,17 +120,22 @@ describe('Angry Dominik', () => {
     expect(s.offers[0].cards[0]).toEqual({ type: 'rare', rare: 'thunderHammer' });
   });
 
-  it('the Thunder Hammer smashes what is in front of you and its lightning jumps on', () => {
+  it('the Thunder Hammer is thrown: it smashes the first monster it reaches, its lightning jumps on, and it comes back', () => {
     const s = createSim(FLOORS.arena.map, 2, { mode: 'quick', players: 1 });
     s.enemies = [];
     s.boss = null;
     const p = s.players[0];
     p.aim = { x: 1, z: 0 };
     p.rare = { kind: 'thunderHammer', until: s.tick + RARE.durationTicks, cooldown: 0 };
-    const near = spawnEnemy(s, 'tank', { x: p.pos.x + RARE.hammer.reach, z: p.pos.z });
-    const chained = spawnEnemy(s, 'tank', { x: p.pos.x + RARE.hammer.reach + 4, z: p.pos.z });
+    const near = spawnEnemy(s, 'tank', { x: p.pos.x + 4, z: p.pos.z });
+    const chained = spawnEnemy(s, 'tank', { x: p.pos.x + 8.5, z: p.pos.z });
     const far = spawnEnemy(s, 'tank', { x: p.pos.x - 12, z: p.pos.z });
+    for (const e of [near, chained, far]) e.speed = 0;
     expect(fireRare(s, p)).toBe(true);
+    // (in the air: not yet, and no second throw while it is out)
+    expect(near.hp).toBe(near.maxHp);
+    expect(fireRare(s, p)).toBe(false);
+    for (let i = 0; i < 30; i++) updateProjectiles(s);
     expect(near.hp).toBeLessThan(near.maxHp);
     expect(chained.hp).toBeLessThan(chained.maxHp);
     expect(near.maxHp - near.hp).toBeGreaterThan(chained.maxHp - chained.hp);

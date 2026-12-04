@@ -29,7 +29,12 @@ export const RARE = {
   // (a rival in the stream is blown away at `rivalPush` tiles a second)
   blower: { range: 6, halfConeDeg: 25, push: 2, maxKnock: 10, slamSpeed: 6, slamDamage: 15, slamCooldownTicks: 30, coinPull: 8, rivalPush: 6 },
   /** the Thunder Hammer: a smash in front of you, and lightning that jumps on to the nearest others */
-  hammer: { cooldownTicks: 36, reach: 1.8, radius: 2.4, damage: 70, chain: 3, chainRange: 6, chainDamage: 35 },
+  /**
+   * the Thunder Hammer: thrown (`speed`, up to `range` tiles); the first monster or rival it touches on its way out
+   * it smashes (`damage` in `radius`, lightning on to the `chain` nearest within `chainRange`), and it whirls back to
+   * the hand either way. It can be thrown again `cooldownTicks` after it is back.
+   */
+  hammer: { cooldownTicks: 12, speed: 17, range: 7, touch: 0.5, radius: 2.4, damage: 70, chain: 3, chainRange: 6, chainDamage: 35 },
   pizza: { cooldownTicks: 72, speed: 13, lifeTicks: 240, bounces: 6, damage: 12, rehitTicks: 20 },
   /**
    * the Lock-On Launcher: a target within `range` and `halfConeDeg` of the crosshair is locked after `lockTicks`;

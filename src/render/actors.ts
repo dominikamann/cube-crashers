@@ -774,7 +774,8 @@ export function createActors(scene: THREE.Scene, map: FloorMap): Actors {
     const until = dancing.get(p.id) ?? 0;
     const k = until > danceNow ? 1 - (until - danceNow) / DANCE_SECONDS : ((time + p.id * 1.7) % DANCE_SECONDS) / DANCE_SECONDS;
     v.body.rotation.y = v.yaw + (won ? (v.figure.model.dance ? v.figure.model.dance(v.figure.parts, k, time) : time * 5) : 0);
-    v.held.visible = !flat && !won;
+    // (nor in the figure's hand while the Thunder Hammer is thrown)
+    v.held.visible = !flat && !won && !(p.rareSelected && s.projectiles.some(x => x.kind === 'thunderHammer' && x.ownerId === p.id));
     v.held.position.z = v.figure.model.hand[2] + v.kick * 0.1;
     v.held.rotation.x = v.kick * 0.3;
     v.dizzy.visible = down;

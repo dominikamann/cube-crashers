@@ -4,7 +4,7 @@ import { perchable } from '../map/perch';
 import { PLAYER_RADIUS } from '../config/balance';
 import { JETPACK, jetTank, RARE } from '../config/rare';
 import { BLOCKS_AIR, BLOCKS_WALKER, hasLos, isFree, moveCircle, Tile, tileAt } from '../map/tilemap';
-import { DT, type Enemy, type Player, type SimState, type Vec2 } from '../types';
+import { DT, type Enemy, type Player, type Projectile, type SimState, type Vec2 } from '../types';
 import { dist, targets } from '../util';
 import { damageEnemy, damageMany, explode, wormShare } from './combat';
 import { fireMissile, updateLocks } from './missile';
@@ -163,29 +163,23 @@ export function fireRare(s: SimState, p: Player): boolean {
       return true;
     }
     case 'thunderHammer': {
+      // thrown: it flies out spinning and comes back (see hammerFlight); in the hand again it can be thrown again
       const c = RARE.hammer;
-      r.cooldown = c.cooldownTicks;
-      const at = { x: p.pos.x + p.aim.x * c.reach, z: p.pos.z + p.aim.z * c.reach };
-      const hit = targets(s).filter(e => dist(e.pos, at) <= c.radius + e.radius);
-      damageMany(s, hit, c.damage, r.kind, p.id);
-      // lightning jumps from where the hammer came down to the nearest monsters it did not hit
-      const next = targets(s)
-        .filter(e => !hit.includes(e) && dist(e.pos, at) <= c.chainRange)
-        .sort((a, b) => dist(a.pos, at) - dist(b.pos, at))
-        .slice(0, c.chain);
-      damageMany(s, next, c.chainDamage, r.kind, p.id);
-      // versus: the smash and the lightning hurt rivals as well (the lightning jumps to the nearest of them too)
-      const foes = rivals(s, p.id).filter(o => !o.flying && s.tick >= o.invulnUntil);
-      const smashed = foes.filter(o => dist(o.pos, at) <= c.radius + PLAYER_RADIUS);
-      for (const o of smashed) damagePlayer(s, o, pvpDamage(c.damage), 'explosion', p.id);
-      const struck = foes
-        .filter(o => !smashed.includes(o) && dist(o.pos, at) <= c.chainRange)
-        .sort((a, b) => dist(a.pos, at) - dist(b.pos, at))
-        .slice(0, c.chain);
-      for (const o of struck) damagePlayer(s, o, pvpDamage(c.chainDamage), 'explosion', p.id);
-      s.events.push({ type: 'explosion', pos: at, radius: c.radius });
-      const chained = [...next.map(e => ({ ...e.pos })), ...struck.map(o => ({ ...o.pos }))];
-      if (chained.length > 0) s.events.push({ type: 'teslaChain', points: [at, ...chained] });
+      r.cooldown = Number.MAX_SAFE_INTEGER;
+      s.projectiles.push({
+        id: s.nextId++,
+        kind: r.kind,
+        behavior: 'boomerang',
+        pos: { ...p.pos },
+        vel: { x: p.aim.x * c.speed, z: p.aim.z * c.speed },
+        damage: 0,
+        pierce: 0,
+        until: s.tick + 600,
+        hitIds: [],
+        ownerId: p.id,
+        travelled: 0,
+        range: c.range,
+      });
       return true;
     }
     case 'missileLauncher':
@@ -278,3 +272,53 @@ export function held(s: SimState, e: Enemy): boolean {
   return e.frozenUntil > s.tick || e.stuckUntil > s.tick || e.leap !== undefined;
 }
 
+
+/**
+ * The Thunder Hammer in flight (a boomerang that hits only once): on its way out the first monster or rival it
+ * touches is smashed where it stands, with lightning on to the nearest others, and it turns back; back in the hand
+ * it can be thrown again. Returns false when it is back (or its thrower is gone).
+ */
+export function hammerFlight(s: SimState, h: Projectile): boolean {
+  const c = RARE.hammer;
+  const p = s.players.find(x => x.id === h.ownerId);
+  if (!p) return false;
+  if (!h.returning) {
+    const foe = targets(s).find(e => dist(e.pos, h.pos) <= c.touch + e.radius)?.pos ?? rivals(s, p.id).find(o => !o.flying && s.tick >= o.invulnUntil && dist(o.pos, h.pos) <= c.touch + PLAYER_RADIUS)?.pos;
+    if (foe) {
+      hammerSmash(s, p, { ...foe });
+      h.returning = true;
+    }
+    return true;
+  }
+  if (dist(p.pos, h.pos) < 0.6) {
+    if (p.rare?.kind === 'thunderHammer') p.rare.cooldown = c.cooldownTicks;
+    return false;
+  }
+  return true;
+}
+
+/** the hammer comes down at `at`: the smash, and the lightning that jumps on from there */
+function hammerSmash(s: SimState, p: Player, at: Vec2): void {
+  const c = RARE.hammer;
+  const r = { kind: 'thunderHammer' as const };
+      const hit = targets(s).filter(e => dist(e.pos, at) <= c.radius + e.radius);
+      damageMany(s, hit, c.damage, r.kind, p.id);
+      // lightning jumps from where the hammer came down to the nearest monsters it did not hit
+      const next = targets(s)
+        .filter(e => !hit.includes(e) && dist(e.pos, at) <= c.chainRange)
+        .sort((a, b) => dist(a.pos, at) - dist(b.pos, at))
+        .slice(0, c.chain);
+      damageMany(s, next, c.chainDamage, r.kind, p.id);
+      // versus: the smash and the lightning hurt rivals as well (the lightning jumps to the nearest of them too)
+      const foes = rivals(s, p.id).filter(o => !o.flying && s.tick >= o.invulnUntil);
+      const smashed = foes.filter(o => dist(o.pos, at) <= c.radius + PLAYER_RADIUS);
+      for (const o of smashed) damagePlayer(s, o, pvpDamage(c.damage), 'explosion', p.id);
+      const struck = foes
+        .filter(o => !smashed.includes(o) && dist(o.pos, at) <= c.chainRange)
+        .sort((a, b) => dist(a.pos, at) - dist(b.pos, at))
+        .slice(0, c.chain);
+      for (const o of struck) damagePlayer(s, o, pvpDamage(c.chainDamage), 'explosion', p.id);
+      s.events.push({ type: 'explosion', pos: at, radius: c.radius });
+      const chained = [...next.map(e => ({ ...e.pos })), ...struck.map(o => ({ ...o.pos }))];
+      if (chained.length > 0) s.events.push({ type: 'teslaChain', points: [at, ...chained] });
+}
