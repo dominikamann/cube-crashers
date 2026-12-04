@@ -1,5 +1,7 @@
-import type { Player, Projectile, SimState, Vec2 } from '../types';
+import type { Enemy, Player, Projectile, SimState, Vec2 } from '../types';
 import { rivals } from './versus';
+import { isBossBody } from '../util';
+import { Tile, tileAt } from '../map/tilemap';
 import { witchAloft } from './witch';
 
 /**
@@ -108,9 +110,18 @@ export function aimShot(s: SimState, p: Projectile): void {
   // first person: the way along the view (not for a pizza cutter, which rolls along the floor)
   const looked = o?.aimPitch !== undefined && p.behavior !== 'saw' ? lookedWay(lift, o.aimPitch) : null;
   // (the helicopter flying high is out of everyone's line; the witch on her broom is up in the air as a flyer is)
-  const low = firstInLine(from, dir, [...s.enemies.filter(e => e.fly !== 'high' && !witchAloft(s, e)).map(e => e.pos), ...foes.filter(x => !upInTheAir(x)).map(x => x.pos)]);
-  // a shot on its way up that is over the heads of whoever stands in its line is not aimed at them
-  const over = looked !== null && looked.slope >= 0 && lift + looked.slope * Math.max(SHOT_HEIGHT.near, low) >= SHOT_HEIGHT.split;
+  // (each with the height of its head: a monster's by its size, a rival's a player's)
+  const inLine = [...s.enemies.filter(e => e.fly !== 'high' && !witchAloft(s, e)).map(e => ({ pos: e.pos, head: monsterHead(s, e) })), ...foes.filter(x => !upInTheAir(x)).map(x => ({ pos: x.pos, head: SHOT_HEIGHT.split }))];
+  let low = Infinity, head = SHOT_HEIGHT.split;
+  for (const t of inLine) {
+    const d = firstInLine(from, dir, [t.pos]);
+    if (d < low) {
+      low = d;
+      head = t.head;
+    }
+  }
+  // a shot on its way up that is over the head of whoever stands first in its line is not aimed at them
+  const over = looked !== null && looked.slope >= 0 && lift + looked.slope * Math.max(SHOT_HEIGHT.near, low) >= head;
   const aimed = low !== Infinity && !over;
   let reach = aimed ? Math.max(SHOT_HEIGHT.near, low) : SHOT_HEIGHT.reach;
   let end = 0;
@@ -124,6 +135,17 @@ export function aimShot(s: SimState, p: Projectile): void {
     end = looked.end;
   }
   p.arc = { x: from.x, z: from.z, lift, end, reach };
+}
+
+/**
+ * How high a shot may be over a monster and still hit it (above the height shots have on the floor): about the top
+ * of its head, by its size, so aiming just over a small one misses it. A boss is hit however high.
+ */
+export function monsterHead(s: SimState, e: Enemy): number {
+  if (isBossBody(s, e)) return Infinity;
+  // (one up on a roof has its head that much higher)
+  const up = tileAt(s.map, e.pos.x, e.pos.z) === Tile.Wall ? SHOT_HEIGHT.perch : 0;
+  return up + Math.max(0.35, e.radius * 2.8 - 0.45);
 }
 
 /** How high a shot is right now, above the height shots have on the floor. */

@@ -797,7 +797,7 @@ its line of fire: down from a jetpack onto the floor, up from the floor to someo
 flyers. In versus it only hits rivals at its height, so a shot along the floor passes under a flyer and one
 aimed up at a flyer passes over the others; a jump still takes you over a shot on the floor. Thrown bombs
 reach a flyer right above the blast (thrown from the air: anywhere in it) and the Disco Ball flashes at
-flyers too, but banana mines and puddles stay on the floor. Monsters are hit at any height, except by a shot that goes clearly over their heads (fired up into the air in first person); a boss is hit however high.
+flyers too, but banana mines and puddles stay on the floor. Monsters are hit at any height, except by a shot that goes over their heads (fired up into the air in first person): aim just over a small monster and you miss it, a big one is hit higher up, a boss however high.
 
 Let go of Space and you sink gently back down. Above a block inside the arena you **land on top of it**: monsters cannot reach you up
 there and the tank fills up again. Walk off the edge to drop down. Shots still hit you, so in versus it is a
