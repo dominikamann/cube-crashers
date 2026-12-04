@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { groundAt, Tile, type FloorMap } from '../sim/map/tilemap';
-import { onTheLand, plinthY, setTerrain } from './terrain';
+import { plinthY, setTerrain, terrainY } from './terrain';
 import { PAD_SIZE, padAt } from '../sim/systems/towers';
 import type { SimEvent, SimState } from '../sim/types';
 import { box, glowMat, lambert } from './pool';
@@ -1097,29 +1097,28 @@ export function createWorld(scene: THREE.Scene, map: FloorMap): World {
   }
   const padBase = lambert(0x4a5268);
   const padRim = lambert(0xd8dce8);
-  // (the height pilot: on hills a pad stands level on a plinth built into the slope, see plinthY)
+  // (the height pilot: on hills a pad stands level on a plinth built into the slope, see plinthY; it is lifted the
+  // way everything else is, by the ground under its middle, so its shadow and shading go along with it)
   const hilly = !!map.terrain;
-  // (on the hills the pads' own glow materials are placed by hand too: the active one as well)
-  if (hilly) for (const m of [padMat, padMatActive]) onTheLand(m);
-  const padMats = hilly ? { rim: onTheLand(new THREE.MeshLambertMaterial({ color: 0xd8dce8 })), base: onTheLand(new THREE.MeshLambertMaterial({ color: 0x4a5268 })), glow: padMat, plinth: onTheLand(new THREE.MeshLambertMaterial({ color: 0x8a8f9c })) } : null;
-  if (padMats) disposables.push(padMats.rim, padMats.base, padMats.plinth);
+  const plinthMat = hilly ? lambert(0x8a8f9c) : null;
+  if (plinthMat) disposables.push(plinthMat);
   const pads = map.pads.map(p => {
     const g = new THREE.Group();
     const at = plinthY(p.pos.x, p.pos.z, PAD_SIZE * 0.55);
-    if (padMats) {
+    if (plinthMat) {
       const deep = at.top - at.low + 0.3;
-      g.add(box(PAD_SIZE + 0.1, deep, PAD_SIZE + 0.1, padMats.plinth, 0, -deep / 2, 0));
+      g.add(box(PAD_SIZE + 0.1, deep, PAD_SIZE + 0.1, plinthMat, 0, -deep / 2, 0));
     }
-    const base = box(PAD_SIZE, 0.08, PAD_SIZE, padMats?.rim ?? padRim, 0, 0.04, 0);
+    const base = box(PAD_SIZE, 0.08, PAD_SIZE, padRim, 0, 0.04, 0);
     base.receiveShadow = true;
     base.castShadow = false;
-    const inner = box(1.5, 0.1, 1.5, padMats?.base ?? padBase, 0, 0.05, 0);
+    const inner = box(1.5, 0.1, 1.5, padBase, 0, 0.05, 0);
     inner.castShadow = false;
     inner.receiveShadow = true;
-    const glow = box(1.3, 0.04, 1.3, padMats?.glow ?? padMat, 0, 0.115, 0);
+    const glow = box(1.3, 0.04, 1.3, padMat, 0, 0.115, 0);
     glow.castShadow = false;
     g.add(base, inner, glow);
-    g.position.set(p.pos.x, at.top, p.pos.z);
+    g.position.set(p.pos.x, at.top - terrainY(p.pos.x, p.pos.z), p.pos.z);
     addToScene(g);
     return { id: p.id, glow };
   });

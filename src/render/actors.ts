@@ -1039,7 +1039,8 @@ export function createActors(scene: THREE.Scene, map: FloorMap): Actors {
         kingRing.scale.setScalar(vs.king.radius);
         kingRing.rotation.y = time * 0.6;
         kingSegments.rotation.y = -time * 1.6;
-        kingCurtain.position.set(vs.king.pos.x, 0.02, vs.king.pos.z);
+        // (its own shader knows nothing of the land: on a hill it stands on the ground by hand)
+        kingCurtain.position.set(vs.king.pos.x, 0.02 + terrainY(vs.king.pos.x, vs.king.pos.z), vs.king.pos.z);
         kingCurtain.scale.set(vs.king.radius, 1.1, vs.king.radius);
         kingCurtainMat.uniforms.time.value = time;
         // empty it glows gold; held it takes the colour of who holds it (a team, or a player's suit) and pulses,
@@ -1078,7 +1079,7 @@ export function createActors(scene: THREE.Scene, map: FloorMap): Actors {
         if (cq) {
           const lead = conquestLead(s);
           const taker = zone.state === 'held' ? zone.side : (lead?.side ?? null);
-          kingArc.position.set(vs.king.pos.x, 0.07, vs.king.pos.z);
+          kingArc.position.set(vs.king.pos.x, 0.07 + terrainY(vs.king.pos.x, vs.king.pos.z), vs.king.pos.z);
           kingArc.scale.setScalar(vs.king.radius);
           kingArcMat.uniforms.progress.value = taker === null ? 0 : Math.min(1, (cq.holds[taker] ?? 0) / conquestHold(s));
           kingArcMat.uniforms.color.value.setHex(color);

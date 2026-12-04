@@ -664,42 +664,43 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
   const GUN_RUN = 4;
   /** where a player's shots come out (see setMuzzles) */
   let muzzleOf: (id: number) => THREE.Vector3 | null = () => null;
-  /** how much of the way from the weapon a shot still has to go: 1 at the muzzle, 0 after a few tiles */
-  const nearGun = (p: Projectile): number => {
-    if (p.behavior === 'lob' || p.behavior === 'saw' || p.behavior === 'missile') return 0;
-    const o = p.arc ?? p.from;
-    return o ? Math.max(0, 1 - Math.hypot(p.pos.x - o.x, p.pos.z - o.z) / gunRun(p)) : 0;
-  };
-  /**
-   * How far out a shot drawn from the muzzle meets its line: seen from above, at the crosshair (which lies on its
-   * line), so it flies straight from the muzzle to where it was aimed; in first person a few tiles out. Kept for
-   * each shot from when it is first seen.
-   */
-  const runs = new Map<number, number>();
-  let lastRuns = 0;
-  const gunRun = (p: Projectile): number => {
-    let r = runs.get(p.id);
-    if (r === undefined) {
-      const o = p.arc ?? p.from, owner = lastState?.players.find(x => x.id === p.ownerId);
-      r = !eyes.has(p.ownerId) && o && owner ? Math.max(2, Math.min(12, Math.hypot(owner.aimPoint.x - o.x, owner.aimPoint.z - o.z))) : GUN_RUN;
-      runs.set(p.id, r);
-    }
-    return r;
-  };
-  let lastState: SimState | null = null;
   /**
    * A shot is drawn coming out of the muzzle of the weapon that fired it (in first person the one in hand on the
-   * screen, else the one the figure holds), and running into its line over the first tiles: where it is for
-   * the rules is the line itself, this is only how it looks.
+   * screen, else the one the figure holds) and running in a straight line, at its own pace, to the spot on its
+   * line `run` tiles out: seen from above that is the crosshair (which lies on its line), in first person GUN_RUN
+   * tiles. Where it is for the rules is the line itself; this is only how it looks. The muzzle and the run are
+   * taken once, when the shot is first seen, so a shot in the air does not slide with a player who turns.
    */
-  const fromTheGun = (p: Projectile): { p: Projectile; k: number; y: number } => {
-    const k = nearGun(p);
-    const m = k > 0 ? muzzleOf(p.ownerId) : null;
-    if (!m) return { p, k: 0, y: 0 };
-    // (weighed straight by the way gone: the shot runs in a straight line from the muzzle to where it is on its
-    // line GUN_RUN tiles out)
-    const e = k;
-    return { p: { ...p, pos: { x: p.pos.x + (m.x - p.pos.x) * e, z: p.pos.z + (m.z - p.pos.z) * e } }, k: e, y: m.y };
+  interface FromGun { mx: number; my: number; mz: number; ox: number; oz: number; dx: number; dz: number; run: number }
+  const guns = new Map<number, FromGun | null>();
+  let lastGuns = 0;
+  let lastState: SimState | null = null;
+  const gunOf = (p: Projectile): FromGun | null => {
+    let g = guns.get(p.id);
+    if (g !== undefined) return g;
+    g = null;
+    const o = p.arc ?? p.from, sp = Math.hypot(p.vel.x, p.vel.z);
+    // (not what is thrown, rolls, homes in, or turns and comes back)
+    if (o && sp > 0 && p.behavior !== 'lob' && p.behavior !== 'saw' && p.behavior !== 'missile' && p.behavior !== 'boomerang') {
+      const m = muzzleOf(p.ownerId), owner = lastState?.players.find(x => x.id === p.ownerId);
+      if (m) {
+        const run = !eyes.has(p.ownerId) && owner ? Math.max(2, Math.min(12, Math.hypot(owner.aimPoint.x - o.x, owner.aimPoint.z - o.z))) : GUN_RUN;
+        g = { mx: m.x, my: m.y, mz: m.z, ox: o.x, oz: o.z, dx: p.vel.x / sp, dz: p.vel.z / sp, run };
+      }
+    }
+    guns.set(p.id, g);
+    return g;
+  };
+  /** how a shot is drawn near the weapon: where (`p`), how much of its height comes from the muzzle's (`k`, `y`), how big (`size`) */
+  const fromTheGun = (p: Projectile): { p: Projectile; k: number; y: number; size: number } => {
+    const g = gunOf(p);
+    if (!g) return { p, k: 0, y: 0, size: -1 };
+    const d = Math.hypot(p.pos.x - g.ox, p.pos.z - g.oz);
+    // (unseen for its first 2.6 tiles, then it grows in, slowly at first)
+    const size = Math.max(0, Math.min(1, (d - 2.6) / 2.2)) ** 2;
+    if (d >= g.run) return { p, k: 0, y: 0, size };
+    const t = d / g.run, cx = g.ox + g.dx * g.run, cz = g.oz + g.dz * g.run;
+    return { p: { ...p, pos: { x: g.mx + (cx - g.mx) * t, z: g.mz + (cz - g.mz) * t } }, k: 1 - t, y: g.my, size };
   };
 
   return {
@@ -738,6 +739,7 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
       if (cut) {
         seen.clear();
         mines.clear();
+        guns.clear();
         pixels.length = hoopList.length = slashes.length = swats.length = rails.length = pulls.length = cuts.length = scorches.length = crackles.length = 0;
         pace.clear();
       }
@@ -828,11 +830,11 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
       // what flies
       const now = new Map<number, SeenShot>();
       lastState = s;
-      // (the runs of shots that are gone are forgotten now and then)
-      if (s.tick - lastRuns > 120) {
-        lastRuns = s.tick;
+      // (what is known of shots that are gone is forgotten now and then, and at once when time jumps)
+      if (Math.abs(s.tick - lastGuns) > 120) {
+        lastGuns = s.tick;
         const live = new Set(s.projectiles.map(x => x.id));
-        for (const id of runs.keys()) if (!live.has(id)) runs.delete(id);
+        for (const id of guns.keys()) if (!live.has(id)) guns.delete(id);
       }
       for (const shot of s.projectiles) {
         // (a monster's shot is drawn with the monsters; a missile has its own look, see lock-on.ts)
@@ -852,7 +854,7 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
         const owner = s.players.find(pl => pl.id === p.ownerId);
         // (one that comes out of a muzzle is not seen for its first tile and grows out of nothing over the next one
         // and a half, so it never covers the weapon or starts inside it)
-        const out = gun.k > 0 ? Math.max(0, Math.min(1, ((1 - gun.k) * gunRun(shot) - 2.6) / 2.2)) ** 2 : !owner ? 1 : Math.max(0, Math.min(1, (Math.hypot(p.pos.x - owner.pos.x, p.pos.z - owner.pos.z) - 0.5) / 0.8));
+        const out = gun.size >= 0 ? gun.size : !owner ? 1 : Math.max(0, Math.min(1, (Math.hypot(p.pos.x - owner.pos.x, p.pos.z - owner.pos.z) - 0.5) / 0.8));
         if (p.behavior === 'lob') {
           const t = Math.min(1, (s.tick - p.launchedAt!) / (p.until - p.launchedAt!));
           y = 0.6 + up + 4 * 2.5 * t * (1 - t);

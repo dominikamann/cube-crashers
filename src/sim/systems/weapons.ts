@@ -86,7 +86,8 @@ function fire(s: SimState, p: Player, w: HeldWeapon): boolean {
       // down into the floor, where it stops)
       const tilt = p.aimPitch !== undefined ? Math.tan(clampAimPitch(p.aimPitch)) : 0;
       const eye = SHOT_HEIGHT.eye + (upInTheAir(p) ? SHOT_HEIGHT.fly : p.perched ? SHOT_HEIGHT.perch : 0) - SHOT_HEIGHT.floor;
-      if (tilt < 0) reach = Math.min(reach, (eye + SHOT_HEIGHT.floor) / -tilt);
+      // (on a flat map it meets the floor here; over hills the land itself decides, see below)
+      if (tilt < 0 && !s.map.terrain) reach = Math.min(reach, (eye + SHOT_HEIGHT.floor) / -tilt);
       const beamAt = (along: number) => eye + tilt * along;
       // (the height pilot: over hills the beam is a line in the air, from the eyes along the view in first person,
       // else from the hand to the ground at the crosshair; a hill in its way ends it, and it hits only what is on it)

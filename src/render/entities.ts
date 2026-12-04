@@ -1,5 +1,6 @@
 import { ENEMIES } from '../sim/config/enemies';
 import * as THREE from 'three';
+import { terrainY } from './terrain';
 import type { EnemyKind, SimEvent, SimState } from '../sim/types';
 import { FLASH, glowMat, InstancedPool, lambert } from './pool';
 import type { Theme } from './theme';
@@ -326,7 +327,8 @@ export function createEntities(scene: THREE.Scene, overlay: THREE.Scene): Entiti
     ctx.fillStyle = amount >= 30 ? '#ffc928' : '#fffdf5';
     ctx.fillText(text, 32, 16);
     n.tex.needsUpdate = true;
-    n.sprite.position.set(x, y, z);
+    // (a sprite knows nothing of the land: on a hill the number stands over the ground by hand)
+    n.sprite.position.set(x, y + terrainY(x, z), z);
     n.sprite.visible = true;
     n.life = 0.7;
     n.vx = (Math.random() - 0.5) * 0.8;

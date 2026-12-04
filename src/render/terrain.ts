@@ -61,12 +61,6 @@ export function plinthY(x: number, z: number, r = 1): { top: number; low: number
   return { top, low };
 }
 
-/** A material that is placed on the land by hand (see plinthY): the graphics card leaves it where it is. */
-export function onTheLand<M extends THREE.Material>(m: M): M {
-  m.userData.noTerrain = true;
-  m.customProgramCacheKey = () => 'no-terrain';
-  return m;
-}
 
 const DECL = /* glsl */ `
 uniform highp sampler2D terrainMap;
