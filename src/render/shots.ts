@@ -798,9 +798,9 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
         // (a shot grows out of the hand that fired it: it starts where its owner stands, which in first person
         // is right under the eyes)
         const owner = s.players.find(pl => pl.id === p.ownerId);
-        // (one that comes out of a muzzle grows out of nothing over its first tile and a half, so it never covers
-        // the weapon or starts inside it)
-        const out = gun.k > 0 ? Math.min(1, ((1 - gun.k) * GUN_RUN) / 1.5) : !owner ? 1 : Math.max(0, Math.min(1, (Math.hypot(p.pos.x - owner.pos.x, p.pos.z - owner.pos.z) - 0.5) / 0.8));
+        // (one that comes out of a muzzle is not seen for its first tile and grows out of nothing over the next one
+        // and a half, so it never covers the weapon or starts inside it)
+        const out = gun.k > 0 ? Math.max(0, Math.min(1, ((1 - gun.k) * GUN_RUN - 0.9) / 1.4)) : !owner ? 1 : Math.max(0, Math.min(1, (Math.hypot(p.pos.x - owner.pos.x, p.pos.z - owner.pos.z) - 0.5) / 0.8));
         if (p.behavior === 'lob') {
           const t = Math.min(1, (s.tick - p.launchedAt!) / (p.until - p.launchedAt!));
           y = 0.6 + up + 4 * 2.5 * t * (1 - t);
