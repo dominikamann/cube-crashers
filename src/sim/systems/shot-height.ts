@@ -1,7 +1,8 @@
+import { roofAt } from '../map/heights';
 import type { Enemy, Player, Projectile, SimState, Vec2 } from '../types';
 import { jumpLift, rivals } from './versus';
 import { isBossBody } from '../util';
-import { groundAt, Tile, tileAt, type FloorMap } from '../map/tilemap';
+import { groundAt, type FloorMap } from '../map/tilemap';
 import { witchAloft } from './witch';
 
 /**
@@ -18,9 +19,8 @@ import { witchAloft } from './witch';
  * as above, wherever the view points exactly.
  */
 export const SHOT_HEIGHT = {
-  /** how high someone on a jetpack is, and someone on top of a wall */
+  /** how high someone on a jetpack is (one on top of a wall is as high as its roof: see map/heights.ts) */
   fly: 2.5,
-  perch: 1.1,
   /** a shot at least this high hits those in the air; one below it, those on the floor */
   split: 1.25,
   /** how far off the line of fire something may stand and still be what the shot was aimed at */
@@ -100,7 +100,7 @@ export function aimShot(s: SimState, p: Projectile): void {
   const o = s.players.find(x => x.id === p.ownerId);
   const from = p.from ?? p.pos;
   // (from up a jump too: a shot fired in the air starts as high as the jump has carried its shooter)
-  const lift = !o ? 0 : upInTheAir(o) ? SHOT_HEIGHT.fly : (o.perched ? SHOT_HEIGHT.perch : 0) + jumpLift(s, o);
+  const lift = !o ? 0 : upInTheAir(o) ? SHOT_HEIGHT.fly : (o.perched ? roofAt(s.map, o.pos.x, o.pos.z) : 0) + jumpLift(s, o);
   const foes = rivals(s, p.ownerId);
   const dir = p.target ? { x: p.target.x - from.x, z: p.target.z - from.z } : p.vel;
   // (what is thrown comes down where it lands)
@@ -187,7 +187,7 @@ function viewShot(s: SimState, p: Projectile, o: Player, from: Vec2, dir: Vec2, 
 export function monsterHead(s: SimState, e: Enemy): number {
   if (isBossBody(s, e)) return Infinity;
   // (one up on a roof has its head that much higher)
-  const up = tileAt(s.map, e.pos.x, e.pos.z) === Tile.Wall ? SHOT_HEIGHT.perch : 0;
+  const up = roofAt(s.map, e.pos.x, e.pos.z);
   return up + Math.max(0.35, e.radius * 2.8 - 0.45);
 }
 

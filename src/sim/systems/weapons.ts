@@ -1,3 +1,4 @@
+import { roofAt } from '../map/heights';
 import { clampAimPitch, monsterHead, SHOT_HEIGHT, upInTheAir } from './shot-height';
 import { PLAYER_RADIUS } from '../config/balance';
 import { coinOpRule, pvpDamage, rivals } from './versus';
@@ -85,7 +86,7 @@ function fire(s: SimState, p: Player, w: HeldWeapon): boolean {
       // (in first person the beam goes along the view: up into the sky over the heads of those in its way, or
       // down into the floor, where it stops)
       const tilt = p.aimPitch !== undefined ? Math.tan(clampAimPitch(p.aimPitch)) : 0;
-      const eye = SHOT_HEIGHT.eye + (upInTheAir(p) ? SHOT_HEIGHT.fly : p.perched ? SHOT_HEIGHT.perch : 0) - SHOT_HEIGHT.floor;
+      const eye = SHOT_HEIGHT.eye + (upInTheAir(p) ? SHOT_HEIGHT.fly : p.perched ? roofAt(s.map, p.pos.x, p.pos.z) : 0) - SHOT_HEIGHT.floor;
       // (on a flat map it meets the floor here; over hills the land itself decides, see below)
       // (not from a roof: the roofs are drawn higher than the rules count them, so where the view meets the floor
       // is not known here; the beam then hits all on its line, as far as a wall)

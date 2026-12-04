@@ -13,18 +13,17 @@ import { logoSpots, type LogoSpot } from '../sim/map/logo-spots';
 import { logoAwake } from '../sim/systems/logo-spin';
 import markUrl from './amannlabs-mark.png';
 import { hash } from './props';
-import { buildDecor, HULL_TOP } from './decor';
+import { buildDecor } from './decor';
+import { WALL_HEIGHT, wallHeight as simWallHeight } from '../sim/map/heights';
+export { WALL_HEIGHT };
 import { buildAmbience, type LifeSound } from './ambience';
 import { buildWaldseeTown, paintWaldseeFloor, paintWaldseeWall, waldseeBlockColor, waldseeBlockHeight, waldseeGround } from './waldsee-look';
 import { floorDef } from '../sim/config/floors';
 import { heliTile } from '../sim/config/floor-helipad';
 
-export const WALL_HEIGHT = 1.4;
 export const LOW_WALL_HEIGHT = 0.5;
 
 /** top of the wall blocks; floor tops are at 0 */
-/** wall heights as multiples of WALL_HEIGHT: low blocks to see over, and taller ones that hide what is behind */
-const WALL_STEPS = [1, 1, 1.45, 1.9];
 
 export interface World {
   update(s: SimState, theme: Theme, time: number, events?: SimEvent[]): void;
@@ -36,14 +35,13 @@ export interface World {
   dispose(): void;
 }
 
-/** how tall the wall block at a tile is (blocks come in a few heights, by 4x4 patch; the race has low rails) */
+/**
+ * how tall the wall block at a tile is: the same height the rules count with (sim/map/heights.ts), but for Bad
+ * Waldsee, where every block is drawn as a house with its own height and roof, a garden bed or the lake
+ */
 function wallHeight(map: FloorMap, tx: number, tz: number): number {
-  // (Bad Waldsee: every block is a house with its own height and roof, a garden bed or the lake)
   if (map.id === 'waldsee') return waldseeBlockHeight(tx, tz);
-  // (the helicopter's hull on the helipad is one block of one height, whatever patches it lies across: as high as
-  // the top of its body, so who lands on it stands on its back; decor.ts draws the body, the block is not drawn)
-  if (map.id === 'helipad' && heliTile(tx, tz)) return HULL_TOP + 0.4;
-  return map.id === 'race' ? 0.9 : WALL_HEIGHT * WALL_STEPS[Math.floor(hash(tx >> 2, (tz >> 2) * 5) * WALL_STEPS.length)];
+  return simWallHeight(map, tx, tz);
 }
 
 /** the top of the wall block under a point: where someone who landed on it stands */

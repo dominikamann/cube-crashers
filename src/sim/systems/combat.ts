@@ -1,3 +1,4 @@
+import { isBoundary, roofAt } from '../map/heights';
 import { shotAtWall } from './logo-egg';
 import { dropEliteCrate } from './offers';
 import { BOMBER, CLOSE_BONUS, ENEMY_CAP, CLOSE_RANGE, SHIELDER, PLAYER_RADIUS, COIN_LIFETIME_TICKS, COMBO_COIN_SHARE, COMBO_MAX_MULT, COMBO_STEP, COMBO_TICKS, BOSS_BODY_RESIST, BOSS_HP } from '../config/balance';
@@ -29,11 +30,11 @@ const shotDamage = (p: Projectile, at: Vec2): number => {
   return p.damage * (d <= p.range ? 1 : (p.tiers.find(([upTo]) => d <= upTo)?.[1] ?? 0));
 };
 
-/** a shot this high (its lift: 0 on the floor, `perch` from a roof) passes over the walls: it is above the tops of
- * the buildings, which stand as high as one on top of them stands (a floor shot flies `floor` above its feet). So one
- * fired from a roof or a jetpack goes over the roofs, until it comes down onto what it was aimed at */
-// (worked out when needed: shot-height.ts is not loaded yet when this file is)
-const overWalls = () => SHOT_HEIGHT.perch - SHOT_HEIGHT.floor;
+/**
+ * a shot this high (its lift: 0 on the floor, a roof's height fired from up there) passes over the wall block at
+ * (x, z): it is above that block's top. Nothing passes over the wall round the map.
+ */
+const overWall = (s: SimState, x: number, z: number) => (isBoundary(s.map, x, z) ? Infinity : roofAt(s.map, x, z) - SHOT_HEIGHT.floor);
 
 /** a fast shot that met a wall on its way this tick stops at the first wall, not deeper in: back to where it came to
  * it (true), or nothing in its way (false). A wall only stops a shot below its top: from a roof or a jetpack a shot
@@ -51,7 +52,7 @@ function wallOnFlight(s: SimState, p: Projectile): boolean {
     if (tileAt(s.map, x, z) !== Tile.Wall) continue;
     const a = p.arc;
     // (only a shot fired from up there: one from the floor stays below the roofs, wherever the view points)
-    if (a && a.lift > 0 && shotLift(a.lift, Math.hypot(x - a.x, z - a.z), a.reach, a.end) >= overWalls()) continue;
+    if (a && a.lift > 0 && shotLift(a.lift, Math.hypot(x - a.x, z - a.z), a.reach, a.end) >= overWall(s, x, z)) continue;
     p.pos = { x, z };
     return true;
   }

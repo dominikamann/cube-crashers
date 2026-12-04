@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Tile, type FloorMap } from '../sim/map/tilemap';
 import { ladders } from '../sim/map/ladders';
 import { logoClear } from '../sim/map/logo-spots';
-import { HELIPAD } from '../sim/config/floor-helipad';
+import { HELIPAD, HELI_MID, HELI_SIZE } from '../sim/config/floor-helipad';
 import { glowMat, InstancedPool, lambert } from './pool';
 import { DecalBuilder, PropBuilder, hash } from './props';
 
@@ -56,12 +56,6 @@ interface Spot {
 const Q = Math.PI / 2;
 /** the helicopter on the helipad: the paint of its hull */
 const HULL_COLOR = 0x24395f;
-/** how much bigger than the Maltecopter (heli-figure.ts) the helicopter parked on the helipad is: along it, across it, up */
-const HELI_SIZE = { l: 1.7, w: 1.8, v: 1.7 };
-/** the height of its middle: its skids stand on the floor */
-const HELI_MID = 0.8 * HELI_SIZE.v;
-/** the top of its cabin roof (world.ts: who lands on its hull stands there) */
-export const HULL_TOP = HELI_MID + 0.69 * HELI_SIZE.v;
 /** how far out from its middle its pods reach: as far as the hull's blocks, so nobody walks through them */
 const POD_OUT = 1.5;
 /** an edge spot sits 0.22 toward its wall, so the wall face is 0.28 behind it: nothing reaches further back */

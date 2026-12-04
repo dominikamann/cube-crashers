@@ -841,11 +841,8 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
         if (shot.hostile || shot.behavior === 'missile') continue;
         const gun = fromTheGun(shot);
         const p = gun.p;
-        // (fired from a roof: the rules count every roof as high as `perch`, the buildings are drawn as high as they
-        // are; so the shot is drawn from the roof the shooter stands on, coming down as the rules say it does)
-        const arc = p.arc;
-        const roof = arc && arc.lift === SHOT_HEIGHT.perch ? wallTop(s.map, arc.x, arc.z) / SHOT_HEIGHT.perch : 1;
-        const up = shotHeight(p) * roof;
+        // (fired from a roof, it starts as high as that roof: the rules count with the same heights as the picture)
+        const up = shotHeight(p);
         const yaw = Math.atan2(p.vel.x, p.vel.z);
         // (near the weapon it comes out of the muzzle, see fromTheGun)
         let y = 0.6 + up + (gun.y - 0.6 - up) * gun.k, tint = 0xffffff;

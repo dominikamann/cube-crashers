@@ -14,6 +14,13 @@ const H = 54;
  * Where everything stands, in tiles (inclusive block corners): the decoration draws the helicopter, the tanks,
  * the hut's beacon and the pad's markings and lights by these, so the picture and the map never drift apart.
  */
+/** how much bigger than the Maltecopter (heli-figure.ts) the helicopter parked on the helipad is: along it, across it, up */
+export const HELI_SIZE = { l: 1.7, w: 1.8, v: 1.7 };
+/** the height of its middle: its skids stand on the floor */
+export const HELI_MID = 0.8 * HELI_SIZE.v;
+/** the top of its cabin roof: who lands on its hull stands there (see map/heights.ts) */
+export const HULL_TOP = HELI_MID + 0.69 * HELI_SIZE.v;
+
 export const HELIPAD = {
   /** the pad's middle and radius: the painted rings, the H and the edge lights follow it (the middle is a tile's middle: the helicopter's mast stands on it) */
   pad: { x: 30.5, z: 26.5, r: 10 },
