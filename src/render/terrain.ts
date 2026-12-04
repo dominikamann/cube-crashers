@@ -110,6 +110,10 @@ vec3 terrainOrigin() {
 }
 `;
 
+/** for a shader of one's own: the lie of the land (declare `TERRAIN_GLSL`, call terrainAt, pass `terrainUniforms()`) */
+export const TERRAIN_GLSL = DECL;
+export const terrainUniforms = (): Record<string, THREE.IUniform> => ({ terrainMap: heights, terrainInfo: info });
+
 const PROJECT = /* glsl */ `
 vec4 mvPosition = vec4( transformed, 1.0 );
 #ifdef USE_BATCHING

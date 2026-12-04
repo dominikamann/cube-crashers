@@ -453,7 +453,7 @@ export function updateProjectiles(s: SimState): void {
       if (p.hitIds.includes(e.id)) continue;
       if (nearestOnFlight(p, e.pos) > e.radius + HIT_PADDING) continue;
       // (the height pilot: a shot that goes over a monster down in a dip, or into the slope under it, misses it)
-      if (p.ground && (shotHeight(p) > 2.2 || shotHeight(p) < -0.6)) continue;
+      if (p.ground && shotHeight(p) < -0.6) continue;
       // (the witch on her broom: a shot that went up to her hits her, one along the floor passes under her)
       const up = witchAloft(s, e);
       if (up && shotHeight(p) < SHOT_HEIGHT.split) continue;

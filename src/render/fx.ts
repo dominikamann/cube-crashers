@@ -1,5 +1,6 @@
 import { DOMINIK, DOMINIK_DEATH, dominikGlow, hammerAlong, HAMMER_FLIGHT, hammerGeometry } from './dominik-limbs';
 import * as THREE from 'three';
+import { TERRAIN_GLSL, terrainUniforms } from './terrain';
 import { TICK_RATE, type BossKind, type PowerupKind, type SimEvent, type SimState, type Vec2 } from '../sim/types';
 import { BOSS, laserReach } from '../sim/systems/boss';
 import { VERSUS } from '../sim/systems/versus';
@@ -136,7 +137,10 @@ export function createFx(scene: THREE.Scene): Fx {
   const MAX_SPLATS = 48;
   const SPLAT_TOPS = 2, SPLAT_WALLS = 2;
   const stainMat = new THREE.ShaderMaterial({
+    // (the height pilot: a stain lies on the hills, corner by corner, see terrain.ts)
+    uniforms: terrainUniforms(),
     vertexShader: `
+      ${TERRAIN_GLSL}
       attribute vec4 aSplat;
       attribute vec4 aFrame;
       varying vec2 vUv;
@@ -155,6 +159,8 @@ export function createFx(scene: THREE.Scene): Fx {
         #endif
         vSplat = aSplat;
         vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.0);
+        // (on the hills it follows the ground under each of its points, a hair above it)
+        wp.y += terrainAt(wp.xz);
         // where this corner lies in the puddle's own frame: -1..1 across the puddle's square
         vec2 d = wp.xz - aFrame.xy;
         float c = cos(aFrame.w), s = sin(aFrame.w);
@@ -298,7 +304,8 @@ export function createFx(scene: THREE.Scene): Fx {
       },
     };
   };
-  const stains = splatPool(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), MAX_SPLATS * (1 + SPLAT_TOPS));
+  // (in a grid of small squares, so on a hill it can lie on the slope)
+  const stains = splatPool(new THREE.PlaneGeometry(1, 1, 8, 8).rotateX(-Math.PI / 2), MAX_SPLATS * (1 + SPLAT_TOPS));
   const splashes = splatPool(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), MAX_SPLATS * SPLAT_WALLS);
   /** the map the stains lie on (set at each update: what is raised or a wall round a new stain is found from it) */
   let map: FloorMap | null = null;
