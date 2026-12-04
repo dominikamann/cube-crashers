@@ -358,7 +358,7 @@ export function createRenderer(canvas: HTMLCanvasElement, map: FloorMap): GameRe
         const hand = actors.handOf(id);
         const p = s.players.find(x => x.id === id);
         if (!hand || !p) return null;
-        return hand.add(new THREE.Vector3(p.aim.x * 0.45, 0, p.aim.z * 0.45));
+        return hand.add(new THREE.Vector3(p.aim.x * 0.85, 0.05, p.aim.z * 0.85));
       });
       fx.update(s, events, theme, frameDt, time);
       lockOn.update(s, views.map(v => v.id), time, frameDt);
@@ -513,7 +513,7 @@ export function createRenderer(canvas: HTMLCanvasElement, map: FloorMap): GameRe
           // through its spot on the screen, without the land under it, as the shots are drawn)
           const ndc = viewModel.muzzleOnScreen();
           if (ndc) {
-            const at = ndc.clone().setZ(0.5).unproject(v.camera).sub(v.camera.position).normalize().multiplyScalar(0.9).add(v.camera.position);
+            const at = ndc.clone().setZ(0.5).unproject(v.camera).sub(v.camera.position).normalize().multiplyScalar(1.3).add(v.camera.position);
             at.y -= terrainY(at.x, at.z);
             fpMuzzle.set(v.id, at);
           } else fpMuzzle.delete(v.id);

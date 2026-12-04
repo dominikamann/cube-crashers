@@ -8,6 +8,8 @@ import { parseMap } from '../map/tilemap';
  */
 const W = 64, H = 64;
 const b = new GridBuilder(W, H);
+/** the nest spots (they stand on terraces: level ground round each, easing into the slope beyond, see terraced) */
+const NESTS: [number, number][] = [[14, 14], [50, 22], [16, 44], [46, 46], [46, 8]];
 // a few rocks to take cover behind
 for (const [x, z, w, h] of [[10, 34, 2, 2], [52, 14, 3, 2], [30, 56, 2, 3], [56, 52, 2, 2]] as const) b.fill(x, x + w - 1, z, z + h - 1, '#');
 // fences, on the flat (a wall on a slope makes no sense: the land is the cover there)
@@ -16,7 +18,7 @@ b.fill(34, 39, 8, 8, '=').fill(44, 49, 56, 56, '=');
 b.fill(3, 8, 50, 51, '~');
 // the spawn and the elevator at the bottom
 b.put('S', [32, 60]).put('E', [32, 62]);
-b.put('N', [14, 14], [50, 22], [16, 44], [46, 46], [46, 8]);
+b.put('N', ...NESTS);
 b.autoNestSurroundings();
 b.put('V', [28, 58], [36, 58]);
 b.put('*', [18, 18], [46, 40], [32, 30], [8, 58]);
@@ -49,7 +51,17 @@ function height(x: number, z: number): number {
   return h;
 }
 
+function terraced(x: number, z: number): number {
+  let h = height(x, z);
+  for (const [nx, nz] of NESTS) {
+    const d = Math.hypot(x - (nx + 0.5), z - (nz + 0.5));
+    const t = Math.max(0, Math.min(1, (d - 3) / 2.5));
+    h = height(nx + 0.5, nz + 0.5) + (h - height(nx + 0.5, nz + 0.5)) * t * t * (3 - 2 * t);
+  }
+  return h;
+}
+
 const terrain = new Float32Array((W + 1) * (H + 1));
-for (let z = 0; z <= H; z++) for (let x = 0; x <= W; x++) terrain[z * (W + 1) + x] = height(x, z);
+for (let z = 0; z <= H; z++) for (let x = 0; x <= W; x++) terrain[z * (W + 1) + x] = terraced(x, z);
 
 export const floorHills = { ...parseMap('hills', b.rows()), terrain };
