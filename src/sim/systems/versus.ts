@@ -433,7 +433,8 @@ function startRound(s: SimState): void {
  */
 export function joinRunning(s: SimState, who: { id: number; name: string; color?: number; character?: string }, insteadOf?: number): Player | null {
   if (s.phase !== 'playing' || s.players.some(p => p.id === who.id)) return null;
-  if (!s.versus && s.run.stage !== 'floor') return null;
+  // (Lane Defense as a mode of its own is one long lane: newcomers come in while it is played, not in its shop)
+  if (!s.versus && s.run.stage !== 'floor' && !(s.run.mode === 'lane' && s.run.stage === 'lane')) return null;
   const bot = insteadOf === undefined ? undefined : s.players.find(p => p.id === insteadOf && p.bot);
   if (!bot && s.players.length >= MAX_PLAYERS) return null;
   const team = bot?.team;

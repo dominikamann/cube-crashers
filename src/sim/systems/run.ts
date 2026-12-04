@@ -1,5 +1,5 @@
 import { enterRace } from './race';
-import { enterLane } from './lane';
+import { enterLane, resumeLane } from './lane';
 import { enterMaze } from './maze';
 import { CREDIT_BONUS, PAR_SECONDS, TIME_BONUS_PER_SECOND } from '../config/balance';
 import { floorDef, FLOORS } from '../config/floors';
@@ -175,5 +175,8 @@ export function updateRunStage(s: SimState, intents: Map<number, Intent>): void 
     for (const i of it.buy) buy(s, p, i);
     if (it.ready && !s.run.shop!.ready.includes(p.id)) s.run.shop!.ready.push(p.id);
   }
-  if (shopDone(s)) enterFloor(s, s.run.floor + 1);
+  if (!shopDone(s)) return;
+  // Lane Defense as a mode of its own: back to the lane, as it was left
+  if (s.run.mode === 'lane') resumeLane(s);
+  else enterFloor(s, s.run.floor + 1);
 }

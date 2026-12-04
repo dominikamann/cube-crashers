@@ -123,6 +123,7 @@ from the copyright holder. For commercial licensing, publishing or platform enqu
 - [The run: five floors, a different game between them, shop, bosses](#the-run-five-floors-a-different-game-between-them-shop-bosses)
 - [Boss Rush](#boss-rush)
 - [Daily Run](#daily-run)
+- [Lane Defense](#lane-defense)
 - [Unlocks and endless mode](#unlocks-and-endless-mode)
 - [Settings and graphics](#settings-and-graphics)
 - [Playing together on the LAN](#playing-together-on-the-lan)
@@ -197,6 +198,8 @@ See [Development](#development). You need Node.js 20 or newer.
    - **Tower Run**: the full game over five floors.
    - **Single floor**: one map of your choice, a short game. Every world, the bosses, the three
      minigames (Kart Rally, Lane Defense, Glitch Maze) and the Town are there to pick.
+   - **Lane Defense**: monsters storm down a lane, wave after wave, until your arcade cabinet falls (see
+     [Lane Defense](#lane-defense)).
    - **Versus**: players against players, with bots to fill up (see [Versus](#versus-players-against-players)).
    - **Endless**: once unlocked (see [Unlocks](#unlocks-and-endless-mode)).
    - Under **Tower Run** you also find the **Daily Run** and the **Boss Rush**; **LAN party** and **Online
@@ -316,6 +319,7 @@ and a run has four gaps, so every run draws its own order by its seed, and no ga
 - **Lane Defense:** one long lane, your arcade cabinet at the bottom. Hold it for 90 seconds while the waves
   march down. Every monster that reaches the cabinet damages it; what is left of it pays coins, a perfect
   defence pays extra. Build pads line the lane, coins and power-ups wait further up.
+  It is also a mode of its own, see [Lane Defense](#lane-defense).
 - **Glitch Maze:** no weapons, no jumping. A line of pixels runs through the corridors of the maze: collect
   them all while the glitch ghosts hunt you. There is no clock: the maze is over when the last pixel is gone
   (about a minute), together if you are several; the counter shows how many are left. A caught player goes
@@ -389,6 +393,25 @@ Under **Tower Run** there is a **Daily Run**: once a day the same tower for ever
 the same floors, crates and rare weapons), on Medium with every weapon unlocked. Your five best scores of the day
 are kept; tomorrow there is a new one. Compare with friends.
 
+## Lane Defense
+
+Lane Defense is a mode of its own on the title screen, alone, on the LAN and on servers. The monsters storm
+down a lane toward your arcade cabinet, wave after wave, with no end. Every wave is bigger than the last, later
+waves bring elites, and every tenth wave has heavy ones at its head: crocodiles, a T-Rex, tanks. A monster only
+leaves its way to the cabinet for a player who is close and in sight; whatever reaches the cabinet damages it.
+The game is over when the cabinet falls (or when everyone is out). After every fifth wave, once that wave is
+beaten, the shop opens; your towers stay. Your score counts the knockouts and every wave you reach, with its own
+high score list.
+
+Four lanes, each in the look of a world (pick one, or **Random** for a new one each game):
+
+| Lane | What makes it different |
+|---|---|
+| **Neon Straight** | The arcade hall: one long, straight lane with barriers for cover. |
+| **Candy Switchback** | The lane snakes down in three hairpins: nobody sees from the top to the cabinet, so you follow the monsters round the bends. |
+| **Jungle Fork** | Two trails come down either side of a wall of trees and meet in front of the cabinet; tall grass hides what comes. |
+| **Server Belt** | Cooling fans blow everything toward the cabinet: on the belts the monsters come faster, and you are pushed back. |
+
 ## Unlocks and endless mode
 
 Beating the Tower Run unlocks **Endless mode** right away. After every run you earn **tickets** (from your score, the floors you cleared and the difficulty). Spend them
@@ -442,9 +465,9 @@ Up to **10 players** on the same network (Wi-Fi or cable), all with the desktop 
 1. *Settings → Your name*: enter a name (it is shown to the others).
 2. Click **LAN party → Host LAN game** (the card on the right). Your game shows up on the network automatically.
 3. In the lobby:
-   - **Game**: pick what to play: **Tower Run**, **Single floor**, **Boss Rush**, **Boss Brawl**, **Endless**
+   - **Game**: pick what to play: **Tower Run**, **Single floor**, **Boss Rush**, **Boss Brawl**, **Lane Defense**, **Endless**
      (once unlocked) or **Versus**. Nothing starts yet.
-   - **Map** and **Difficulty**: a Single floor, the Boss Rush and the Boss Brawl let you pick the map (click
+   - **Map** and **Difficulty**: a Single floor, the Boss Rush, the Boss Brawl and Lane Defense let you pick the map (click
      the button to go on to the next one); every co-op game has its difficulty next to it.
    - **Versus**: **Change…** opens the match setup (or **Let everyone vote** between two matches for 30
      seconds). **Bots** fills every match up to that many players; friends who join take a bot's place.
@@ -536,7 +559,7 @@ docker run -d -p 47800:47800 ghcr.io/dominikamann/cube-crashers-server --mode ca
 |---|---|---|
 | `--name <text>` | Name in the server list | Cube Crashers Server |
 | `--port <number>` | Port the server listens on | 47800 |
-| `--mode <mode>` | Versus: `discovery` (all rules in turn), `gungame`, `coinop`, `score`, `king`, `conquest`, `rounds`, `capture`, or your own list of rules, comma apart, played in turn (`capture,conquest,king`; with `--teams` all as red against blue, monsters only with `--monsters`). Co-op: `coop` (the Tower Run), `quick` (a Single floor), `brawl` (Boss Brawl), `bossrush` or `endless` | discovery |
+| `--mode <mode>` | Versus: `discovery` (all rules in turn), `gungame`, `coinop`, `score`, `king`, `conquest`, `rounds`, `capture`, or your own list of rules, comma apart, played in turn (`capture,conquest,king`; with `--teams` all as red against blue, monsters only with `--monsters`). Co-op: `coop` (the Tower Run), `quick` (a Single floor), `brawl` (Boss Brawl), `bossrush`, `endless` or `lane` (Lane Defense) | discovery |
 | `--map <map>` | The map; which ones fit depends on the mode, see [below](#maps) | see below |
 | `--teams` | Red against Blue for `score`, `king`, `conquest`, `rounds`, `coinop` (`capture` is always teams) | off |
 | `--bots <0-10>` | Bots fill every versus match up to this many players | 4 |
@@ -567,6 +590,7 @@ the ones that do.
 | `quick` (Single floor) | `floor01`, `candy`, `arena`, `neon`, `highway`, `rooftop`, `helipad`, `uplink`, `jungle`, `servers`, `underwater`, `waldsee`, `race` (Kart Rally), `lane` (Lane Defense), `maze` (Glitch Maze), or `random` | `random`: a new floor each match |
 | `brawl` (Boss Brawl) | `arena`, `floor01`, `candy`, `neon`, `highway`, `rooftop`, `helipad`, `uplink`, `jungle`, `servers`, `underwater`, `waldsee`, or `random` (another one each match) | `arena` |
 | `bossrush` | `own` (each boss on its own floor), `random` (a random map for each boss), or one of the Boss Brawl's maps for all of them | `own` |
+| `lane` (Lane Defense) | `lane` (Neon Straight), `lane-zigzag` (Candy Switchback), `lane-fork` (Jungle Fork), `lane-belt` (Server Belt), or `random` | `random`: a new lane each game |
 | `coop`, `endless` | none: they bring their own floors | |
 
 `waldsee` is **the Town**. It is walked in first person only: with `--view top` the rotations leave it out,
@@ -895,7 +919,7 @@ half as fast while a boss is after you.
 On every level, a crowd of monsters around you hurts less than the sum of its members: the strongest one hits in
 full, every further one at 30 %.
 
-The best five scores are kept per difficulty; endless mode has its own list.
+The best five scores are kept per difficulty; endless mode and Lane Defense have their own lists.
 
 ---
 
@@ -1034,9 +1058,9 @@ docs/         gameplay GIF and screenshots
 - [x] The Town: Bad Waldsee's old town from real building data, walked in first person, with the Schrättele as its boss
 - [x] Little Schrättele in the Town's streets (the elevator waits for them), finer houses and roofs, an end screen in the middle: version 1.2
 - [x] Sky Helipad and Uplink Dish with the Maltecopter and Angry Dominik, the Lock-On Launcher, versus with a crown, kill streaks and Quad Damage, weapons that look like what they are, a cockpit in every vehicle: versions 1.5 and 1.6
-- [ ] Smaller snapshots for online play: send of each monster only what changed since the last one, instead of the whole game 30 times a second (a full co-op floor is about 590 KB/s per player today). Less upload and less work for the server; needs a new network format
 - [ ] A guided first round for new players: towers, nests, rare weapons and the shop, one after the other
-- [ ] More in [IDEAS.md](IDEAS.md): a full Lane Defense mode, new floors and bosses, plugins. Add your own!
+- [x] Lane Defense as a mode of its own: waves without end on four lanes, alone, on the LAN and online
+- [ ] More in [IDEAS.md](IDEAS.md): new floors and bosses, plugins. Add your own!
 
 ## Contributing
 

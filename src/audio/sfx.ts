@@ -921,6 +921,9 @@ export function soundsForEvent(e: SimEvent, team?: 0 | 1, me?: number): { id: So
       return one('playerHit');
     case 'laneEnd':
       return one(e.coreLeft > 0 ? 'gameWon' : 'gameLost');
+    case 'laneWave':
+      // a wave sets off: the alarm, deeper for a big one
+      return one('alarm', e.big ? 0.7 : 1.1);
     case 'towerDestroyed':
       return one('kartDestroyed', 0.8);
     case 'jetpackPicked':

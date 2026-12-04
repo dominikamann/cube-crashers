@@ -49,7 +49,7 @@ export type TowerKind = 'laser' | 'popcorn' | 'frost' | 'tesla' | 'bumper' | 'me
 export type PerkKind = 'speed' | 'dash' | 'magnet' | 'greed' | 'regen' | 'stomp';
 export type ThemeId = 'plaza' | 'candy' | 'arena' | 'neon' | 'rooftop' | 'helipad' | 'uplink' | 'shaft' | 'race' | 'lane' | 'maze' | 'jungle' | 'servers' | 'underwater' | 'waldsee';
 export type VehicleKind = 'kart' | 'roller' | 'hoverboard' | 'unicorn' | 'police';
-export type RunMode = 'run' | 'quick' | 'endless' | 'versus' | 'bossrush' | 'brawl';
+export type RunMode = 'run' | 'quick' | 'endless' | 'versus' | 'bossrush' | 'brawl' | 'lane';
 export type BossKind = 'megaBlock' | 'worm' | 'rex' | 'kraken' | 'rhino' | 'dominik' | 'spider' | 'witch' | 'heli';
 export type VersusMode = 'ffa' | 'team';
 export type VersusRule = 'score' | 'rounds' | 'king' | 'capture' | 'gungame' | 'coinop' | 'conquest';
@@ -600,9 +600,21 @@ export interface RunState {
   /** the Kart Rally, while it runs */
   race?: RaceState | null;
   /** Lane Defense, while it runs: the arcade cabinet's health and the waves sent so far */
-  lane?: { coreHp: number; waves: number } | null;
+  lane?: LaneState | null;
   /** Glitch Maze, while it runs */
   maze?: MazeState | null;
+}
+
+/** Lane Defense: the arcade cabinet's health and the waves sent so far (the mode of its own adds the rest) */
+export interface LaneState {
+  coreHp: number;
+  waves: number;
+  /** the mode of its own: when the next wave sets off */
+  nextAt?: number;
+  /** the mode of its own: the monsters of the wave still to come out at the top, a few at a time */
+  queue?: { kind: EnemyKind; elite: boolean }[];
+  /** the mode of its own: the shop opens once the last wave before it is beaten */
+  shopNext?: boolean;
 }
 
 /** versus: what a player's weapons do when they fall: gone (the default), back one level lower, or back as they were */
@@ -750,6 +762,8 @@ export type SimEvent =
   | { type: 'emote'; playerId: number; emote: EmoteId; pos?: Vec2 }
   | { type: 'laneLeak'; pos: Vec2; coreHp: number }
   | { type: 'laneEnd'; coreLeft: number; coins: number }
+  /** Lane Defense as a mode of its own: wave `n` (from 1) sets off; `big` with a heavy one at its head */
+  | { type: 'laneWave'; n: number; big: boolean }
   | { type: 'mazePixel'; playerId: number; streak: number; left: number }
   | { type: 'mazePower'; playerId: number }
   | { type: 'mazeGhost'; playerId: number; pos: Vec2 }

@@ -1,0 +1,181 @@
+import { describe, expect, it } from 'vitest';
+import { floorLane, floorLaneBelt, floorLaneFork, floorLaneZigzag, isLaneMap, laneCore } from '../../src/sim/config/floor-lane';
+import { FLOORS } from '../../src/sim/config/floors';
+import { buildFlowField } from '../../src/sim/map/flowfield';
+import { BLOCKS_ENEMY } from '../../src/sim/map/tilemap';
+import { ladders } from '../../src/sim/map/ladders';
+import { createSim, stepSim } from '../../src/sim/sim';
+import { spawnEnemy } from '../../src/sim/systems/enemies';
+import { endlessWave, LANE } from '../../src/sim/systems/lane';
+import type { SimState } from '../../src/sim/types';
+import { run } from './helpers';
+import { joinRunning } from '../../src/sim/systems/versus';
+import { floor01 } from '../../src/sim/config/floor01';
+
+const MAPS = [floorLane, floorLaneZigzag, floorLaneFork, floorLaneBelt];
+
+/** Lane Defense as a mode of its own, the countdown over */
+function laneMode(map = floorLane, players = 1): SimState {
+  return createSim(map, 5, { mode: 'lane', players });
+}
+
+/** a player out of everything's way: far up a side, never hurt */
+function parkAway(s: SimState) {
+  const p = s.players[0];
+  p.invulnUntil = Number.MAX_SAFE_INTEGER;
+  p.pos = { x: s.map.spawn.x, z: s.map.spawn.z };
+}
+
+describe('lane defense as a mode of its own', () => {
+  it('the lanes are lane maps, with a cabinet every starting point reaches and no ladders', () => {
+    for (const m of MAPS) {
+      expect(isLaneMap(m.id)).toBe(true);
+      expect(FLOORS[m.id].kind).toBe('lane');
+      expect(m.waypoints.length).toBeGreaterThanOrEqual(3);
+      expect(m.pads.length).toBeGreaterThanOrEqual(6);
+      const field = buildFlowField(m, [laneCore(m)], BLOCKS_ENEMY);
+      for (const w of m.waypoints) expect(field[Math.floor(w.z) * m.w + Math.floor(w.x)], `${m.id} ${w.x},${w.z}`).toBeGreaterThan(0);
+      expect(ladders(m)).toHaveLength(0);
+    }
+    expect(isLaneMap('floor01')).toBe(false);
+  });
+
+  it('starts on the lane it was given, without a clock, in that lane\'s look', () => {
+    for (const m of MAPS) {
+      const s = laneMode(m);
+      expect(s.run.stage).toBe('lane');
+      expect(s.map.id).toBe(m.id);
+      expect(s.theme).toBe(FLOORS[m.id].theme);
+      expect(s.run.stageUntil).toBe(Number.MAX_SAFE_INTEGER);
+    }
+  });
+
+  it('the waves keep coming, numbered, sooner when the lane is clear', () => {
+    const s = laneMode();
+    parkAway(s);
+    const events = run(s, 25 * 60, () => []);
+    const waves = events.filter(e => e.type === 'laneWave').map(e => (e as { n: number }).n);
+    expect(waves.slice(0, 3)).toEqual([1, 2, 3]);
+    expect(s.enemies.length + (s.run.lane!.queue?.length ?? 0)).toBeGreaterThan(0);
+  });
+
+  it('the monsters march on the cabinet when nobody is near, and a player close by draws them off', () => {
+    const s = laneMode();
+    parkAway(s);
+    s.players[0].pos = { x: 3.5, z: 12.5 };
+    const core = laneCore(s.map);
+    const e = spawnEnemy(s, 'hunter', { x: core.x, z: core.z - 20 });
+    const before = core.z - e.pos.z;
+    run(s, 60);
+    expect(core.z - e.pos.z).toBeLessThan(before - 2);
+
+    const t = laneMode();
+    parkAway(t);
+    const tc = laneCore(t.map);
+    const m = spawnEnemy(t, 'blob', { x: tc.x, z: tc.z - 20 });
+    t.players[0].pos = { x: tc.x, z: tc.z - 24 };
+    run(t, 40);
+    // it turned round to the player behind it
+    expect(tc.z - m.pos.z).toBeGreaterThan(20);
+  });
+
+  it('after every fifth wave, once it is beaten, the shop opens; then the lane goes on as it was', () => {
+    const s = laneMode();
+    parkAway(s);
+    s.run.lane!.waves = 4;
+    s.run.lane!.nextAt = s.tick;
+    stepSim(s, []);
+    expect(s.events).toContainEqual(expect.objectContaining({ type: 'laneWave', n: 5 }));
+    // not before the wave is beaten
+    run(s, 30);
+    expect(s.run.stage).toBe('lane');
+    s.run.lane!.queue = [];
+    s.enemies = [];
+    s.run.lane!.coreHp = 70;
+    // a moment to pick up the wave's coins first; what is still lying there then goes to the nearest player
+    s.coins.push({ id: s.nextId++, pos: { x: 3.5, z: 5.5 }, value: 7, expiresAt: s.tick + 10_000 });
+    const coins = s.players[0].coins;
+    run(s, LANE.endless.shopGraceTicks - 5);
+    expect(s.run.stage).toBe('lane');
+    run(s, 6);
+    expect(s.run.stage).toBe('shop');
+    expect(s.players[0].coins).toBe(coins + 7);
+    expect(s.coins).toHaveLength(0);
+    s.run.stageUntil = s.tick;
+    stepSim(s, []);
+    expect(s.run.stage).toBe('lane');
+    expect(s.map.id).toBe(floorLane.id);
+    expect(s.run.lane!.coreHp).toBe(70);
+    expect(s.run.lane!.waves).toBe(5);
+    run(s, LANE.endless.resumeTicks + 2);
+    expect(s.run.lane!.waves).toBe(6);
+  });
+
+  it('whoever is down when the shop opens gets up, whoever is out comes back', () => {
+    const s = laneMode(floorLane, 2);
+    parkAway(s);
+    const [a, b] = s.players;
+    a.downUntil = s.tick + 600;
+    a.reviveUntil = s.tick + 600;
+    b.out = true;
+    b.lives = 0;
+    b.downUntil = Number.MAX_SAFE_INTEGER;
+    s.run.lane!.shopNext = true;
+    s.run.lane!.queue = [];
+    s.enemies = [];
+    run(s, LANE.endless.shopGraceTicks + 2);
+    expect(s.run.stage).toBe('shop');
+    expect(a.downUntil).toBeNull();
+    expect(a.reviveUntil).toBeNull();
+    expect(b.out).toBe(false);
+    expect(b.lives).toBe(1);
+  });
+
+  it('a newcomer comes in while the lane is played, not in its shop', () => {
+    const s = laneMode();
+    expect(joinRunning(s, { id: 5, name: 'Late' })).not.toBeNull();
+    s.run.lane!.shopNext = true;
+    s.run.lane!.queue = [];
+    s.enemies = [];
+    run(s, LANE.endless.shopGraceTicks + 2);
+    expect(s.run.stage).toBe('shop');
+    expect(joinRunning(s, { id: 6, name: 'Later' })).toBeNull();
+  });
+
+  it('without a lane to play on it takes the straight lane', () => {
+    const s = createSim(floor01, 3, { mode: 'lane' });
+    expect(s.map.id).toBe('lane');
+    expect(s.run.stage).toBe('lane');
+  });
+
+  it('every tenth wave has heavy elites at its head, and later waves bring more elites', () => {
+    const s = laneMode();
+    const ten = endlessWave(s, 9);
+    expect(ten[0]).toEqual({ kind: 'croc', elite: true });
+    const twenty = endlessWave(s, 19);
+    expect(twenty.slice(0, 2).every(x => x.elite)).toBe(true);
+    expect(endlessWave(s, 34).filter(x => x.elite).length).toBeGreaterThan(endlessWave(s, 12).filter(x => x.elite).length);
+    expect(endlessWave(s, 2).some(x => x.elite)).toBe(false);
+  });
+
+  it('the game is lost when the cabinet falls', () => {
+    const s = laneMode();
+    parkAway(s);
+    s.run.lane!.coreHp = 1;
+    const core = laneCore(s.map);
+    spawnEnemy(s, 'tank', { x: core.x, z: core.z - 0.5 });
+    stepSim(s, []);
+    expect(s.phase).toBe('lost');
+    expect(s.events).toContainEqual({ type: 'gameLost' });
+  });
+
+  it('on the belt lane the belts carry the monsters toward the cabinet', () => {
+    const s = laneMode(floorLaneBelt);
+    parkAway(s);
+    s.players[0].pos = { x: 3.5, z: 60.5 };
+    const e = spawnEnemy(s, 'blob', { x: 10.5, z: 8.5 });
+    const plain = spawnEnemy(s, 'blob', { x: 6.5, z: 8.5 });
+    run(s, 60);
+    expect(e.pos.z - 8.5).toBeGreaterThan(plain.pos.z - 8.5);
+  });
+});

@@ -1,5 +1,5 @@
 import { MAX_PLAYERS } from '../sim/config/balance';
-import { BRAWL_MAPS, MAP_ROTATION, QUICK_MAPS, RUSH_OWN, VERSUS_MAPS, withoutTown } from '../maps';
+import { BRAWL_MAPS, LANE_MAPS, MAP_ROTATION, QUICK_MAPS, RUSH_OWN, VERSUS_MAPS, withoutTown } from '../maps';
 import { KEEP_WEAPONS, type Difficulty, type KeepWeapons, type VersusRule } from '../sim/types';
 import { isCoop, SERVER_MODES, VERSUS_RULES, VIEW_MODES, type ServerMode, type ViewMode } from '../net/protocol';
 
@@ -60,6 +60,8 @@ export function mapChoices(mode: ServerMode, view: ViewMode = 'both'): string[] 
     case 'coop':
     case 'endless':
       return null;
+    case 'lane':
+      return [MAP_ROTATION, ...LANE_MAPS];
     case 'quick':
       return [MAP_ROTATION, ...withoutTown(QUICK_MAPS, noTown)];
     case 'brawl':
@@ -177,7 +179,8 @@ export const HELP = `Cube Crashers dedicated server
   --name <text>        name in the server list (default "Cube Crashers Server")
   --port <number>      port to listen on (default 47800); open it in your router
   --mode <mode>        ${SERVER_MODES.join(' | ')} (default discovery)
-                       co-op: coop (the Tower Run), quick (a Single floor), brawl (Boss Brawl), bossrush, endless;
+                       co-op: coop (the Tower Run), quick (a Single floor), brawl (Boss Brawl), bossrush, endless,
+                       lane (Lane Defense: waves without end until the cabinet falls);
                        versus: discovery (every rule in turn), one rule, or a list of rules, comma apart, played
                        in turn: capture,conquest,king (${VERSUS_RULES.join(', ')})
   --map <map>          the map, by mode (${MAP_ROTATION} = a random one each time; for quick and versus also a list,
@@ -190,6 +193,8 @@ export const HELP = `Cube Crashers dedicated server
                                    (default ${BRAWL_MAPS[0]})
                          bossrush: ${RUSH_OWN} (each boss on its own floor), ${MAP_ROTATION} (a random map for each boss),
                                    or one of the brawl maps for all of them (default ${RUSH_OWN})
+                         lane:     ${LANE_MAPS.join(', ')}
+                                   (default ${MAP_ROTATION}: a new lane each game)
                        coop and endless bring their own floors; ${TOWN} is the Town
   --teams              red against blue (score, king, conquest, rounds, coinop, or a list of rules); capture is
                        always teams, gungame never

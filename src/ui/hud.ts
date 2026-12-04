@@ -298,7 +298,7 @@ export function createHud(root: HTMLElement, onShop: ShopActions): Hud {
         const key = JSON.stringify([offers, ready, p.coins, shop.creditSold, padJump, focus]);
         if (key !== shopKey) {
           shopKey = key;
-          shopTitle.textContent = t('shop.title', { n: s.run.floor + 2 });
+          shopTitle.textContent = s.run.mode === 'lane' ? t('shop.titleLane', { n: (s.run.lane?.waves ?? 0) + 1 }) : t('shop.title', { n: s.run.floor + 2 });
           shopList.innerHTML = '';
           offers.forEach((o, i) => {
             const card = el('div', `card shop-card${o.sold ? ' sold' : ''}${p.coins < o.cost || (o.kind === 'credit' && shop.creditSold) ? ' poor' : ''}${focus === i ? ' pad-focus' : ''}`, shopList);
@@ -327,7 +327,7 @@ export function createHud(root: HTMLElement, onShop: ShopActions): Hud {
       // in versus the score is the race at the top; the box keeps only the coins (for towers)
       // the score only where it is the goal (Endless); everywhere else the box is one line of coins, and the
       // score is on the result screen
-      const showScore = !s.versus && s.run.mode === 'endless';
+      const showScore = !s.versus && (s.run.mode === 'endless' || s.run.mode === 'lane');
       scoreText.textContent = showScore ? t('hud.score', { score: s.score }) : '';
       scoreText.style.display = showScore ? '' : 'none';
       if (p.coins !== lastCoins) {
@@ -520,10 +520,15 @@ export function createHud(root: HTMLElement, onShop: ShopActions): Hud {
             toast(t('maze.cleared'), 'final');
             break;
           case 'laneLeak':
-            if (time - lastLeakToast > 2) {
+            if (e.coreHp <= 0 && s.run.mode === 'lane') toast(t('lane.fallen'), 'warn');
+            else if (time - lastLeakToast > 2) {
               lastLeakToast = time;
               toast(t('lane.leak'), 'warn');
             }
+            break;
+          case 'laneWave':
+            // the first wave goes without a word (the game has just said what to do)
+            if (e.n > 1) toast(t(e.big ? 'lane.waveBig' : 'lane.wave', { n: e.n }), e.big ? 'warn' : 'final');
             break;
           case 'laneEnd':
             toast(e.coreLeft > 0 ? t('lane.end', { pct: Math.round(e.coreLeft * 100), coins: e.coins }) : t('lane.lost'), e.coreLeft > 0 ? 'final' : 'warn');
@@ -683,10 +688,10 @@ export function createHud(root: HTMLElement, onShop: ShopActions): Hud {
           introMode.textContent = `${level} · ${floorName}`;
           introHint.textContent = t('bossrush.sub');
         } else {
-          introRule.textContent = t(mode === 'run' ? 'mode.run' : mode === 'endless' ? 'mode.endless' : 'mode.quick');
+          introRule.textContent = t(mode === 'run' ? 'mode.run' : mode === 'endless' ? 'mode.endless' : mode === 'lane' ? 'mode.lane' : 'mode.quick');
           introMode.textContent = mode === 'run' ? t('intro.floor', { level, n: s.run.floor + 1, of: s.run.floors.length, name: floorName }) : `${level} · ${floorName}`;
           // (the Town has a goal of its own: the Schrättele and every little one, then the elevator)
-          introHint.textContent = s.map.id === 'waldsee' ? t('intro.townHint') : t(mode === 'run' ? 'mode.runHint' : mode === 'endless' ? 'mode.endlessHint' : 'mode.quickHint');
+          introHint.textContent = s.map.id === 'waldsee' ? t('intro.townHint') : t(mode === 'run' ? 'mode.runHint' : mode === 'endless' ? 'mode.endlessHint' : mode === 'lane' ? 'mode.laneHint' : 'mode.quickHint');
         }
         const shown = counting ? String(Math.ceil(s.countdown! / TICK_RATE)) : t('versus.go');
         if (shown !== introShown) {
@@ -765,12 +770,19 @@ export function createHud(root: HTMLElement, onShop: ShopActions): Hud {
         raceSub.textContent = t('maze.mine', { n: maze.collected[p.id] ?? 0 });
       }
       laneBar.style.display = lane ? '' : 'none';
-      if (lane && !wasLane) toast(t('lane.start'), 'final');
+      if (lane && !wasLane && s.run.mode !== 'lane') toast(t('lane.start'), 'final');
       wasLane = !!lane;
       if (lane) {
         const left = Math.max(0, Math.ceil((s.run.stageUntil - s.tick) / TICK_RATE));
-        raceMain.textContent = t('lane.hud', { time: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` });
-        raceSub.textContent = '';
+        if (s.run.mode === 'lane') {
+          // the mode of its own: no clock, the wave, and when the next one comes (or that the shop is next)
+          raceMain.textContent = t('lane.waveHud', { n: Math.max(1, lane.waves) });
+          const next = lane.nextAt !== undefined && lane.nextAt < Number.MAX_SAFE_INTEGER ? Math.max(0, Math.ceil((lane.nextAt - s.tick) / TICK_RATE)) : null;
+          raceSub.textContent = lane.shopNext ? t('lane.shopNext') : next !== null && next > 0 ? t('lane.waveNext', { s: next }) : '';
+        } else {
+          raceMain.textContent = t('lane.hud', { time: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` });
+          raceSub.textContent = '';
+        }
         laneFill.style.width = `${(lane.coreHp / LANE.coreHp) * 100}%`;
       }
       if (race && !wasRace) toast(t('race.start'), 'final');

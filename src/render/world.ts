@@ -6,7 +6,7 @@ import { box, glowMat, lambert } from './pool';
 import type { Theme } from './theme';
 import { COLOR_BLIND, isColorBlind, NORMAL } from './palette';
 import { RACE_CHECKPOINTS } from '../sim/config/floor-race';
-import { LANE_CORE } from '../sim/config/floor-lane';
+import { isLaneMap, laneCore } from '../sim/config/floor-lane';
 import { MAZE_CUBES, MAZE_DOTS } from '../sim/config/floor-maze';
 import { logoSpots, type LogoSpot } from '../sim/map/logo-spots';
 import { logoAwake } from '../sim/systems/logo-spin';
@@ -1146,7 +1146,7 @@ export function createWorld(scene: THREE.Scene, map: FloorMap): World {
   }
 
   // Lane Defense: the arcade cabinet the players defend
-  if (map.id === 'lane') {
+  if (isLaneMap(map.id)) {
     const cab = new THREE.Group();
     const body = lambert(0x3a2a6a), side = lambert(0xff2bd6), screen = glowMat(0x2bf0ff, 1.6), marquee = glowMat(0xffcf3a, 1.6);
     cab.add(box(1.8, 2.4, 1.2, body, 0, 1.2, 0));
@@ -1154,7 +1154,8 @@ export function createWorld(scene: THREE.Scene, map: FloorMap): World {
     cab.add(box(1.4, 1.0, 0.08, screen, 0, 1.55, -0.62));
     cab.add(box(1.6, 0.35, 0.1, marquee, 0, 2.3, -0.62));
     cab.add(box(1.5, 0.12, 0.5, lambert(0x1a1a24), 0, 0.95, -0.75));
-    cab.position.set(LANE_CORE.x, 0, LANE_CORE.z);
+    const core = laneCore(map);
+    cab.position.set(core.x, 0, core.z);
     addToScene(cab);
   }
 

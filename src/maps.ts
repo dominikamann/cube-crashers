@@ -16,6 +16,9 @@ export const BRAWL_MAPS = ['arena', 'floor01', 'candy', 'neon', 'highway', 'roof
 /** maps for "Single floor": the floors of the tower in their order, then the Town and the games between the floors */
 export const QUICK_MAPS = [...RUN_FLOORS.slice(0, 4), 'highway', RUN_FLOORS[4], 'helipad', 'uplink', 'jungle', 'servers', 'underwater', 'waldsee', 'race', 'lane', 'maze'].filter(id => FLOORS[id] && FLOORS[id].kind !== 'shaft');
 
+/** the lanes of Lane Defense as a mode of its own: the straight one first */
+export const LANE_MAPS = ['lane', 'lane-zigzag', 'lane-fork', 'lane-belt'].filter(id => FLOORS[id]?.kind === 'lane');
+
 /** the maps of a list one may play: the Town is walked in first person only, so not with the view fixed from above */
 export const withoutTown = (maps: string[], noTown: boolean): string[] => (noTown ? maps.filter(id => id !== 'waldsee') : maps);
 
@@ -58,4 +61,9 @@ export function versusMapFor(choice: string, last: string | null, random: () => 
 /** The floor of a Single floor: the chosen one, or with the rotation a random one that is not `last`. */
 export function quickMapFor(choice: string, last: string | null, random: () => number = Math.random, noTown = false): string {
   return pick(withoutTown(QUICK_MAPS, noTown), choice, last, random);
+}
+
+/** The lane of a Lane Defense: the chosen one, or with the rotation a random one that is not `last`. */
+export function laneMapFor(choice: string, last: string | null, random: () => number = Math.random): string {
+  return pick(LANE_MAPS, choice, last, random);
 }

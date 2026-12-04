@@ -32,7 +32,8 @@ export function ladders(m: FloorMap): Ladder[] {
   if (list) return list;
   list = [];
   // (none in the Town: its walls are houses)
-  if (!['race', 'lane', 'maze', 'shaft', 'waldsee'].includes(m.id)) {
+  // (none on the lanes of Lane Defense either: `lane` and `lane-…`)
+  if (!['race', 'lane', 'maze', 'shaft', 'waldsee'].includes(m.id) && !m.id.startsWith('lane-')) {
     const keepClear = [m.spawn, m.elevator, ...m.pads.map(p => p.pos), ...m.nestSpots.flatMap(n => [n.pos, ...n.entries]), ...m.vehicleSpots, ...m.powerSpots, ...m.crateSpots];
     const tile = (tx: number, tz: number) => (tx < 0 || tz < 0 || tx >= m.w || tz >= m.h ? Tile.Wall : m.tiles[tz * m.w + tx]);
     const candidates: (Ladder & { r: number })[] = [];

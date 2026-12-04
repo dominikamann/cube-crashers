@@ -184,8 +184,9 @@ body.color-blind .team-wish.red { background: #ff8c1a; color: #1b1440; }
 .vote-card .name { font-size: 13px; color: var(--gold); }
 .vote-card .map { color: var(--cyan); }
 .vote-card .count { color: var(--pink); letter-spacing: 3px; }
-.tiles { display: grid; grid-template-columns: repeat(4, minmax(150px, 220px)); gap: 14px; margin-top: clamp(8px, 3vh, 28px); }
-@media (max-width: 900px) { .tiles { grid-template-columns: repeat(2, minmax(150px, 220px)); } }
+.tiles { display: grid; grid-template-columns: repeat(5, minmax(130px, 200px)); gap: 14px; margin-top: clamp(8px, 3vh, 28px); }
+@media (max-width: 1000px) { .tiles { grid-template-columns: repeat(3, minmax(130px, 200px)); } }
+@media (max-width: 640px) { .tiles { grid-template-columns: repeat(2, minmax(130px, 200px)); } }
 .tile { font-family: inherit; color: var(--shadow); background: var(--cyan); border: 3px solid var(--shadow); box-shadow: 0 6px 0 var(--shadow); padding: 18px 12px; cursor: pointer; text-align: center; min-height: 110px; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
 .tile.main { background: var(--gold); }
 .tile .name { font-size: clamp(13px, 1.5vw, 17px); }

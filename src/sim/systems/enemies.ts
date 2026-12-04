@@ -53,6 +53,18 @@ function flowField(s: SimState): Int16Array {
   return s.flow.field;
 }
 
+/**
+ * Lane Defense as a mode of its own: the monsters march on the arcade cabinet. Only a player close by and in
+ * sight (within `aggro`) draws one off its way.
+ */
+export const LANE_MARCH = { aggro: 6 };
+const marchFields = new WeakMap<object, Int16Array>();
+function marchField(s: SimState): Int16Array {
+  let f = marchFields.get(s.map);
+  if (!f) marchFields.set(s.map, (f = buildFlowField(s.map, [s.map.elevator], BLOCKS_ENEMY)));
+  return f;
+}
+
 function unit(from: Vec2, to: Vec2): Vec2 {
   const dx = to.x - from.x, dz = to.z - from.z;
   const d = Math.hypot(dx, dz);
@@ -278,10 +290,13 @@ function think(s: SimState, e: Enemy, horde: Horde | undefined, players: Player[
     }
     return td > e.radius + TOWER_TOUCH ? { dir: unit(e.pos, siege.pos), factor: 1 } : still;
   }
-  if (!target) return still;
+  const marching = s.run.mode === 'lane' && s.run.stage === 'lane';
+  if (!target) return marching ? { dir: flowDir(s.map, marchField(s), e.pos), factor: 1 } : still;
   const { p, d } = target;
   const los = d < SIGHT && hasLos(s.map, e.pos, p.pos);
-  const chase = { dir: d < 1.5 && los ? unit(e.pos, p.pos) : flowDir(s.map, field, e.pos), factor: 1 };
+  // (on the lane: on toward the cabinet, unless a player is close and in sight)
+  const march = marching && !(los && d <= LANE_MARCH.aggro);
+  const chase = { dir: march ? flowDir(s.map, marchField(s), e.pos) : d < 1.5 && los ? unit(e.pos, p.pos) : flowDir(s.map, field, e.pos), factor: 1 };
 
   // a little witch on her broom swoops at whoever she sees (not while she dances round the fire)
   if (ridesBroom(e)) {

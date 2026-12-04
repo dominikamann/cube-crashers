@@ -11,14 +11,6 @@ and why it would be fun.
 
 ## Game modes
 
-### Lane Defense as a full mode
-Lane Defense is in the game as a 90-second minigame: one long lane, waves marching toward your arcade cabinet,
-build pads along the sides. As a mode of its own it would go on for many waves, with a shop in between.
-- To stop "stand still and shoot" from being the best strategy: waves from two ends, a cabinet that has to be
-  repaired at the front.
-- Lane variants: a **zig-zag lane** (turns force you to move), **two lanes crossing** in the middle,
-  a **lane on a conveyor** that slowly moves everything toward you.
-
 ### Lane Race (LAN)
 Every player gets their own parallel lane with the same waves. Whoever clears faster sends extra monsters
 into the other lanes ("garbage" like in puzzle battles). Last one standing wins.

@@ -74,7 +74,13 @@ export function loseLife(s: SimState, p: Player): boolean {
 
 /** The run is lost when nobody is left in the game. */
 function checkAllOut(s: SimState): void {
-  if (s.phase !== 'playing' || s.players.length === 0 || !s.players.every(p => p.out)) return;
+  if (s.players.length === 0 || !s.players.every(p => p.out)) return;
+  loseGame(s);
+}
+
+/** The game is lost (everyone is out, or the cabinet of Lane Defense has fallen). */
+export function loseGame(s: SimState): void {
+  if (s.phase !== 'playing') return;
   s.phase = 'lost';
   s.events.push({ type: 'gameLost' });
 }

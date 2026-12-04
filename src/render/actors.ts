@@ -1,3 +1,4 @@
+import { isLaneMap } from '../sim/config/floor-lane';
 import * as THREE from 'three';
 import { HOLD_TICKS } from '../sim/config/balance';
 import { conquestHold, conquestLead, cubeHome, jumpLift, kingZone } from '../sim/systems/versus';
@@ -635,7 +636,7 @@ export function createActors(scene: THREE.Scene, map: FloorMap): Actors {
   beacon.visible = false;
   elevator.add(beacon);
   elevator.position.set(map.elevator.x, 0, map.elevator.z);
-  elevator.visible = !['race', 'lane', 'maze'].includes(map.id);
+  elevator.visible = !['race', 'lane', 'maze'].includes(map.id) && !isLaneMap(map.id);
   scene.add(elevator);
 
   function updatePlayer(s: SimState, p: Player, look: Look, theme: Theme, time: number, frameDt: number) {
@@ -1154,7 +1155,7 @@ export function createActors(scene: THREE.Scene, map: FloorMap): Actors {
     setMap(m) {
       elevator.position.set(m.elevator.x, 0, m.elevator.z);
       // the rally track has no elevator to ride
-      elevator.visible = !['race', 'lane', 'maze'].includes(m.id);
+      elevator.visible = !['race', 'lane', 'maze'].includes(m.id) && !isLaneMap(m.id);
       // towers, karts and nests of the old floor go; the next update builds the new ones
       sweep(towers, new Set());
       sweep(karts, new Set());

@@ -2,7 +2,7 @@ import { COOP_MODES, isCoop } from '../net/protocol';
 import { createVersusBot } from '../bots/versus';
 import type { VersusOption } from '../net/protocol';
 import type { HostSession } from '../net/session';
-import { BRAWL_MAPS, MAP_ROTATION, RUSH_OWN, brawlMapFor, quickMapFor, rushMapsFor, versusMapFor } from '../maps';
+import { BRAWL_MAPS, MAP_ROTATION, RUSH_OWN, brawlMapFor, laneMapFor, quickMapFor, rushMapsFor, versusMapFor } from '../maps';
 import { BOSS_RUSH } from '../sim/config/floors';
 import { discovery } from '../sim/systems/versus';
 import type { Command, SimState } from '../sim/types';
@@ -121,7 +121,7 @@ export class DedicatedServer {
         // the maps a LAN host picks in its lobby: the Boss Brawl's (the arena unless set), a Single floor's (a new one
         // each time unless set), the Boss Rush's (the bosses' own floors unless set)
         const noTown = this.cfg.view === 'top';
-        const map = run === 'brawl' ? brawlMapFor(this.cfg.map ?? BRAWL_MAPS[0], this.random, noTown) : run === 'quick' ? quickMapFor(this.cfg.map ?? MAP_ROTATION, this.lastMap, this.random, noTown) : undefined;
+        const map = run === 'brawl' ? brawlMapFor(this.cfg.map ?? BRAWL_MAPS[0], this.random, noTown) : run === 'quick' ? quickMapFor(this.cfg.map ?? MAP_ROTATION, this.lastMap, this.random, noTown) : run === 'lane' ? laneMapFor(this.cfg.map ?? MAP_ROTATION, this.lastMap, this.random) : undefined;
         const rush = run === 'bossrush' ? rushMapsFor(this.cfg.map ?? RUSH_OWN, BOSS_RUSH.length, this.random, noTown) : undefined;
         this.plan = { map, rush };
       } else this.plan = { versus: this.next() };

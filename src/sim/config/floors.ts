@@ -8,7 +8,7 @@ import { floorArena } from './floor-arena';
 import { floorRooftop } from './floor-rooftop';
 import { floorHelipad } from './floor-helipad';
 import { floorRace } from './floor-race';
-import { floorLane } from './floor-lane';
+import { floorLane, floorLaneBelt, floorLaneFork, floorLaneZigzag } from './floor-lane';
 import { floorMaze } from './floor-maze';
 import { floorHighway } from './floor-highway';
 import { floorJungle } from './floor-jungle';
@@ -49,6 +49,10 @@ export const FLOORS: Record<string, FloorDef> = {
   [floorShaft.id]: { map: floorShaft, theme: 'shaft', kind: 'shaft', name: 'floor.shaft', eliteBonus: 0 },
   [floorRace.id]: { map: floorRace, theme: 'race', kind: 'race', name: 'floor.race', eliteBonus: 0 },
   [floorLane.id]: { map: floorLane, theme: 'lane', kind: 'lane', name: 'floor.lane', eliteBonus: 0 },
+  // (more lanes for Lane Defense as a mode of its own, each in the look of one of the worlds)
+  [floorLaneZigzag.id]: { map: floorLaneZigzag, theme: 'candy', kind: 'lane', name: 'floor.laneZigzag', eliteBonus: 0 },
+  [floorLaneFork.id]: { map: floorLaneFork, theme: 'jungle', kind: 'lane', name: 'floor.laneFork', eliteBonus: 0 },
+  [floorLaneBelt.id]: { map: floorLaneBelt, theme: 'servers', kind: 'lane', name: 'floor.laneBelt', eliteBonus: 0 },
   [floorMaze.id]: { map: floorMaze, theme: 'maze', kind: 'maze', name: 'floor.maze', eliteBonus: 0 },
 };
 

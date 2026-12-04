@@ -9,7 +9,7 @@ import { GRAPHICS_QUALITIES, type GraphicsQuality } from '../render/renderer';
 import { DIFFICULTIES } from '../sim/config/difficulty';
 import { EVERY_RARE } from '../sim/config/rare';
 import { FLOORS } from '../sim/config/floors';
-import { BRAWL_MAPS, MAP_ROTATION, QUICK_MAPS, RUSH_OWN, VERSUS_MAPS, versusMapFor, withoutTown } from '../maps';
+import { BRAWL_MAPS, LANE_MAPS, MAP_ROTATION, QUICK_MAPS, RUSH_OWN, VERSUS_MAPS, versusMapFor, withoutTown } from '../maps';
 import { TOWERS } from '../sim/config/towers';
 import { WEAPONS } from '../sim/config/weapons';
 import { MAX_PLAYERS } from '../sim/config/balance';
@@ -28,7 +28,9 @@ export interface Settings {
   /** versus: how well the bots play */
   versusBots: Difficulty;
   /** the LAN host's pick in the lobby: which game Start begins */
-  lanGame: 'run' | 'quick' | 'bossrush' | 'brawl' | 'endless' | 'versus';
+  lanGame: 'run' | 'quick' | 'bossrush' | 'brawl' | 'endless' | 'lane' | 'versus';
+  /** the lane of Lane Defense: a lane map id, or the random choice */
+  laneMap: string;
   /** where the Boss Brawl is fought: a map id, or the random choice */
   brawlMap: string;
   /** where the Boss Rush is fought: 'own' (each boss on its own floor), a map id, or the random choice */
@@ -118,7 +120,7 @@ const ICONS = {
 };
 const SETTINGS_KEY = 'cube-crashers.settings';
 const SCORES_KEY = 'cube-crashers.scores';
-const DEFAULTS: Settings = { music: 0.8, sfx: 0.9, voices: 1, name: '', difficulty: 'ultraLow', versusBots: 'low', lanGame: 'run', brawlMap: 'arena', rushMap: 'own', steerWithMouse: false, mouseSensitivity: 1, showMap: true, graphics: 'high', damageNumbers: true, showFps: false, killCam: true, color: null, character: null, localPlayers: 1, quickMap: 'floor01', versusMode: 'ffa', versusRule: 'score', versusMap: 'neon', versusSize: 4, versusChaos: false, versusKeep: 'none', splitTogether: true, versusDiscovery: true, servers: [], bindings: { ...DEFAULT_BINDINGS }, colorBlind: false, voiceMuted: false, micOff: false };
+const DEFAULTS: Settings = { music: 0.8, sfx: 0.9, voices: 1, name: '', difficulty: 'ultraLow', versusBots: 'low', lanGame: 'run', laneMap: MAP_ROTATION, brawlMap: 'arena', rushMap: 'own', steerWithMouse: false, mouseSensitivity: 1, showMap: true, graphics: 'high', damageNumbers: true, showFps: false, killCam: true, color: null, character: null, localPlayers: 1, quickMap: 'floor01', versusMode: 'ffa', versusRule: 'score', versusMap: 'neon', versusSize: 4, versusChaos: false, versusKeep: 'none', splitTogether: true, versusDiscovery: true, servers: [], bindings: { ...DEFAULT_BINDINGS }, colorBlind: false, voiceMuted: false, micOff: false };
 
 /** words for the name of a player who did not pick one */
 export const FUN_NAMES = {
@@ -152,7 +154,8 @@ export function loadSettings(): Settings {
     if (typeof loaded.voices !== 'number' || !(loaded.voices >= 0 && loaded.voices <= 1)) loaded.voices = 1;
     if (!isCharacter(loaded.character)) loaded.character = null;
     if (!DIFFICULTIES.includes(loaded.versusBots)) loaded.versusBots = 'low';
-    if (!['run', 'quick', 'bossrush', 'brawl', 'endless', 'versus'].includes(loaded.lanGame)) loaded.lanGame = 'run';
+    if (!['run', 'quick', 'bossrush', 'brawl', 'endless', 'lane', 'versus'].includes(loaded.lanGame)) loaded.lanGame = 'run';
+    if (!LANE_MAPS.includes(loaded.laneMap) && loaded.laneMap !== MAP_ROTATION) loaded.laneMap = MAP_ROTATION;
     if (!BRAWL_MAPS.includes(loaded.brawlMap) && loaded.brawlMap !== MAP_ROTATION) loaded.brawlMap = 'arena';
     if (!BRAWL_MAPS.includes(loaded.rushMap) && loaded.rushMap !== MAP_ROTATION) loaded.rushMap = RUSH_OWN;
     loaded.servers = Array.isArray(loaded.servers) ? loaded.servers.map(a => (typeof a === 'string' ? normalizeAddress(a) : null)).filter((a): a is string => !!a).slice(0, 50) : [];
@@ -181,8 +184,8 @@ export function saveSettings(s: Settings): void {
 }
 
 /** Adds a score to the local top 5 of this difficulty and returns the list (highest first). */
-export function recordScore(score: number, difficulty: Difficulty | 'endless' | 'bossrush' | 'brawl'): number[] {
-  let all: Partial<Record<Difficulty | 'endless' | 'bossrush' | 'brawl', number[]>> = {};
+export function recordScore(score: number, difficulty: Difficulty | 'endless' | 'bossrush' | 'brawl' | 'lane'): number[] {
+  let all: Partial<Record<Difficulty | 'endless' | 'bossrush' | 'brawl' | 'lane', number[]>> = {};
   try {
     const raw = JSON.parse(browserStore().getItem(SCORES_KEY) ?? '{}');
     // version 0.1 kept a single list: it becomes the Medium list
@@ -237,6 +240,8 @@ export interface ScreenActions {
   play(): void;
   quick(): void;
   endless(): void;
+  /** Lane Defense on its own: waves without end until the cabinet falls */
+  lane(): void;
   versus(): void;
   host(): void;
   join(): void;
@@ -280,7 +285,7 @@ export interface JoinEntry {
 export interface LanActions {
   start(): void;
   /** another co-op game with everyone in the lobby: the Boss Brawl, the Boss Rush, Endless */
-  startMode(mode: 'quick' | 'brawl' | 'bossrush' | 'endless'): void;
+  startMode(mode: 'quick' | 'brawl' | 'bossrush' | 'endless' | 'lane'): void;
   leave(): void;
   setDifficulty(d: Difficulty): void;
   connect(target: string): void;
@@ -485,7 +490,7 @@ export function createScreens(root: HTMLElement, actions: ScreenActions, setting
     const m = Math.floor(r.seconds / 60), sec = String(Math.floor(r.seconds % 60)).padStart(2, '0');
     const versus = r.mode === 'versus';
     if (r.daily) text(s, 'p', 'daily-best', t('daily.result', { date: r.daily }));
-    if (!versus) text(s, 'p', '', `${t(`difficulty.${r.difficulty}`)} · ${t('result.time', { time: `${m}:${sec}` })}${r.mode === 'run' ? ` · ${t('result.floors', { n: r.floors, total: r.floorsTotal })}` : ''}`);
+    if (!versus) text(s, 'p', '', `${t(`difficulty.${r.difficulty}`)} · ${t('result.time', { time: `${m}:${sec}` })}${r.mode === 'run' ? ` · ${t('result.floors', { n: r.floors, total: r.floorsTotal })}` : r.mode === 'lane' ? ` · ${t('result.waves', { n: r.floors })}` : ''}`);
     if (versus) text(s, 'p', '', t('result.time', { time: `${m}:${sec}` }));
     else text(s, 'div', 'bigscore', t('result.score', { score: r.score }));
     if (r.best[0] === r.score && r.score > 0) text(s, 'p', 'newbest', t('result.newBest'));
@@ -1129,8 +1134,8 @@ export function createScreens(root: HTMLElement, actions: ScreenActions, setting
   /** which map list is open (they close again when another page is drawn) */
   let openMaps: string | null = null;
   /** a map as a drop-down: the button shows the choice, a click opens every map below it */
-  const mapPicker = (parent: HTMLElement, redraw: () => void, key: 'brawlMap' | 'rushMap' | 'quickMap', options: string[]) => {
-    const nameOf = (id: string) => (id === MAP_ROTATION ? t('setup.random') : id === RUSH_OWN ? t('setup.ownFloors') : t(FLOORS[id].name as 'floor.plaza') + (key === 'quickMap' && FLOORS[id].kind === 'boss' ? ' ☠' : ''));
+  const mapPicker = (parent: HTMLElement, redraw: () => void, key: 'brawlMap' | 'rushMap' | 'quickMap' | 'laneMap', options: string[]) => {
+    const nameOf = (id: string) => (id === MAP_ROTATION ? t('setup.random') : id === RUSH_OWN ? t('setup.ownFloors') : key === 'laneMap' && id === 'lane' ? t('floor.laneStraight') : t(FLOORS[id].name as 'floor.plaza') + (key === 'quickMap' && FLOORS[id].kind === 'boss' ? ' ☠' : ''));
     const open = openMaps === key;
     // the button and its list sit in one box, so the list hangs right under the button
     const box = document.createElement('span');
@@ -1179,6 +1184,9 @@ export function createScreens(root: HTMLElement, actions: ScreenActions, setting
     mapPicker(parent, redraw, 'quickMap', maps);
   };
 
+  /** the lane of Lane Defense: a random one each game, or the one picked */
+  const laneMapChip = (parent: HTMLElement, redraw: () => void) => mapPicker(parent, redraw, 'laneMap', [MAP_ROTATION, ...LANE_MAPS]);
+
   /** the versus match the settings describe (the map rotation picks a random arena) */
   const versusOption = (lan?: LanActions): VersusChoice => ({ mode: settings.versusRule === 'capture' ? 'team' : settings.versusRule === 'gungame' ? 'ffa' : settings.versusMode, rule: settings.versusRule, map: versusMapFor(settings.versusMap, lastArena, Math.random, lan?.viewMode() === 'top'), chaos: settings.versusChaos !== false, boss: settings.versusChaos === 'boss' });
   /** the arena of the last match started from the lobby (the rotation picks another one) */
@@ -1190,11 +1198,11 @@ export function createScreens(root: HTMLElement, actions: ScreenActions, setting
   };
 
   /** the page behind a title tile: only the options that mode needs, then Start */
-  function setupScreen(mode: 'run' | 'quick' | 'versus' | 'endless', lan?: LanActions) {
+  function setupScreen(mode: 'run' | 'quick' | 'versus' | 'endless' | 'lane', lan?: LanActions) {
     back = () => setupScreen(mode, lan);
     show('setup', s => {
       text(s, 'h2', '', t(`mode.${mode}` as 'mode.run'));
-      const hint = { run: 'mode.runHint', quick: 'mode.quickHint', versus: 'mode.versusHint', endless: 'mode.endlessHint' }[mode];
+      const hint = { run: 'mode.runHint', quick: 'mode.quickHint', versus: 'mode.versusHint', endless: 'mode.endlessHint', lane: 'mode.laneHint' }[mode];
       text(s, 'p', 'mode-hint', t(hint as 'mode.runHint'));
       const body = document.createElement('div');
       body.className = 'setup-body';
@@ -1225,6 +1233,10 @@ export function createScreens(root: HTMLElement, actions: ScreenActions, setting
         const maps = quickMaps(lan);
         if (!maps.includes(settings.quickMap)) settings.quickMap = maps[0];
         choose(t('setup.map'), maps.map(id => ({ label: t(FLOORS[id].name as 'floor.plaza') + (FLOORS[id].kind === 'boss' ? ' \u2620' : ''), value: id })), settings.quickMap, v => (settings.quickMap = v), true);
+      }
+      if (mode === 'lane') {
+        if (!LANE_MAPS.includes(settings.laneMap) && settings.laneMap !== MAP_ROTATION) settings.laneMap = MAP_ROTATION;
+        choose(t('setup.map'), [MAP_ROTATION, ...LANE_MAPS].map(id => ({ label: id === MAP_ROTATION ? t('setup.random') : id === 'lane' ? t('floor.laneStraight') : t(FLOORS[id].name as 'floor.plaza'), value: id })), settings.laneMap, v => (settings.laneMap = v), true);
       }
       if (mode === 'versus') {
         choose(t('setup.match'), [{ label: t('setup.pick'), value: false }, { label: t('versus.discovery'), value: true }], settings.versusDiscovery, v => (settings.versusDiscovery = v));
@@ -1319,7 +1331,7 @@ export function createScreens(root: HTMLElement, actions: ScreenActions, setting
         bb.classList.add('small');
         cards.append(brawl);
       }
-      const start = { run: actions.play, quick: actions.quick, versus: actions.versus, endless: actions.endless }[mode];
+      const start = { run: actions.play, quick: actions.quick, versus: actions.versus, endless: actions.endless, lane: actions.lane }[mode];
       const row = document.createElement('div');
       row.className = 'row2';
       s.append(row);
@@ -1337,9 +1349,10 @@ export function createScreens(root: HTMLElement, actions: ScreenActions, setting
         const tiles = document.createElement('div');
         tiles.className = 'tiles';
         s.append(tiles);
-        const modes: { id: 'run' | 'quick' | 'versus' | 'endless'; label: string; sub: string; locked: boolean }[] = [
+        const modes: { id: 'run' | 'quick' | 'versus' | 'endless' | 'lane'; label: string; sub: string; locked: boolean }[] = [
           { id: 'run', label: t('mode.run'), sub: t('tile.run'), locked: false },
           { id: 'quick', label: t('mode.quick'), sub: t('tile.quick'), locked: false },
+          { id: 'lane', label: t('mode.lane'), sub: t('tile.lane'), locked: false },
           { id: 'versus', label: t('mode.versus'), sub: t('tile.versus'), locked: false },
           { id: 'endless', label: t('mode.endless'), sub: t('tile.endless'), locked: !profile.unlocked.includes('endless') },
         ];
@@ -1572,7 +1585,9 @@ export function createScreens(root: HTMLElement, actions: ScreenActions, setting
                       ? { mode: 'brawl' as const, map: settings.brawlMap }
                       : g === 'bossrush'
                         ? { mode: 'bossrush' as const, ...(settings.rushMap === RUSH_OWN ? {} : { map: settings.rushMap }) }
-                        : { mode: 'endless' as const }),
+                        : g === 'lane'
+                          ? { mode: 'lane' as const, map: settings.laneMap }
+                          : { mode: 'endless' as const }),
               ...(view === 'both' ? {} : { view }),
             });
           }
@@ -1582,6 +1597,7 @@ export function createScreens(root: HTMLElement, actions: ScreenActions, setting
           chip(games, t('mode.quick'), settings.lanGame === 'quick', () => pick('quick'));
           chip(games, t('bossrush.title'), settings.lanGame === 'bossrush', () => pick('bossrush'));
           chip(games, t('brawl.title'), settings.lanGame === 'brawl', () => pick('brawl'));
+          chip(games, t('mode.lane'), settings.lanGame === 'lane', () => pick('lane'));
           if (profile.unlocked.includes('endless')) chip(games, t('mode.endless'), settings.lanGame === 'endless', () => pick('endless'));
           chip(games, t('mode.versus'), settings.lanGame === 'versus', () => pick('versus'));
           if (settings.lanGame === 'versus') {
@@ -1606,6 +1622,7 @@ export function createScreens(root: HTMLElement, actions: ScreenActions, setting
           } else {
             if (settings.lanGame === 'quick') quickMapChip(rowOf(t('setup.map')), () => api.lobby(players, difficulty, isHost, me, lan, vote, server), lan);
             if (settings.lanGame === 'brawl') brawlMapChip(rowOf(t('setup.map')), () => api.lobby(players, difficulty, isHost, me, lan, vote, server), 'brawlMap', lan);
+            if (settings.lanGame === 'lane') laneMapChip(rowOf(t('setup.map')), () => api.lobby(players, difficulty, isHost, me, lan, vote, server));
             if (settings.lanGame === 'bossrush') brawlMapChip(rowOf(t('setup.map')), () => api.lobby(players, difficulty, isHost, me, lan, vote, server), 'rushMap', lan);
             const diffRow = rowOf(t('settings.difficulty'));
             for (const d of DIFFICULTIES) chip(diffRow, t(`difficulty.${d}` as 'difficulty.medium'), d === difficulty, () => lan.setDifficulty(d));

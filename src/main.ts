@@ -61,7 +61,7 @@ import { createGraphicsTest, type GraphicsTest } from './graphics-test';
 import { createSmoother } from './render/smooth';
 import { createScoreboard } from './ui/scoreboard';
 import { createScreens, loadSettings, recordScore, saveSettings, withDefaults, type JoinEntry, type RunSummary } from './ui/screens';
-import { MAP_ROTATION, brawlMapFor, rushMapsFor, versusMapFor } from './maps';
+import { MAP_ROTATION, brawlMapFor, laneMapFor, rushMapsFor, versusMapFor } from './maps';
 
 document.title = t('title');
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -321,10 +321,10 @@ function startGame() {
       mode = 'lobby';
       drawHostLobby();
     },
-    startMode: (coop: 'quick' | 'brawl' | 'bossrush' | 'endless') => {
+    startMode: (coop: 'quick' | 'brawl' | 'bossrush' | 'endless' | 'lane') => {
       if (!host) return;
       lanBots = [];
-      host.start(Number(params.get('seed')) || randomSeed(), host.difficulty, coop, coop === 'brawl' ? brawlMapFor(settings.brawlMap, Math.random, lanView === 'top') : coop === 'quick' ? settings.quickMap : undefined, coop === 'bossrush' ? rushMapsFor(settings.rushMap, BOSS_RUSH.length, Math.random, lanView === 'top') : undefined);
+      host.start(Number(params.get('seed')) || randomSeed(), host.difficulty, coop, coop === 'brawl' ? brawlMapFor(settings.brawlMap, Math.random, lanView === 'top') : coop === 'quick' ? settings.quickMap : coop === 'lane' ? laneMapFor(settings.laneMap, null) : undefined, coop === 'bossrush' ? rushMapsFor(settings.rushMap, BOSS_RUSH.length, Math.random, lanView === 'top') : undefined);
       enterPlay();
     },
     vote: (choice: 0 | 1) => (host ? host.castVote(choice) : client?.castVote(choice)),
@@ -546,6 +546,7 @@ function startGame() {
       bossBrawl: () => newSoloGame('brawl'),
       quick: () => newSoloGame('quick'),
       endless: () => newSoloGame('endless'),
+      lane: () => newSoloGame('lane'),
       versus: () => newVersusGame(),
       host: () => void hostGame(),
       join: () => void openJoinList(),
@@ -825,7 +826,7 @@ function startGame() {
         hitFeedback(0, localId(), frameEvents, s);
         if (split) hitFeedback(1, 1, frameEvents, s);
       }
-      scoreboard.update(s, (boardHeld || padBoardHeld) && mode === 'playing' && s.run.stage === 'floor', localId(), s.versus ? t(`versus.${s.versus.rule}` as 'versus.score') : t(s.run.mode === 'brawl' ? 'brawl.title' : s.run.mode === 'bossrush' ? 'bossrush.title' : (`mode.${s.run.mode}` as 'mode.run')));
+      scoreboard.update(s, (boardHeld || padBoardHeld) && mode === 'playing' && (s.run.stage === 'floor' || (s.run.mode === 'lane' && s.run.stage === 'lane')), localId(), s.versus ? t(`versus.${s.versus.rule}` as 'versus.score') : t(s.run.mode === 'brawl' ? 'brawl.title' : s.run.mode === 'bossrush' ? 'bossrush.title' : (`mode.${s.run.mode}` as 'mode.run')));
       markers.setVisible(mode === 'playing' || mode === 'paused');
       if (mode === 'playing') markers.update(s, renderer.project);
       // who talks: the list at the left, the tags over the heads, the mute button in the lobby and the pause menu
@@ -1007,13 +1008,14 @@ function startGame() {
       credits: s.credits,
       nestsDestroyed: s.nests.filter(n => n.state === 'destroyed').length,
       nests: s.nests.length,
-      best: dailyRun ? recordDaily(store, dailyRun, s.score) : recordScore(s.score, s.run.mode === 'endless' ? 'endless' : s.run.mode === 'bossrush' ? 'bossrush' : s.run.mode === 'brawl' ? 'brawl' : s.difficulty),
+      best: dailyRun ? recordDaily(store, dailyRun, s.score) : recordScore(s.score, s.run.mode === 'endless' ? 'endless' : s.run.mode === 'lane' ? 'lane' : s.run.mode === 'bossrush' ? 'bossrush' : s.run.mode === 'brawl' ? 'brawl' : s.difficulty),
       daily: dailyRun ?? undefined,
       tickets: earnTickets(s),
       unlocked: newUnlocks,
       won: s.phase === 'won',
       mode: s.run.mode,
-      floors: floorsCleared(s).cleared,
+      // (Lane Defense as a mode of its own: the waves it held out to)
+      floors: s.run.mode === 'lane' ? (s.run.lane?.waves ?? 0) : floorsCleared(s).cleared,
       floorsTotal: floorsCleared(s).total,
       difficulty: s.difficulty,
       me: localId(),
@@ -1159,6 +1161,8 @@ function startGame() {
   }
   /** the date of the Daily Run being played, or null */
   let dailyRun: string | null = null;
+  /** the lane of the last Lane Defense (the random choice picks another one) */
+  let lastLane: string | null = null;
   function newSoloGame(mode: RunMode = lastSoloMode, daily = false) {
     if (mode === 'versus') return newVersusGame();
     dailyRun = daily ? dailyDate(new Date()) : null;
@@ -1178,7 +1182,8 @@ function startGame() {
     const characters = [ownedCharacter(profile, settings.character)];
     // "Single floor" plays the map chosen on the title screen
     // (the Boss Brawl is in the Mega Block Arena, or on the map picked for it)
-    const first = mode === 'brawl' ? FLOORS[brawlMapFor(settings.brawlMap)].map : mode === 'quick' && FLOORS[settings.quickMap] ? FLOORS[settings.quickMap].map : floor01;
+    const first = mode === 'brawl' ? FLOORS[brawlMapFor(settings.brawlMap)].map : mode === 'quick' && FLOORS[settings.quickMap] ? FLOORS[settings.quickMap].map : mode === 'lane' ? FLOORS[laneMapFor(settings.laneMap, lastLane)].map : floor01;
+    if (mode === 'lane') lastLane = first.id;
     solo = dailyRun
       ? // the same run for everyone today: fixed seed and difficulty, every weapon
         createSim(floor01, dailySeed(dailyRun), { mode: 'run', players: names.length, difficulty: DAILY_DIFFICULTY, names, colors, characters, countdown: true })
@@ -1722,6 +1727,8 @@ function startGame() {
   if (params.has('split')) settings.localPlayers = 2;
   // dev: ?map=race starts a Single floor demo on that map
   if (params.get('map')) settings.quickMap = params.get('map')!;
+  // (a lane for Lane Defense: ?demo&mode=lane&map=lane-fork)
+  if (params.get('map')?.startsWith('lane')) settings.laneMap = params.get('map')!;
   // dev: &split=1 starts with two players on this screen
   if (import.meta.env.DEV && params.has('split')) settings.localPlayers = 2;
   // dev: ?versus=team|ffa starts a versus match with bots right away
@@ -1790,7 +1797,7 @@ function startGame() {
     if (import.meta.env.DEV && params.has('all')) solo.players[0].weapons = ALL_WEAPONS.map(kind => ({ kind, level: 3, cooldown: 0 }));
     // dev: &view=top keeps the camera above the arena (for recordings)
     if (params.get('view') === 'top') keyboard.setFirstPerson(false, { x: 0, z: -1 });
-  } else if (params.has('demo')) newSoloGame(params.get('mode') === 'run' ? 'run' : params.get('mode') === 'brawl' ? 'brawl' : 'quick');
+  } else if (params.has('demo')) newSoloGame(params.get('mode') === 'run' ? 'run' : params.get('mode') === 'brawl' ? 'brawl' : params.get('mode') === 'lane' ? 'lane' : 'quick');
   if (import.meta.env.DEV && params.has('capture')) {
     // dev only (?capture=1): time only moves when the recorder asks, so recordings are smooth
     let clock = 0;

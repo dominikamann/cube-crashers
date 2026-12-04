@@ -1,5 +1,6 @@
 import { MAX_PLAYERS } from '../sim/config/balance';
 import { floor01 } from '../sim/config/floor01';
+import { isLaneMap } from '../sim/config/floor-lane';
 import { FLOORS } from '../sim/config/floors';
 import { createSim, stepSim } from '../sim/sim';
 import { removePlayer } from '../sim/systems/coop';
@@ -440,7 +441,8 @@ export class HostSession {
     // (the Boss Brawl is in the Mega Block Arena, or on the map the host picked; a Single floor is the picked floor)
     // (the Town is walked in first person only: not with the view fixed from above)
     const picked = pickedMap === 'waldsee' && this.viewMode === 'top' ? 'arena' : pickedMap;
-    const mapId = (mode === 'brawl' || mode === 'quick') && Object.hasOwn(FLOORS, picked) ? picked : undefined;
+    // (Lane Defense: one of the lanes, the straight one unless another is picked)
+    const mapId = (mode === 'brawl' || mode === 'quick' || (mode === 'lane' && isLaneMap(picked))) && Object.hasOwn(FLOORS, picked) ? picked : undefined;
     this.sim = createSim(mapId ? FLOORS[mapId].map : floor01, seed, {
       mode,
       noTown: this.viewMode === 'top',
@@ -614,8 +616,8 @@ export class ClientSession {
         this.viewMode = m.view ?? 'both';
         this.lobby = m.players;
         this.vote = null;
-        this.view = createSim((m.versus || m.mode === 'brawl' || m.mode === 'quick') && m.mapId ? FLOORS[m.mapId].map : m.mode === 'brawl' ? FLOORS.arena.map : floor01, m.seed, {
-          mode: m.versus ? 'versus' : m.mode && ['quick', 'brawl', 'bossrush', 'endless'].includes(m.mode) ? m.mode : 'run',
+        this.view = createSim((m.versus || m.mode === 'brawl' || m.mode === 'quick' || m.mode === 'lane') && m.mapId && Object.hasOwn(FLOORS, m.mapId) ? FLOORS[m.mapId].map : m.mode === 'brawl' ? FLOORS.arena.map : floor01, m.seed, {
+          mode: m.versus ? 'versus' : m.mode && ['quick', 'brawl', 'bossrush', 'endless', 'lane'].includes(m.mode) ? m.mode : 'run',
           noTown: m.view === 'top',
           versus: m.versus,
           rushMaps: Array.isArray(m.maps) ? m.maps.filter((x): x is string => typeof x === 'string') : undefined,

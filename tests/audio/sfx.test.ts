@@ -54,6 +54,7 @@ const EXAMPLES: { [K in SimEvent['type']]: Extract<SimEvent, { type: K }> } = {
   mazeEnd: { type: 'mazeEnd', collected: { 0: 10 } },
   laneLeak: { type: 'laneLeak', pos: { x: 0, z: 0 }, coreHp: 90 },
   laneEnd: { type: 'laneEnd', coreLeft: 1, coins: 120 },
+  laneWave: { type: 'laneWave', n: 10, big: true },
   raceEnd: { type: 'raceEnd', laps: { 0: 2 }, medal: 'bronze', winners: [] },
   raceWreck: { type: 'raceWreck', playerId: 0, pos: { x: 0, z: 0 } },
   towerFired: { type: 'towerFired', kind: 'laser', pos: p, target: p },
