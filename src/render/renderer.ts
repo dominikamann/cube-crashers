@@ -90,6 +90,10 @@ const LOOK_AHEAD_MAX = 3;
 const ZOOM_OUT = 1.5;
 /** first person: a wider lens (the eye height comes from the input side, so the crosshair meets the aim point) */
 const FP_FOV = 72;
+/** first person, gone down (out of the fight, waiting for a revive or a respawn): how far the view ends up tilted
+ *  toward the sky (radians above level), and how far it rolls over to one side */
+const DOWN_PITCH = 1.2;
+const DOWN_ROLL = 0.3;
 
 /** A big sphere around the camera with a gradient from horizon to zenith. */
 function makeSky(): { mesh: THREE.Mesh; material: THREE.ShaderMaterial } {
@@ -156,6 +160,8 @@ export function createRenderer(canvas: HTMLCanvasElement, map: FloorMap): GameRe
     roll: number;
     kick: number;
     low: number;
+    /** whose fall `roll`, `kick` and `low` show: another player's eyes (the kill cam, a teammate watched) take theirs at once */
+    fallOf: number;
     /** first person in a vehicle: the one whose cockpit is drawn round this view, or null */
     riding: number | null;
   }
@@ -176,6 +182,7 @@ export function createRenderer(canvas: HTMLCanvasElement, map: FloorMap): GameRe
     roll: 0,
     kick: 0,
     low: 0,
+    fallOf: id,
   });
   let views: View[] = [makeView(0, map.spawn)];
 
@@ -420,13 +427,20 @@ export function createRenderer(canvas: HTMLCanvasElement, map: FloorMap): GameRe
           const fx = -Math.sin(v.fp.yaw) * c, fz = -Math.cos(v.fp.yaw) * c;
           // knocked over (the Rhino, a vehicle): the view rolls over and tips up as the body is thrown, lies on its
           // side on the floor while they are down there, and comes up again as they get up
-          const f = me?.flung;
+          // gone down (knocked out, or waiting for a teammate's help): the view falls over backwards, the eyes
+          // just above the floor, rolled a little, looking up at the sky, and stays so until they are up again,
+          // then comes back up to where they look
+          const down = !!me && me.downUntil !== null;
+          const f = down ? undefined : me?.flung;
           const thrown = !!f && f.left > 0, lying = !!f && !thrown && f.lie > 0;
-          const side = f ? Math.sign(f.dir.x * fz - f.dir.z * fx) || 1 : 1;
-          const ease = 1 - Math.exp(-frameDt * (f ? 9 : 5));
-          v.roll += ((thrown ? 0.7 : lying ? 1.1 : 0) * side - v.roll) * ease;
-          v.kick += ((thrown ? 0.45 : lying ? 0.15 : 0) - v.kick) * ease;
-          v.low += ((thrown ? 0.3 : lying ? 1 : 0) - v.low) * ease;
+          const side = f ? Math.sign(f.dir.x * fz - f.dir.z * fx) || 1 : v.id % 2 === 0 ? 1 : -1;
+          // (another player's eyes take their pose at once)
+          const ease = v.fallOf !== v.id ? 1 : 1 - Math.exp(-frameDt * (f ? 9 : down ? 6 : 5));
+          v.fallOf = v.id;
+          v.roll += ((down ? DOWN_ROLL : thrown ? 0.7 : lying ? 1.1 : 0) * side - v.roll) * ease;
+          // (down, the tilt makes up the rest to the sky from wherever they looked: the view stays up there)
+          v.kick += ((down ? DOWN_PITCH - v.fp.pitch : thrown ? 0.45 : lying ? 0.15 : 0) - v.kick) * ease;
+          v.low += ((down ? 1 : thrown ? 0.3 : lying ? 1 : 0) - v.low) * ease;
           eyeY -= (EYE_HEIGHT - 0.35) * v.low;
           v.camPos.set(p.x, eyeY, p.z);
           v.camLook.set(p.x + fx * 10, eyeY + Math.sin(v.fp.pitch) * 10, p.z + fz * 10);
@@ -434,9 +448,10 @@ export function createRenderer(canvas: HTMLCanvasElement, map: FloorMap): GameRe
           // look at moves with them)
           v.camera.position.copy(v.camPos).addScaledVector(shake, 0.2);
           v.camera.lookAt(wantLook.copy(v.camLook).addScaledVector(shake, 0.2));
+          // (tipped up first, then rolled round the line of sight: lying on the back, the head to one side)
           if (v.roll !== 0 || v.kick !== 0) {
-            v.camera.rotateZ(v.roll);
             v.camera.rotateX(v.kick);
+            v.camera.rotateZ(v.roll);
           }
           return;
         }
