@@ -21,7 +21,8 @@ type Look = HeldKind;
 
 /** what flashes at the muzzle in first person when it fires, and the line a shot draws from there (none: it throws, swings or sprays) */
 const FLASH: Partial<Record<Look, number>> = { pixelBlaster: 0xfff2a0, candyCannon: 0xff9ee8, pixelRail: 0x9ff8ff, bubbleWand: 0xd8f6ff, hotdogSlinger: 0xffd400, slushMachine: 0x9fe8ff, bubblegumBazooka: 0xff7fc8, leafBlower: 0xe8fff0, rare: 0x2bf0ff };
-const TRACER: Partial<Record<Look, number>> = { pixelBlaster: 0xfff2a0, pixelRail: 0x9ff8ff };
+// (not the Pixel Rail: its beam stands in the world where it was fired; a line round the eyes would turn with the view)
+const TRACER: Partial<Record<Look, number>> = { pixelBlaster: 0xfff2a0 };
 
 /** The model of a weapon, pointing along -z with its grip at the origin (also what the figures of other players hold). */
 export function weaponModel(kind: HeldKind): THREE.Group {
