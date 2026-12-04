@@ -214,7 +214,8 @@ export function witchAttack(s: SimState, b: BossState, seen: Player[]): void {
     return;
   }
   const near = alive.reduce((a, c) => (dist(c.pos, me.pos) < dist(a.pos, me.pos) ? c : a));
-  const reach = alive.filter(p => dist(p.pos, me.pos) <= WITCH.pressReach && hasLos(s.map, me.pos, p.pos) && !aloft(s, p) && !pressedBy(s, p));
+  // (she cannot sit on a driver: the vehicle is in the way, so she leaps only at those on foot)
+  const reach = alive.filter(p => dist(p.pos, me.pos) <= WITCH.pressReach && hasLos(s.map, me.pos, p.pos) && !aloft(s, p) && p.vehicleId === null && !pressedBy(s, p));
   const roll = s.rng.next();
   if (dist(near.pos, me.pos) < WITCH.sweepReach && roll < 0.35) {
     voice();
@@ -550,8 +551,8 @@ export function updateWitch(s: SimState, b: BossState, intents?: Map<number, Int
     // she lands: a blow of her broom all round her that throws whoever it hits (no ring warned of it)
     s.blasts.push({ id: s.nextId++, pos: { ...me.pos }, radius: WITCH.hopRadius, createdAt: s.tick, at: s.tick, damage: WITCH.hopDamage * harm(w), hidden: true, fling: { from: { ...me.pos }, dist: WITCH.fling } });
   } else if (m.kind === 'hop' && m.next === 'press') {
-    // she lands: whoever is still under her is pressed down
-    if (p && !aloft(s, p) && s.tick >= p.invulnUntil && dist(p.pos, m.to ?? me.pos) <= WITCH.pressRadius + PLAYER_RADIUS && !pressedBy(s, p)) {
+    // she lands: whoever is still under her is pressed down (not one who got into a vehicle meanwhile: she misses)
+    if (p && !aloft(s, p) && p.vehicleId === null && s.tick >= p.invulnUntil && dist(p.pos, m.to ?? me.pos) <= WITCH.pressRadius + PLAYER_RADIUS && !pressedBy(s, p)) {
       w.press = { playerId: p.id, at: { ...p.pos }, until: s.tick + WITCH.pressTicks, struggle: 0, hurt: 0, held: true };
       s.events.push({ type: 'witchPress', playerId: p.id, pos: { ...p.pos } });
     } else w.move = { kind: 'reel', at: s.tick, until: s.tick + 30, from: { ...me.pos } };
@@ -562,6 +563,8 @@ function press(s: SimState, b: BossState, w: WitchState, me: Enemy, intents?: Ma
   const pr = w.press!;
   const p = s.players.find(x => x.id === pr.playerId);
   if (!p || p.downUntil !== null || s.tick >= pr.until) return letGo(s, b, false);
+  // one who gets into a vehicle under her is out from under her: she cannot hold a driver down
+  if (p.vehicleId !== null) return letGo(s, b, false);
   // shaking her off: every jump counts (a press of the key, not holding it), a dash double
   const it = intents?.get(p.id);
   const pushing = !!it && (it.jump || it.dash);
