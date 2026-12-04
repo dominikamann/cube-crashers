@@ -182,15 +182,23 @@ function fire(s: SimState, p: Player, w: HeldWeapon): boolean {
       return true;
     }
     case 'bananaMine': {
-      const own = s.mines.filter(m => m.ownerId === p.id);
-      if (own.length >= MINE.max) s.mines.splice(s.mines.indexOf(own[0]), 1);
-      s.mines.push({
+      // thrown in a short arc to where you aim, as a bomb is: you see where it lands (and lies, see layMine)
+      const target = aimWithin(p, MINE.throwRange);
+      s.projectiles.push({
         id: s.nextId++,
+        kind: w.kind,
+        behavior: 'lob',
         pos: { ...p.pos },
+        vel: { x: 0, z: 0 },
+        damage: 0,
+        pierce: 0,
+        hitIds: [],
         ownerId: p.id,
-        damage,
-        armedAt: s.tick + MINE.armTicks,
-        expiresAt: s.tick + MINE.lifetimeTicks,
+        from: { ...p.pos },
+        target,
+        launchedAt: s.tick,
+        until: s.tick + MINE.flightTicks,
+        land: { radius: MINE.radius, damage, mine: true },
       });
       return true;
     }

@@ -143,11 +143,11 @@ describe('first person: a shot with a monster in its line of fire', () => {
     expect(p.arc!.reach).toBeCloseTo(6);
   });
 
-  it('goes up over it with the view up, and hits it all the same: monsters are hit at any height', () => {
+  it('goes up over it with the view up, and passes over its head (since 1.6.24)', () => {
     const { s, e, p, hp } = atMonster(PITCH_UP, 6);
     expect(p.arc!.end).toBeGreaterThan(SHOT_HEIGHT.fly);
     fly(s, 40);
-    expect(e.hp).toBeLessThan(hp);
+    expect(e.hp).toBe(hp);
   });
 });
 
@@ -260,5 +260,25 @@ describe('the tilt of the view reaches the game with the aim', () => {
     expect(p).toBeDefined();
     expect(shotHeight(p)).toBeGreaterThan(0);
     expect(p.arc!.end).toBeGreaterThan(p.arc!.lift);
+  });
+});
+
+describe('first person: a shot over a monster', () => {
+  it('fired clearly over its head misses it; fired level at it hits it', () => {
+    const s = createSim(FLOORS.arena.map, 3);
+    s.enemies = [];
+    const a = s.players[0];
+    a.pos = { x: s.map.w / 2 - 4.5, z: s.map.h / 2 + 0.5 };
+    const blob = spawnEnemy(s, 'blob', rel(a.pos, 6, 0));
+    blob.speed = 0;
+    const full = blob.hp;
+    a.aimPitch = PITCH_UP;
+    bolt(s, a);
+    fly(s, 40);
+    expect(blob.hp).toBe(full);
+    a.aimPitch = 0;
+    bolt(s, a);
+    fly(s, 40);
+    expect(blob.hp).toBeLessThan(full);
   });
 });

@@ -475,7 +475,7 @@ export function createRenderer(canvas: HTMLCanvasElement, map: FloorMap): GameRe
         // (nor the ground crosshair: the screen has one in the middle)
         // (a lobbed weapon keeps it, as the spot where the throw will land)
         const me = s.players.find(pl => pl.id === v.id);
-        const lob = me ? ['hotdogSlinger', 'bomb'].includes(me.weapons[me.selected]?.kind ?? '') && !me.rareSelected : false;
+        const lob = me ? ['hotdogSlinger', 'bomb', 'bananaMine'].includes(me.weapons[me.selected]?.kind ?? '') && !me.rareSelected : false;
         // (nor the vehicle you sit in: its cockpit is drawn round the view instead)
         const hidden = v.fp !== null ? [actors.playerModel(v.id), lob ? undefined : actors.reticle(i), v.riding !== null ? actors.vehicleModel(v.riding) : undefined].filter((o): o is THREE.Object3D => !!o) : [];
         const shown = hidden.map(o => o.visible);

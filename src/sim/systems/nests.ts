@@ -322,6 +322,9 @@ function sendHunters(s: SimState): void {
   }
 }
 
+/** what share of a boss's blow a tower takes */
+export const BOSS_TOWER_SHARE = 0.5;
+
 export function updateBlasts(s: SimState): void {
   s.blasts = s.blasts.filter(b => {
     if (s.tick < b.at) {
@@ -336,7 +339,8 @@ export function updateBlasts(s: SimState): void {
       return true;
     }
     const before = b.fling ? s.players.map(p => (p.downUntil === null ? p.hp : -1)) : [];
-    explode(s, b.pos, b.radius, b.towers ? { player: b.damage, tower: b.damage } : { player: b.damage }, 'explosion');
+    // (a boss's blow hurts towers at half its strength: a stomp should not flatten a tower at once)
+    explode(s, b.pos, b.radius, b.towers ? { player: b.damage, tower: b.damage * BOSS_TOWER_SHARE } : { player: b.damage }, 'explosion');
     if (b.bolt) s.events.push({ type: 'lightning', pos: { ...b.pos } });
     // a blast that flings (Angry Dominik's hammer) throws whoever it hurt away from where the blow came from:
     // they fly off over the next moments (see player.ts), and a wall stops the flight

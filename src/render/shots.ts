@@ -592,7 +592,8 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
         spray(mx, y - 0.2, mz, ax, az, 1.6, some(5), 2.2, 0.5, 0.08, [0xffffff, 0xbfefff], { fall: -1, drag: 2 });
         break;
       case 'bananaMine':
-        fx.burst(e.pos, 0.15, 5, [0xffe135, 0xfff2a0], 1.6, 0.06, 0.5);
+        // (it is thrown: a few bits of peel fly off the hand)
+        fx.burst({ x: mx, z: mz }, 0.6, 3, [0xffe135, 0xfff2a0], 1.2, 0.05, 0.3);
         break;
       case 'laserSword': {
         const radius = SWORD.radius + SWORD.radiusPerLevel * (level - 1);
@@ -641,7 +642,8 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
       // was last seen; with a frame or a snapshot that spans a few ticks its last spot can be a tile short)
       for (const shot of seen.values()) {
         const at = shot.target ?? shot;
-        if (shot.behavior === 'lob' && Math.hypot(at.x - pos.x, at.z - pos.z) < 0.6) what = shot.kind;
+        // (a banana that comes down makes no blast: it lies as a mine)
+        if (shot.behavior === 'lob' && shot.kind !== 'bananaMine' && Math.hypot(at.x - pos.x, at.z - pos.z) < 0.6) what = shot.kind;
       }
       for (const at of mines.values()) if (Math.hypot(at.x - pos.x, at.z - pos.z) < 0.01) what = 'mine';
       if (what === 'hotdogSlinger') {
@@ -761,6 +763,11 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
           const dir = Math.atan2(p.target!.x - p.from!.x, p.target!.z - p.from!.z);
           shades.add(p.pos.x, 0.045, p.pos.z, 0, 0.5 + 0.06 * y);
           if (p.kind === 'popcorn') popcorns.add(p.pos.x, y, p.pos.z, time * 6 + p.id, 1, undefined, time * 5);
+          else if (p.kind === 'bananaMine') {
+            // the banana turns over in the air, and a small ring on the floor shows where it will lie
+            bananas.add(p.pos.x, y, p.pos.z, dir, 1.4, undefined, time * 10 + p.id);
+            if (ringFor(s, p.ownerId, viewers)) hoops.add(p.target!.x, 0.06, p.target!.z, 0, 1.6 * (1 - 0.6 * t), 0xffe135);
+          }
           else if (p.kind === 'bomb') {
             // it tumbles, its fuse spits sparks, and a ring on the floor closes on the spot where it will come down
             bombs.add(p.pos.x, y, p.pos.z, dir, 1, Math.floor(time * 30) % 2 ? 0xffffff : 0xffb020, time * 9 + p.id);
@@ -867,9 +874,9 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
       for (const m of s.mines) {
         laid.set(m.id, m.pos);
         const armed = s.tick >= m.armedAt;
-        // (it drops from the hand and rocks a little as it settles)
+        // (it comes down from its throw with a little bounce and rocks a little as it settles)
         const settle = Math.max(0, 1 - (s.tick - (m.armedAt - MINE.armTicks)) / 14);
-        bananas.add(m.pos.x, 0.11 + settle * 0.7, m.pos.z, m.id * 2.1 + settle * 3, 1.4, undefined, 0, settle * Math.sin(time * 30) * 0.3);
+        bananas.add(m.pos.x, 0.11 + settle * 0.25 * Math.abs(Math.sin(settle * 6)), m.pos.z, m.id * 2.1 + settle * 3, 1.4, undefined, 0, settle * Math.sin(time * 30) * 0.3);
         const blink = armed && Math.floor(time * 4 + m.id * 0.37) % 2 === 0;
         pix.add(m.pos.x - 0.126 * Math.cos(m.id * 2.1), 0.26, m.pos.z + 0.126 * Math.sin(m.id * 2.1), 0, 0.1, blink ? 0xff3b3b : armed ? 0x5a1414 : 0xffb020);
         if (blink && !low) auras.add(m.pos.x, 0.26, m.pos.z, 0, 0.5, 0x661010);

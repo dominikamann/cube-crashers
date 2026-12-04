@@ -284,6 +284,8 @@ export interface LandEffect {
   impact?: number;
   /** the area slows monsters inside it */
   slows?: boolean;
+  /** a banana: where it lands it lies as a mine (radius and damage are the mine's) */
+  mine?: boolean;
 }
 
 export interface Projectile {
