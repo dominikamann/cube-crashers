@@ -51,12 +51,23 @@ function height(x: number, z: number): number {
   return h;
 }
 
+const parsed = parseMap('hills', b.rows());
+
+/**
+ * What is built stands on terraces: level ground round every nest (3 tiles) and every build pad (1.3 tiles, so a
+ * player by the pad stands as high as the tower on it), easing into the slope beyond.
+ */
+const TERRACES: { x: number; z: number; flat: number }[] = [
+  ...NESTS.map(([x, z]) => ({ x: x + 0.5, z: z + 0.5, flat: 3 })),
+  ...parsed.pads.map(p => ({ x: p.pos.x, z: p.pos.z, flat: 1.6 })),
+];
 function terraced(x: number, z: number): number {
   let h = height(x, z);
-  for (const [nx, nz] of NESTS) {
-    const d = Math.hypot(x - (nx + 0.5), z - (nz + 0.5));
-    const t = Math.max(0, Math.min(1, (d - 3) / 2.5));
-    h = height(nx + 0.5, nz + 0.5) + (h - height(nx + 0.5, nz + 0.5)) * t * t * (3 - 2 * t);
+  for (const t of TERRACES) {
+    const d = Math.hypot(x - t.x, z - t.z);
+    const k = Math.max(0, Math.min(1, (d - t.flat) / 2.5));
+    const at = height(t.x, t.z);
+    h = at + (h - at) * k * k * (3 - 2 * k);
   }
   return h;
 }
@@ -64,4 +75,4 @@ function terraced(x: number, z: number): number {
 const terrain = new Float32Array((W + 1) * (H + 1));
 for (let z = 0; z <= H; z++) for (let x = 0; x <= W; x++) terrain[z * (W + 1) + x] = terraced(x, z);
 
-export const floorHills = { ...parseMap('hills', b.rows()), terrain };
+export const floorHills = { ...parsed, terrain };
