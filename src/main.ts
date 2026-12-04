@@ -1811,6 +1811,11 @@ function startGame() {
     if (import.meta.env.DEV && params.has('tozone') && solo.versus?.king) solo.players[0].pos = { x: solo.versus.king.pos.x + 1, z: solo.versus.king.pos.z };
     // dev: &all=1 hands the player every weapon of the game, at level 3
     if (import.meta.env.DEV && params.has('all')) solo.players[0].weapons = ALL_WEAPONS.map(kind => ({ kind, level: 3, cooldown: 0 }));
+    // dev: &arsenal=1 in versus too: every weapon (the Pixel Rail first) and the special weapons on the rare key
+    if (import.meta.env.DEV && params.has('arsenal')) {
+      solo.players[0].weapons = (['pixelRail', ...ALL_WEAPONS.filter(k => k !== 'pixelRail')] as WeaponKind[]).map(kind => ({ kind, level: 3, cooldown: 0 }));
+      solo.players[0].rare = { kind: 'slushMachine', until: solo.tick + 36000, cooldown: 0 };
+    }
     // dev: &view=top keeps the camera above the arena (for recordings)
     if (params.get('view') === 'top') keyboard.setFirstPerson(false, { x: 0, z: -1 });
   } else if (params.has('demo')) newSoloGame(params.get('mode') === 'run' ? 'run' : params.get('mode') === 'brawl' ? 'brawl' : params.get('mode') === 'lane' ? 'lane' : 'quick');
