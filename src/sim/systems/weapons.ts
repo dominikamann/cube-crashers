@@ -78,7 +78,10 @@ function fire(s: SimState, p: Player, w: HeldWeapon): boolean {
       let reach = 0;
       // (the sniper: full damage through everyone in its way, as far as the first wall, however far that is)
       const far = Math.hypot(s.map.w, s.map.h);
-      while (reach < far && tileAt(s.map, p.pos.x + p.aim.x * reach, p.pos.z + p.aim.z * reach) !== Tile.Wall) reach += 0.25;
+      const wallAt = (d: number) => tileAt(s.map, p.pos.x + p.aim.x * d, p.pos.z + p.aim.z * d) === Tile.Wall;
+      // (fired from up on a roof, it leaves the roof under one's feet first: only a wall beyond it stops it)
+      if (p.perched) while (reach < far && wallAt(reach)) reach += 0.25;
+      while (reach < far && !wallAt(reach)) reach += 0.25;
       // (in first person the beam goes along the view: up into the sky over the heads of those in its way, or
       // down into the floor, where it stops)
       const tilt = p.aimPitch !== undefined ? Math.tan(clampAimPitch(p.aimPitch)) : 0;
