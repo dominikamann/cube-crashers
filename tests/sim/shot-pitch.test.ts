@@ -190,9 +190,10 @@ describe('first person in versus', () => {
     expect(p.arc).toMatchObject({ end: 0 });
   });
 
-  it('a rival close by cannot be shot over: the shot is not up yet', () => {
+  it('a rival close by cannot be shot over with the view a little up: the shot is not up yet', () => {
     const s = match();
-    shoot(s, PITCH_UP, 2);
+    // (about 20 degrees up: the view can go up much further since 1.6.24, to look up a hill)
+    shoot(s, 0.35, 2);
     expect(hurt(s.players[1])).toBe(true);
   });
 

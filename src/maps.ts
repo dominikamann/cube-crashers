@@ -6,7 +6,7 @@ import { FLOORS, RUN_FLOORS } from './sim/config/floors';
  */
 
 /** arenas for versus: every floor with room to fight, the boss floors and the Town too */
-export const VERSUS_MAPS = ['hills', 'neon', 'highway', 'floor01', 'candy', 'arena', 'rooftop', 'helipad', 'uplink', 'jungle', 'servers', 'underwater', 'waldsee'];
+export const VERSUS_MAPS = ['neon', 'highway', 'floor01', 'candy', 'arena', 'rooftop', 'helipad', 'uplink', 'jungle', 'servers', 'underwater', 'waldsee', 'hills'];
 /** the map choice "rotation": a random arena for every match, a new one after each */
 export const MAP_ROTATION = 'random';
 

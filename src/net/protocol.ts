@@ -33,8 +33,10 @@ export const VIEW_MODES: ViewMode[] = ['both', 'fp', 'top'];
  * 19: Zone Conquest (a new versus rule and its zoneTaken event), the king zone placed fairly and apart (1.6.15).
  * 20: Lane Defense as a mode of its own (run mode and server mode 'lane', its lanes, the laneWave event); Endless and its
  *     nestAppeared event are gone (1.6.23).
+ * 21: Rolling Hills, a map with a lie of the land (FloorMap.terrain; shots carry their ground line), the thrown
+ *     banana and Thunder Hammer (1.6.24).
  */
-export const PROTOCOL_VERSION = 20;
+export const PROTOCOL_VERSION = 21;
 export const MAX_MESSAGE_BYTES = 256 * 1024;
 /** a client never needs to send more than this in one message */
 export const MAX_CLIENT_MESSAGE_BYTES = 16 * 1024;

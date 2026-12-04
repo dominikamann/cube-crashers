@@ -1872,13 +1872,13 @@ function applyDemo(sim: SimState) {
   const all: WeaponKind[] = ['pixelBlaster', 'laserSword', 'candyCannon', 'bananaMine', 'bomb', 'discoBall'];
   // (&all=1: every weapon of the game, at level 3)
   // (&set=2, 3: the next six weapons of the game, the ones not in the first set, to try them all in turn)
-  const set = Number(params.get('set')) || 1;
+  const set = import.meta.env.DEV ? Number(params.get('set')) || 1 : 1;
   const rest = ALL_WEAPONS.filter(k => !all.includes(k));
   const pick = set > 1 ? rest.slice((set - 2) * 6, (set - 1) * 6) : all;
   sim.players[0].weapons = params.has('all') ? ALL_WEAPONS.map(kind => ({ kind, level: 3, cooldown: 0 })) : (pick.length ? pick : all).map(kind => ({ kind, level: 2, cooldown: 0 }));
   sim.players[0].coins = 200;
   // (&arsenal=1: every weapon, and every special weapon in turn on the rare key, see the keydown listener)
-  if (params.has('arsenal')) {
+  if (import.meta.env.DEV && params.has('arsenal')) {
     // (the sniper first: the Pixel Rail is the one to try on the hills)
     sim.players[0].weapons = (['pixelRail', ...ALL_WEAPONS.filter(k => k !== 'pixelRail')] as WeaponKind[]).map(kind => ({ kind, level: 3, cooldown: 0 }));
     sim.players[0].rare = { kind: 'thunderHammer', until: sim.tick + 36000, cooldown: 0 };

@@ -123,6 +123,7 @@ from the copyright holder. For commercial licensing, publishing or platform enqu
 - [The run: five floors, a different game between them, shop, bosses](#the-run-five-floors-a-different-game-between-them-shop-bosses)
 - [Boss Rush](#boss-rush)
 - [Daily Run](#daily-run)
+- [Rolling Hills](#rolling-hills)
 - [Lane Defense](#lane-defense)
 - [Unlocks](#unlocks)
 - [Settings and graphics](#settings-and-graphics)
@@ -197,7 +198,7 @@ See [Development](#development). You need Node.js 20 or newer.
 1. Start the game, pick a mode under **Play** and click it:
    - **Tower Run**: the full game over five floors.
    - **Single floor**: one map of your choice, a short game. Every world, the bosses, the three
-     minigames (Kart Rally, Lane Defense, Glitch Maze) and the Town are there to pick.
+     minigames (Kart Rally, Lane Defense, Glitch Maze), the Town and **Rolling Hills** are there to pick.
    - **Lane Defense**: monsters storm down a lane, wave after wave, until your arcade cabinet falls (see
      [Lane Defense](#lane-defense)).
    - **Versus**: players against players, with bots to fill up (see [Versus](#versus-players-against-players)).
@@ -392,6 +393,20 @@ Under **Tower Run** there is a **Daily Run**: once a day the same tower for ever
 the same floors, crates and rare weapons), on Medium with every weapon unlocked. Your five best scores of the day
 are kept; tomorrow there is a new one. Compare with friends.
 
+## Rolling Hills
+
+The first map with a lie of the land: open green country with a big round hill, a flat-topped mesa with ramps
+up, a long ridge across the middle with a pass in it, and a crater. Play it as a Single floor or in versus.
+
+- **Going up a hill is slower**, going down a little faster.
+- **Hills block the view**: monsters and bosses do not see you behind a hill, and bots do not either.
+- **Shots fly in a straight line through the air**: from up on a hill you shoot down, from below up. A hill in
+  the way stops them, and so does the slope in front of a rival in a dip. In first person a shot goes where the
+  crosshair points: aim over a monster's head and it flies over it.
+- **What is built stands level**: the nests and the build pads sit on terraces cut into the slopes, so a
+  player by a pad stands as high as the tower on it.
+- **Look up**: in first person the view now goes up about 50 degrees, to look up a hill.
+
 ## Lane Defense
 
 Lane Defense is a mode of its own on the title screen, alone, on the LAN and on servers. The monsters storm
@@ -583,8 +598,8 @@ the ones that do.
 
 | Mode | `--map` | Default |
 |---|---|---|
-| versus (`discovery`, `gungame`, `coinop`, `score`, `king`, `conquest`, `rounds`, `capture`) | `neon`, `highway`, `floor01`, `candy`, `arena`, `rooftop`, `helipad`, `uplink`, `jungle`, `servers`, `underwater`, `waldsee`, or `random` | `random`: a new arena each match, never the same twice in a row |
-| `quick` (Single floor) | `floor01`, `candy`, `arena`, `neon`, `highway`, `rooftop`, `helipad`, `uplink`, `jungle`, `servers`, `underwater`, `waldsee`, `race` (Kart Rally), `lane` (Lane Defense), `maze` (Glitch Maze), or `random` | `random`: a new floor each match |
+| versus (`discovery`, `gungame`, `coinop`, `score`, `king`, `conquest`, `rounds`, `capture`) | `neon`, `highway`, `floor01`, `candy`, `arena`, `rooftop`, `helipad`, `uplink`, `jungle`, `servers`, `underwater`, `waldsee`, `hills` (Rolling Hills), or `random` | `random`: a new arena each match, never the same twice in a row |
+| `quick` (Single floor) | `floor01`, `candy`, `arena`, `neon`, `highway`, `rooftop`, `helipad`, `uplink`, `jungle`, `servers`, `underwater`, `waldsee`, `hills` (Rolling Hills), `race` (Kart Rally), `lane` (Lane Defense), `maze` (Glitch Maze), or `random` | `random`: a new floor each match |
 | `brawl` (Boss Brawl) | `arena`, `floor01`, `candy`, `neon`, `highway`, `rooftop`, `helipad`, `uplink`, `jungle`, `servers`, `underwater`, `waldsee`, or `random` (another one each match) | `arena` |
 | `bossrush` | `own` (each boss on its own floor), `random` (a random map for each boss), or one of the Boss Brawl's maps for all of them | `own` |
 | `lane` (Lane Defense) | `lane` (Neon Straight), `lane-zigzag` (Candy Switchback), `lane-fork` (Jungle Fork), `lane-belt` (Server Belt), or `random` | `random`: a new lane each game |
