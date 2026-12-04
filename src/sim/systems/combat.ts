@@ -8,13 +8,13 @@ import { BUBBLE_WAND, falloff, HOTDOG, MINE } from '../config/weapons';
 import { BLOCKS_ENEMY, BLOCKS_WALKER, groundAt, isFree, nearestFree, Tile, tileAt } from '../map/tilemap';
 import { jumpLift, pvpDamage, rivals } from './versus';
 import { DT, type DamageSource, type Enemy, type Player, type Projectile, type SimState, type Vec2 } from '../types';
-import { dist, targets, allBosses } from '../util';
+import { dist, targets, allBosses, isBossBody } from '../util';
 import { spawnEnemy } from './enemies';
 import { damagePlayer, holdInBubble } from './player';
 import { airborne, makeBubble } from './rare';
 import { stepMissile } from './missile';
 import { quadOf } from './bounty';
-import { aimShot, atHeightOf, groundShot, shotHeight, shotLift, SHOT_HEIGHT, upInTheAir } from './shot-height';
+import { aimShot, atHeightOf, groundShot, monsterHead, shotHeight, shotLift, SHOT_HEIGHT, upInTheAir } from './shot-height';
 import { countHit, killCategory } from './stats';
 import { witchAloft, witchHit } from './witch';
 
@@ -92,9 +92,7 @@ function pointOnFlight(p: Projectile, at: Vec2): Vec2 {
 const nearestOnFlight = (p: Projectile, at: Vec2): number => dist(pointOnFlight(p, at), at);
 
 /** a boss's own body: too big to be pulled, bubbled or bumped, and tough against stomps and karts */
-export function isBossBody(s: SimState, e: Enemy): boolean {
-  return e.kind === 'megaBlock' || e.kind === 'wormSegment' || e.kind === 'kraken' || allBosses(s).some(b => b.enemyId === e.id);
-}
+export { isBossBody } from '../util';
 
 /**
  * How close a player's centre can get to a solid boss body. The Mega Block is a cube: half its diagonal is more
@@ -311,10 +309,8 @@ function layMine(s: SimState, at: Vec2, from: Vec2, ownerId: number, damage: num
   s.mines.push({ id: s.nextId++, pos, ownerId, damage, armedAt: s.tick + MINE.armTicks, expiresAt: s.tick + MINE.lifetimeTicks });
 }
 
-/** how high a shot may be and still hit this monster: a tall boss is hit higher up than a blob */
-function overHead(s: SimState, e: Enemy): number {
-  return isBossBody(s, e) ? Infinity : Math.max(1.8, e.radius * 2.6);
-}
+/** how high a shot may be and still hit this monster: a tall boss is hit higher up than a blob (see monsterHead) */
+const overHead = (s: SimState, e: Enemy): number => monsterHead(s, e);
 
 export function updateProjectiles(s: SimState): void {
   const keep = [];

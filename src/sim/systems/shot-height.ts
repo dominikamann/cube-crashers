@@ -1,6 +1,7 @@
-import type { Player, Projectile, SimState, Vec2 } from '../types';
-import { groundAt, type FloorMap } from '../map/tilemap';
+import type { Enemy, Player, Projectile, SimState, Vec2 } from '../types';
 import { rivals } from './versus';
+import { isBossBody } from '../util';
+import { groundAt, Tile, tileAt, type FloorMap } from '../map/tilemap';
 import { witchAloft } from './witch';
 
 /**
@@ -111,9 +112,18 @@ export function aimShot(s: SimState, p: Projectile): void {
   // (the height pilot: on a map with hills a first-person shot is a straight line in the air, see viewShot)
   if (looked && o && s.map.terrain) return viewShot(s, p, o, from, dir, lift);
   // (the helicopter flying high is out of everyone's line; the witch on her broom is up in the air as a flyer is)
-  const low = firstInLine(from, dir, [...s.enemies.filter(e => e.fly !== 'high' && !witchAloft(s, e)).map(e => e.pos), ...foes.filter(x => !upInTheAir(x)).map(x => x.pos)]);
-  // a shot on its way up that is over the heads of whoever stands in its line is not aimed at them
-  const over = looked !== null && looked.slope >= 0 && lift + looked.slope * Math.max(SHOT_HEIGHT.near, low) >= SHOT_HEIGHT.split;
+  // (each with the height of its head: a monster's by its size, a rival's a player's)
+  const inLine = [...s.enemies.filter(e => e.fly !== 'high' && !witchAloft(s, e)).map(e => ({ pos: e.pos, head: monsterHead(s, e) })), ...foes.filter(x => !upInTheAir(x)).map(x => ({ pos: x.pos, head: SHOT_HEIGHT.split }))];
+  let low = Infinity, head = SHOT_HEIGHT.split;
+  for (const t of inLine) {
+    const d = firstInLine(from, dir, [t.pos]);
+    if (d < low) {
+      low = d;
+      head = t.head;
+    }
+  }
+  // a shot on its way up that is over the head of whoever stands first in its line is not aimed at them
+  const over = looked !== null && looked.slope >= 0 && lift + looked.slope * Math.max(SHOT_HEIGHT.near, low) >= head;
   const aimed = low !== Infinity && !over;
   let reach = aimed ? Math.max(SHOT_HEIGHT.near, low) : SHOT_HEIGHT.reach;
   let end = 0;
@@ -148,7 +158,7 @@ function viewShot(s: SimState, p: Projectile, o: Player, from: Vec2, dir: Vec2, 
   const sight = (d: number) => eye + tan * d;
   // the first in its line whose body the line of sight goes through (the feet to a head above them)
   const foes = rivals(s, p.ownerId);
-  const bodies = [...s.enemies.filter(e => e.fly !== 'high').map(e => ({ pos: e.pos, tall: Math.max(1.8, e.radius * 2.6) })), ...foes.map(x => ({ pos: x.pos, tall: 1.8 + (upInTheAir(x) ? SHOT_HEIGHT.fly : 0) }))];
+  const bodies = [...s.enemies.filter(e => e.fly !== 'high').map(e => ({ pos: e.pos, tall: Math.min(4, monsterHead(s, e) + SHOT_HEIGHT.floor) })), ...foes.map(x => ({ pos: x.pos, tall: 1.8 + (upInTheAir(x) ? SHOT_HEIGHT.fly : 0) }))];
   let reach = Infinity, end = 0;
   for (const b of bodies) {
     const along = (b.pos.x - from.x) * ux + (b.pos.z - from.z) * uz;
@@ -159,7 +169,7 @@ function viewShot(s: SimState, p: Projectile, o: Player, from: Vec2, dir: Vec2, 
     if (at < feet - 0.3 || at > feet + b.tall) continue;
     reach = along;
     // (to its middle, a little under where the line of sight meets it)
-    end = Math.min(at, feet + 0.6 + (b.tall > 2 ? SHOT_HEIGHT.fly : 0)) - SHOT_HEIGHT.floor;
+    end = Math.min(at, feet + Math.max(SHOT_HEIGHT.floor, b.tall * 0.5)) - SHOT_HEIGHT.floor;
   }
   if (reach === Infinity) {
     reach = SHOT_HEIGHT.sight;
@@ -167,6 +177,17 @@ function viewShot(s: SimState, p: Projectile, o: Player, from: Vec2, dir: Vec2, 
   }
   p.arc = { x: from.x, z: from.z, lift: gun - SHOT_HEIGHT.floor, end, reach, line: true };
   p.ground = { g0, g1: g0, here: g0 };
+}
+
+/**
+ * How high a shot may be over a monster and still hit it (above the height shots have on the floor): about the top
+ * of its head, by its size, so aiming just over a small one misses it. A boss is hit however high.
+ */
+export function monsterHead(s: SimState, e: Enemy): number {
+  if (isBossBody(s, e)) return Infinity;
+  // (one up on a roof has its head that much higher)
+  const up = tileAt(s.map, e.pos.x, e.pos.z) === Tile.Wall ? SHOT_HEIGHT.perch : 0;
+  return up + Math.max(0.35, e.radius * 2.8 - 0.45);
 }
 
 /** How high a shot is right now, above the height shots have on the floor. */

@@ -282,3 +282,46 @@ describe('first person: a shot over a monster', () => {
     expect(blob.hp).toBeLessThan(full);
   });
 });
+
+describe('first person: just over a monster, by its size', () => {
+  /** a view tilted so the shot is this high over the floor `at` tiles out */
+  const pitchFor = (height: number, at: number) => {
+    let lo = -0.2, hi = 0.8;
+    for (let i = 0; i < 40; i++) {
+      const mid = (lo + hi) / 2;
+      const w = lookedWay(0, mid);
+      if (w.slope * at < height) lo = mid;
+      else hi = mid;
+    }
+    return lo;
+  };
+  const shotAt = (kind: 'blob' | 'tank', height: number) => {
+    const s = createSim(FLOORS.arena.map, 3);
+    s.enemies = [];
+    const a = s.players[0];
+    a.pos = { x: s.map.w / 2 - 4.5, z: s.map.h / 2 + 0.5 };
+    const e = spawnEnemy(s, kind, rel(a.pos, 6, 0));
+    e.speed = 0;
+    const hp = e.hp;
+    a.aimPitch = pitchFor(height, 6);
+    bolt(s, a);
+    fly(s, 40);
+    return e.hp < hp;
+  };
+  it('just over a blob misses it; the same shot hits a tank, which is taller', () => {
+    expect(shotAt('blob', 0.8)).toBe(false);
+    expect(shotAt('tank', 0.8)).toBe(true);
+  });
+  it('a boss is hit however high the shot goes', () => {
+    const s = createSim(FLOORS.arena.map, 3);
+    const body = s.enemies.find(e => e.id === s.boss!.enemyId)!;
+    const a = s.players[0];
+    a.pos = { x: body.pos.x - 6, z: body.pos.z };
+    a.invulnUntil = 1e9;
+    const hp = body.hp;
+    a.aimPitch = PITCH_UP;
+    bolt(s, a);
+    fly(s, 30);
+    expect(body.hp).toBeLessThan(hp);
+  });
+});

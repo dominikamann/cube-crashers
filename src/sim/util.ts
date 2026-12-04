@@ -41,3 +41,8 @@ export function nearestEnemies(s: SimState, from: Vec2, range: number, n: number
     .slice(0, n)
     .map(x => x.e);
 }
+
+/** a boss's body (the Mega Block, the worm's segments, the Kraken, and every boss's own) */
+export function isBossBody(s: SimState, e: Enemy): boolean {
+  return e.kind === 'megaBlock' || e.kind === 'wormSegment' || e.kind === 'kraken' || allBosses(s).some(b => b.enemyId === e.id);
+}
