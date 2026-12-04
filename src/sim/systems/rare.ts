@@ -179,6 +179,8 @@ export function fireRare(s: SimState, p: Player): boolean {
         ownerId: p.id,
         travelled: 0,
         range: c.range,
+        // (what was aimed at: the monster or rival nearest the crosshair, which it follows; see hammerFlight)
+        ...lockOn(s, p),
       });
       return true;
     }
@@ -283,6 +285,27 @@ export function hammerFlight(s: SimState, h: Projectile): boolean {
   const p = s.players.find(x => x.id === h.ownerId);
   if (!p) return false;
   if (!h.returning) {
+    // (it homes in on the nearest it can hit ahead of it: it follows its target a little)
+    const sp = Math.hypot(h.vel.x, h.vel.z) || 1;
+    const fx = h.vel.x / sp, fz = h.vel.z / sp, cosMax = Math.cos((c.seekHalfDeg * Math.PI) / 180);
+    // (what it was thrown at, while it is there; else the nearest ahead of it)
+    const locked = h.seek ? (h.seek.rival ? rivals(s, p.id).find(o => o.id === h.seek!.id && !o.flying)?.pos : targets(s).find(e => e.id === h.seek!.id)?.pos) : undefined;
+    let aim: Vec2 | null = locked ?? null, best = locked ? 0 : c.seek;
+    for (const q of locked ? [] : [...targets(s).map(e => e.pos), ...rivals(s, p.id).filter(o => !o.flying).map(o => o.pos)]) {
+      const dx = q.x - h.pos.x, dz = q.z - h.pos.z, d = Math.hypot(dx, dz);
+      if (d < 1e-6 || d > best || (dx * fx + dz * fz) / d < cosMax) continue;
+      best = d;
+      aim = q;
+    }
+    if (aim) {
+      const want = Math.atan2(aim.z - h.pos.z, aim.x - h.pos.x), now = Math.atan2(fz, fx);
+      let turn = want - now;
+      while (turn > Math.PI) turn -= 2 * Math.PI;
+      while (turn < -Math.PI) turn += 2 * Math.PI;
+      const rate = locked ? c.lockTurn : c.turn;
+      const a = now + Math.max(-rate * DT, Math.min(rate * DT, turn));
+      h.vel = { x: Math.cos(a) * sp, z: Math.sin(a) * sp };
+    }
     const foe = targets(s).find(e => dist(e.pos, h.pos) <= c.touch + e.radius)?.pos ?? rivals(s, p.id).find(o => !o.flying && s.tick >= o.invulnUntil && dist(o.pos, h.pos) <= c.touch + PLAYER_RADIUS)?.pos;
     if (foe) {
       hammerSmash(s, p, { ...foe });
@@ -295,6 +318,16 @@ export function hammerFlight(s: SimState, h: Projectile): boolean {
     return false;
   }
   return true;
+}
+
+/** the Thunder Hammer's target as it is thrown: the monster or rival nearest the crosshair, within RARE.hammer.lockNear */
+function lockOn(s: SimState, p: Player): { seek?: { id: number; rival: boolean }; range?: number } {
+  const c = RARE.hammer;
+  let best: { id: number; rival: boolean; pos: Vec2 } | null = null, bestD = c.lockNear;
+  for (const e of targets(s)) if (dist(e.pos, p.aimPoint) < bestD) ((bestD = dist(e.pos, p.aimPoint)), (best = { id: e.id, rival: false, pos: e.pos }));
+  for (const o of rivals(s, p.id)) if (!o.flying && dist(o.pos, p.aimPoint) < bestD) ((bestD = dist(o.pos, p.aimPoint)), (best = { id: o.id, rival: true, pos: o.pos }));
+  if (!best || dist(best.pos, p.pos) > c.lockRange) return {};
+  return { seek: { id: best.id, rival: best.rival }, range: Math.max(c.range, dist(best.pos, p.pos) + 1.5) };
 }
 
 /** the hammer comes down at `at`: the smash, and the lightning that jumps on from there */
