@@ -803,7 +803,8 @@ export function createActors(scene: THREE.Scene, map: FloorMap): Actors {
     // a soft light above the head (not inside it), and the suit's own lights kept low: at night a player
     // must not turn into a white blob
     v.light.intensity = 1.4 * theme.pointLights;
-    v.light.position.set(v.root.position.x, v.root.position.y + 2.8, v.root.position.z);
+    // (the height pilot: the figure is lifted onto the hills in its shader, its light by hand)
+    v.light.position.set(v.root.position.x, v.root.position.y + 2.8 + terrainY(v.root.position.x, v.root.position.z), v.root.position.z);
     setGlow(v.root, Math.min(theme.glow, 1.1));
   }
 
@@ -1014,7 +1015,8 @@ export function createActors(scene: THREE.Scene, map: FloorMap): Actors {
         const t = nearest[i];
         l.intensity = t ? 5 * theme.pointLights : 0;
         if (t) {
-          l.position.set(t.pos.x, 2.5, t.pos.z);
+          // (on the hills over the tower, which stands on its plinth)
+          l.position.set(t.pos.x, 2.5 + plinthY(t.pos.x, t.pos.z, 1.0).top, t.pos.z);
           l.color.setHex(towers.get(t.id)!.lightColor);
         }
       });
