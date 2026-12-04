@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { terrainY } from './terrain';
 import { CANDY, falloff, MAGNET, MINE, SWATTER, SWORD } from '../sim/config/weapons';
 import { Tile, tileAt } from '../sim/map/tilemap';
 import { shotHeight, SHOT_HEIGHT } from '../sim/systems/shot-height';
@@ -765,7 +766,12 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
           if (muzzle) {
             // (in first person it ends where the view's line is at its end: up in the sky, or down on the floor)
             const lift = who ? (who.flying ? 2.5 : who.perched ? SHOT_HEIGHT.perch : 0) : 0;
-            const endY = who?.aimPitch !== undefined ? Math.max(0.05, SHOT_HEIGHT.eye + lift + Math.tan(who.aimPitch) * len) : HAND;
+            // (over hills: its line in the air, from the shooter's ground, and drawn over the ground under its end)
+            const g0 = who ? terrainY(who.pos.x, who.pos.z) : 0;
+            const start = g0 + SHOT_HEIGHT.floor + lift;
+            const toAim = who ? Math.max(1, Math.hypot(who.aimPoint.x - who.pos.x, who.aimPoint.z - who.pos.z)) : 1;
+            const endAbs = who?.aimPitch !== undefined ? g0 + SHOT_HEIGHT.eye + lift + Math.tan(who.aimPitch) * len : who ? start + ((terrainY(who.aimPoint.x, who.aimPoint.z) + SHOT_HEIGHT.floor - start) / toAim) * len : HAND;
+            const endY = Math.max(0.05, endAbs - terrainY(e.to.x, e.to.z));
             const bx = e.to.x - muzzle.x, by = endY - muzzle.y, bz = e.to.z - muzzle.z, blen = Math.hypot(bx, by, bz) || 0.001;
             rails.push({ x: muzzle.x, y: muzzle.y, z: muzzle.z, yaw: Math.atan2(bx, bz), pitch: -Math.asin(by / blen), len: blen, age: 0 });
           } else rails.push({ x: e.from.x + ax * start, y: HAND, z: e.from.z + az * start, yaw: Math.atan2(ax, az), pitch: 0, len: len - start, age: 0 });

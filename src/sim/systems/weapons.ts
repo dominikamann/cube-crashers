@@ -3,7 +3,7 @@ import { PLAYER_RADIUS } from '../config/balance';
 import { coinOpRule, pvpDamage, rivals } from './versus';
 import { damagePlayer } from './player';
 import { BLASTER, FALLOFF, BOMB, BOOMERANG, BUBBLE_WAND, CANDY, DISCO, HOTDOG, MAGNET, MINE, RAIL, SWATTER, SWORD, WEAPONS, YOYO, levelMul } from '../config/weapons';
-import { BLOCKS_WALKER, hasLos, moveCircle, Tile, tileAt } from '../map/tilemap';
+import { BLOCKS_WALKER, hasLos, moveCircle, Tile, tileAt, groundAt } from '../map/tilemap';
 import { DT, type HeldWeapon, type Intent, type Player, type Projectile, type SimState, type Vec2 } from '../types';
 import { dist, nearestEnemies, targets } from '../util';
 import { hitMany, isBossBody } from './combat';
@@ -85,10 +85,26 @@ function fire(s: SimState, p: Player, w: HeldWeapon): boolean {
       const eye = SHOT_HEIGHT.eye + (upInTheAir(p) ? SHOT_HEIGHT.fly : p.perched ? SHOT_HEIGHT.perch : 0) - SHOT_HEIGHT.floor;
       if (tilt < 0) reach = Math.min(reach, (eye + SHOT_HEIGHT.floor) / -tilt);
       const beamAt = (along: number) => eye + tilt * along;
+      // (the height pilot: over hills the beam is a line in the air, from the eyes along the view in first person,
+      // else from the hand to the ground at the crosshair; a hill in its way ends it, and it hits only what is on it)
+      const m = s.map, g0 = groundAt(m, p.pos.x, p.pos.z);
+      const hand = g0 + (p.aimPitch !== undefined ? eye : 0) + SHOT_HEIGHT.floor + (p.aimPitch === undefined ? (upInTheAir(p) ? SHOT_HEIGHT.fly : 0) : 0);
+      const toAim = Math.max(1, Math.hypot(p.aimPoint.x - p.pos.x, p.aimPoint.z - p.pos.z));
+      const slope = p.aimPitch !== undefined ? tilt : (groundAt(m, p.aimPoint.x, p.aimPoint.z) + SHOT_HEIGHT.floor - hand) / toAim;
+      const lineAt = (along: number) => hand + slope * along;
+      if (m.terrain) for (let d = 0.5; d < reach; d += 0.25) if (groundAt(m, p.pos.x + p.aim.x * d, p.pos.z + p.aim.z * d) > lineAt(d)) {
+        reach = d;
+        break;
+      }
       const onLine = (q: Vec2, r: number, head: number) => {
         const qx = q.x - p.pos.x, qz = q.z - p.pos.z;
         const along = qx * p.aim.x + qz * p.aim.z;
-        return along > 0 && along <= reach + r && Math.abs(qx * -p.aim.z + qz * p.aim.x) <= r + RAIL.width && (tilt <= 0 || beamAt(along) <= head);
+        if (!(along > 0 && along <= reach + r && Math.abs(qx * -p.aim.z + qz * p.aim.x) <= r + RAIL.width)) return false;
+        if (m.terrain) {
+          const over = lineAt(along) - groundAt(m, q.x, q.z) - SHOT_HEIGHT.floor;
+          return over >= -0.6 && over <= head;
+        }
+        return tilt <= 0 || beamAt(along) <= head;
       };
       hitMany(s, targets(s).filter(e => onLine(e.pos, e.radius, monsterHead(s, e))), damage, w.kind, p.id);
       for (const r of rivals(s, p.id)) if (onLine(r.pos, PLAYER_RADIUS, SHOT_HEIGHT.split + (upInTheAir(r) ? SHOT_HEIGHT.fly : 0))) damagePlayer(s, r, pvpDamage(damage), 'shot', p.id);
