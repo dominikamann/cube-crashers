@@ -1844,7 +1844,8 @@ function applyDemo(sim: SimState) {
   sim.players[0].coins = 200;
   // (&arsenal=1: every weapon, and every special weapon in turn on the rare key, see the keydown listener)
   if (params.has('arsenal')) {
-    sim.players[0].weapons = ALL_WEAPONS.map(kind => ({ kind, level: 3, cooldown: 0 }));
+    // (the sniper first: the Pixel Rail is the one to try on the hills)
+    sim.players[0].weapons = (['pixelRail', ...ALL_WEAPONS.filter(k => k !== 'pixelRail')] as WeaponKind[]).map(kind => ({ kind, level: 3, cooldown: 0 }));
     sim.players[0].rare = { kind: 'slushMachine', until: sim.tick + 36000, cooldown: 0 };
   }
   // (&all=1 also straps a jetpack on, with a full tank)
