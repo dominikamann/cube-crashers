@@ -407,11 +407,15 @@ export function updateProjectiles(s: SimState): void {
     if (p.ground) p.ground.here = groundAt(s.map, p.pos.x, p.pos.z);
 
     if (p.kind === 'bubblegumBazooka') {
-      const hitWall = tileAt(s.map, p.pos.x, p.pos.z) === Tile.Wall;
-      // (it bursts on a monster, and in versus on a rival)
-      const hitEnemy = targets(s).some(e => dist(p.pos, e.pos) <= e.radius + HIT_PADDING) || (p.ownerId >= 0 && rivals(s, p.ownerId).some(r => !airborne(r) && dist(p.pos, r.pos) <= PLAYER_RADIUS + HIT_PADDING));
+      // (a wall stops it as it stops any shot: not the roof it was fired from, nor the roofs under a jetpack, and
+      // a hill in its way does; see wallOnFlight)
+      const hitWall = wallOnFlight(s, p);
+      // (it bursts on a monster, and in versus on a rival, anywhere along the stretch it flew this tick: it is fast)
+      const hitEnemy = targets(s).some(e => nearestOnFlight(p, e.pos) <= e.radius + HIT_PADDING) || (p.ownerId >= 0 && rivals(s, p.ownerId).some(r => !airborne(r) && nearestOnFlight(p, r.pos) <= PLAYER_RADIUS + HIT_PADDING));
       if (hitWall || hitEnemy || s.tick >= p.until) {
-        makeBubble(s, hitWall ? { x: p.pos.x - p.vel.x * DT, z: p.pos.z - p.vel.z * DT } : p.pos, p.ownerId);
+        // (against a wall: a little in front of it, where it came to it, not in it)
+        const sp = Math.hypot(p.vel.x, p.vel.z) || 1;
+        makeBubble(s, hitWall ? { x: p.pos.x - (p.vel.x / sp) * 0.3, z: p.pos.z - (p.vel.z / sp) * 0.3 } : p.pos, p.ownerId);
         continue;
       }
       keep.push(p);
