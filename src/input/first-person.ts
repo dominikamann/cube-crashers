@@ -5,7 +5,8 @@ export const EYE_HEIGHT = 1.3;
 /** the aim point when looking level or up, and the most the view tilts up and down (radians) */
 export const FP_MAX_AIM = 14;
 export const PITCH_UP = 0.35;
-export const PITCH_DOWN = -0.75;
+/** (down to about 63 degrees: to aim steeply down from a roof or a hill) */
+export const PITCH_DOWN = -1.1;
 /** the view tilts a little down at first, so the aim point lands about 8 tiles ahead */
 export const PITCH_START = -Math.atan(EYE_HEIGHT / 8);
 
