@@ -8,7 +8,8 @@ import { BLOCKS_ENEMY, BLOCKS_WALKER, hasLos, isFree, nearestFree, reachable } f
 import { damageEnemy } from '../../src/sim/systems/combat';
 import { floorCleared } from '../../src/sim/systems/run';
 import { spawnWild, WILD } from '../../src/sim/systems/wild-boss';
-import { TOWN_WITCHLINGS, WITCH, witchPounce } from '../../src/sim/systems/witch';
+import { addVehicle } from '../../src/sim/systems/vehicles';
+import { TOWN_WITCHLINGS, WITCH, witchAttack, witchPounce } from '../../src/sim/systems/witch';
 import type { Command, SimState } from '../../src/sim/types';
 
 /** a Single floor of the Town: the witch at her fire, nobody else */
@@ -190,6 +191,35 @@ describe("s'Schrättele druckt", () => {
     witchPounce(s, p);
     const events = run(s, WITCH.pressLeapTicks + 2, () => [{ type: 'move', playerId: 0, dir: { x: 1, z: 0 } }]);
     expect(events.some(e => e.type === 'witchPress')).toBe(false);
+    expect(s.boss!.witch!.press).toBeNull();
+  });
+
+  it('she does not press down a player who sits in a vehicle, nor one who gets into one under her', () => {
+    for (const kind of ['kart', 'roller', 'hoverboard', 'unicorn'] as const) {
+      const s = town();
+      calm(s);
+      const p = s.players[0];
+      p.pos = { x: WALDSEE_FIRE.x + 6, z: WALDSEE_FIRE.z + 4 };
+      const v = addVehicle(s, kind, { ...p.pos }, 0);
+      v.driverId = p.id;
+      p.vehicleId = v.id;
+      witchPounce(s, p);
+      const events = run(s, WITCH.pressLeapTicks + 2);
+      expect(events.some(e => e.type === 'witchPress'), kind).toBe(false);
+      expect(s.boss!.witch!.press, kind).toBeNull();
+      // (nor does she pick a driver to leap onto when she chooses whom to press)
+      const next = () => s.boss!.witch!.move?.next;
+      for (let i = 0; i < 600; i++) {
+        s.boss!.witch!.move = null;
+        s.boss!.leap = null;
+        witchAttack(s, s.boss!, [p]);
+        expect(next(), kind).not.toBe('press');
+      }
+    }
+    const { s, p } = pressed();
+    const v = addVehicle(s, 'kart', { ...p.pos }, 0);
+    run(s, 1, () => [{ type: 'use', playerId: p.id }]);
+    expect(p.vehicleId).toBe(v.id);
     expect(s.boss!.witch!.press).toBeNull();
   });
 
