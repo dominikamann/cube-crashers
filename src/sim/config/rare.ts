@@ -32,9 +32,12 @@ export const RARE = {
   /**
    * the Thunder Hammer: thrown (`speed`, up to `range` tiles); the first monster or rival it touches on its way out
    * it smashes (`damage` in `radius`, lightning on to the `chain` nearest within `chainRange`), and it whirls back to
-   * the hand either way. It can be thrown again `cooldownTicks` after it is back.
+   * the hand either way. It can be thrown again `cooldownTicks` after it is back. On its way out it homes in on
+   * whatever it can hit within `seek` tiles ahead (`seekHalfDeg` either side), turning up to `turn` radians a second.
+   * What was aimed at when it was thrown (the nearest within `lockNear` of the crosshair) it follows hard (`lockTurn`),
+   * as far as `lockRange`.
    */
-  hammer: { cooldownTicks: 12, speed: 17, range: 7, touch: 0.5, radius: 2.4, damage: 70, chain: 3, chainRange: 6, chainDamage: 35 },
+  hammer: { cooldownTicks: 12, speed: 17, range: 7, touch: 0.5, radius: 2.4, damage: 70, chain: 3, chainRange: 6, chainDamage: 35, seek: 4, seekHalfDeg: 50, turn: 7, lockNear: 3, lockTurn: 16, lockRange: 12 },
   pizza: { cooldownTicks: 72, speed: 13, lifeTicks: 240, bounces: 6, damage: 12, rehitTicks: 20 },
   /**
    * the Lock-On Launcher: a target within `range` and `halfConeDeg` of the crosshair is locked after `lockTicks`;

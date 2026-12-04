@@ -149,3 +149,36 @@ describe('the other weapons against rivals', () => {
     expect(b.hp).toBeLessThan(hp);
   });
 });
+
+describe('the Thunder Hammer follows its target', () => {
+  it('thrown past a monster a little off its line, it turns to it and smashes it', () => {
+    const s = duel('thunderHammer');
+    const [a] = s.players;
+    s.enemies = [];
+    a.aim = { x: 1, z: 0 };
+    const m = spawnEnemy(s, 'tank', { x: a.pos.x + 4, z: a.pos.z + 1.6 });
+    m.speed = 0;
+    const hp = m.hp;
+    fireRare(s, a);
+    for (let i = 0; i < 30; i++) updateProjectiles(s);
+    expect(m.hp).toBeLessThan(hp);
+  });
+});
+
+describe('the Thunder Hammer and what was aimed at', () => {
+  it('follows the monster nearest the crosshair as it moves away to the side', () => {
+    const s = duel('thunderHammer');
+    const [a] = s.players;
+    s.enemies = [];
+    a.aim = { x: 1, z: 0 };
+    const m = spawnEnemy(s, 'tank', { x: a.pos.x + 6, z: a.pos.z });
+    a.aimPoint = { ...m.pos };
+    const hp = m.hp;
+    fireRare(s, a);
+    for (let i = 0; i < 40; i++) {
+      m.pos = { x: m.pos.x, z: m.pos.z + 0.06 };
+      updateProjectiles(s);
+    }
+    expect(m.hp).toBeLessThan(hp);
+  });
+});

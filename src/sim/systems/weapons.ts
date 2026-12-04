@@ -1,3 +1,4 @@
+import { clampAimPitch, monsterHead, SHOT_HEIGHT, upInTheAir } from './shot-height';
 import { PLAYER_RADIUS } from '../config/balance';
 import { coinOpRule, pvpDamage, rivals } from './versus';
 import { damagePlayer } from './player';
@@ -78,13 +79,19 @@ function fire(s: SimState, p: Player, w: HeldWeapon): boolean {
       // (the sniper: full damage through everyone in its way, as far as the first wall, however far that is)
       const far = Math.hypot(s.map.w, s.map.h);
       while (reach < far && tileAt(s.map, p.pos.x + p.aim.x * reach, p.pos.z + p.aim.z * reach) !== Tile.Wall) reach += 0.25;
-      const onLine = (q: Vec2, r: number) => {
+      // (in first person the beam goes along the view: up into the sky over the heads of those in its way, or
+      // down into the floor, where it stops)
+      const tilt = p.aimPitch !== undefined ? Math.tan(clampAimPitch(p.aimPitch)) : 0;
+      const eye = SHOT_HEIGHT.eye + (upInTheAir(p) ? SHOT_HEIGHT.fly : p.perched ? SHOT_HEIGHT.perch : 0) - SHOT_HEIGHT.floor;
+      if (tilt < 0) reach = Math.min(reach, (eye + SHOT_HEIGHT.floor) / -tilt);
+      const beamAt = (along: number) => eye + tilt * along;
+      const onLine = (q: Vec2, r: number, head: number) => {
         const qx = q.x - p.pos.x, qz = q.z - p.pos.z;
         const along = qx * p.aim.x + qz * p.aim.z;
-        return along > 0 && along <= reach + r && Math.abs(qx * -p.aim.z + qz * p.aim.x) <= r + RAIL.width;
+        return along > 0 && along <= reach + r && Math.abs(qx * -p.aim.z + qz * p.aim.x) <= r + RAIL.width && (tilt <= 0 || beamAt(along) <= head);
       };
-      hitMany(s, targets(s).filter(e => onLine(e.pos, e.radius)), damage, w.kind, p.id);
-      for (const r of rivals(s, p.id)) if (onLine(r.pos, PLAYER_RADIUS)) damagePlayer(s, r, pvpDamage(damage), 'shot', p.id);
+      hitMany(s, targets(s).filter(e => onLine(e.pos, e.radius, monsterHead(s, e))), damage, w.kind, p.id);
+      for (const r of rivals(s, p.id)) if (onLine(r.pos, PLAYER_RADIUS, SHOT_HEIGHT.split + (upInTheAir(r) ? SHOT_HEIGHT.fly : 0))) damagePlayer(s, r, pvpDamage(damage), 'shot', p.id);
       s.events.push({ type: 'railFired', from: { ...p.pos }, to: { x: p.pos.x + p.aim.x * reach, z: p.pos.z + p.aim.z * reach }, playerId: p.id });
       return true;
     }
