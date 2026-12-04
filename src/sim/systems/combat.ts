@@ -312,6 +312,18 @@ function layMine(s: SimState, at: Vec2, from: Vec2, ownerId: number, damage: num
 /** how high a shot may be and still hit this monster: a tall boss is hit higher up than a blob (see monsterHead) */
 const overHead = (s: SimState, e: Enemy): number => monsterHead(s, e);
 
+/**
+ * Whether a thrown thing that bounces or turns at walls (a boomerang, the Thunder Hammer, the pizza cutter) has
+ * left the roof it was thrown from: until it has, the wall under it is that roof, not a wall in its way.
+ */
+function offRoof(s: SimState, p: Projectile): boolean {
+  // (the first time it is asked: thrown from up on a wall, or from the floor)
+  if (p.leftRoof === undefined) p.leftRoof = tileAt(s.map, p.pos.x, p.pos.z) !== Tile.Wall;
+  if (p.leftRoof) return true;
+  if (tileAt(s.map, p.pos.x, p.pos.z) !== Tile.Wall) p.leftRoof = true;
+  return !!p.leftRoof;
+}
+
 export function updateProjectiles(s: SimState): void {
   const keep = [];
   for (const p of s.projectiles) {
@@ -359,13 +371,13 @@ export function updateProjectiles(s: SimState): void {
     }
 
     if (p.behavior === 'saw') {
-      // bounce off walls axis by axis
+      // bounce off walls axis by axis (not off the roof it was thrown from: it rolls off that first)
       const nx = p.pos.x + p.vel.x * DT, nz = p.pos.z + p.vel.z * DT;
-      if (tileAt(s.map, nx, p.pos.z) === Tile.Wall) {
+      if (offRoof(s, p) && tileAt(s.map, nx, p.pos.z) === Tile.Wall) {
         p.vel.x = -p.vel.x;
         p.bounces!--;
       } else p.pos.x = nx;
-      if (tileAt(s.map, p.pos.x, nz) === Tile.Wall) {
+      if (offRoof(s, p) && tileAt(s.map, p.pos.x, nz) === Tile.Wall) {
         p.vel.z = -p.vel.z;
         p.bounces!--;
       } else p.pos.z = nz;
@@ -412,7 +424,7 @@ export function updateProjectiles(s: SimState): void {
       if (p.kind === 'thunderHammer') {
         if (!p.returning) {
           p.travelled! += speed * DT;
-          if (p.travelled! >= p.range! || tileAt(s.map, p.pos.x, p.pos.z) === Tile.Wall) p.returning = true;
+          if (p.travelled! >= p.range! || (offRoof(s, p) && tileAt(s.map, p.pos.x, p.pos.z) === Tile.Wall)) p.returning = true;
         }
         if (!hammerFlight(s, p)) continue;
         if (p.returning) {
@@ -425,7 +437,7 @@ export function updateProjectiles(s: SimState): void {
       }
       if (!p.returning) {
         p.travelled! += speed * DT;
-        if (p.travelled! >= p.range! || tileAt(s.map, p.pos.x, p.pos.z) === Tile.Wall) {
+        if (p.travelled! >= p.range! || (offRoof(s, p) && tileAt(s.map, p.pos.x, p.pos.z) === Tile.Wall)) {
           p.returning = true;
           p.hitIds = [];
         }

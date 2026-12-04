@@ -32,3 +32,33 @@ describe('the Pixel Rail fired from a roof', () => {
     expect(e.hp).toBeLessThan(hp);
   });
 });
+
+describe('thrown from a roof', () => {
+  it('the Thunder Hammer and the pizza cutter leave the roof under one\'s feet and go on', async () => {
+    const { RARE } = await import('../../src/sim/config/rare');
+    const { fireRare } = await import('../../src/sim/systems/rare');
+    const { updateProjectiles } = await import('../../src/sim/systems/combat');
+    for (const kind of ['thunderHammer', 'pizzaCutter'] as const) {
+      const s = createSim(FLOORS.floor01.map, 3);
+      s.enemies = [];
+      const m = s.map;
+      let at: { x: number; z: number } | null = null;
+      for (let z = 2; z < m.h - 2 && !at; z++) for (let x = 2; x < m.w - 12 && !at; x++) {
+        if (m.tiles[z * m.w + x] !== Tile.Wall) continue;
+        let ok = true;
+        for (let k = 1; k <= 10; k++) if (m.tiles[z * m.w + x + k] !== Tile.Floor) ok = false;
+        if (ok) at = { x: x + 0.5, z: z + 0.5 };
+      }
+      const a = s.players[0];
+      a.pos = { ...at! };
+      a.perched = true;
+      a.aim = { x: 1, z: 0 };
+      a.aimPoint = { x: at!.x + 5, z: at!.z };
+      a.rare = { kind, until: s.tick + RARE.durationTicks, cooldown: 0 };
+      fireRare(s, a);
+      for (let i = 0; i < 20; i++) updateProjectiles(s);
+      const p = s.projectiles.find(x => x.kind === kind)!;
+      expect(p.pos.x, kind).toBeGreaterThan(at!.x + 2);
+    }
+  });
+});

@@ -325,6 +325,8 @@ export interface Projectile {
   arc?: { x: number; z: number; lift: number; end: number; reach: number; line?: boolean };
   /** saw: wall bounces left */
   bounces?: number;
+  /** thrown from a roof and not off it yet (false): the walls of that roof do not stop it (see offRoof in combat.ts) */
+  leftRoof?: boolean;
   /** the height pilot: where it was fired from (a hill in its way stops it, see combat.ts) */
   firedAt?: Vec2;
   /**

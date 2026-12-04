@@ -767,7 +767,7 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
           const muzzle = muzzleOf(who?.id ?? -1);
           if (muzzle) {
             // (in first person it ends where the view's line is at its end: up in the sky, or down on the floor)
-            const lift = who ? (who.flying ? 2.5 : who.perched ? SHOT_HEIGHT.perch : 0) : 0;
+            const lift = who ? (who.flying ? 2.5 : who.perched ? wallTop(s.map, who.pos.x, who.pos.z) : 0) : 0;
             // (over hills: its line in the air, from the shooter's ground, and drawn over the ground under its end)
             const g0 = who ? terrainY(who.pos.x, who.pos.z) : 0;
             const start = g0 + SHOT_HEIGHT.floor + lift;
