@@ -364,9 +364,15 @@ export function hasLos(m: FloorMap, a: Vec2, b: Vec2): boolean {
   const dx = b.x - a.x, dz = b.z - a.z;
   const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.25));
   const idx = solidIndex(m);
+  const at = (i: number) => tileAt(m, a.x + (dx * i) / n, a.z + (dz * i) / n) === Tile.Wall;
+  // (one who stands up on a roof sees off it: the roof under their feet is no wall in the way, and neither is the
+  // roof under one they look at; a wall between the two still is)
+  let from = 1, to = n - 1;
+  if (tileAt(m, a.x, a.z) === Tile.Wall) while (from <= to && at(from)) from++;
+  if (tileAt(m, b.x, b.z) === Tile.Wall) while (to >= from && at(to)) to--;
   for (let i = 1; i < n; i++) {
     const x = a.x + (dx * i) / n, z = a.z + (dz * i) / n;
-    if (tileAt(m, x, z) === Tile.Wall) return false;
+    if (i >= from && i <= to && tileAt(m, x, z) === Tile.Wall) return false;
     if (idx && insideSolidAt(m, idx, x, z)) return false;
     // (a hill between the two, higher than the line from the eyes of one to the eyes of the other)
     if (m.terrain && groundAt(m, x, z) > groundAt(m, a.x, a.z) + SIGHT_HEIGHT + ((groundAt(m, b.x, b.z) - groundAt(m, a.x, a.z)) * i) / n) return false;
