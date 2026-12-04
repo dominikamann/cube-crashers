@@ -55,7 +55,8 @@ export const BOOMERANG = { speed: 20, distance: 9.5 };
 /** (`show`: how long the ball hangs there with its lights and its music, in seconds; while it hangs it lets go
  * `pulses` bursts of beams, one every `everyTicks`, the first at once, each at the nearest `targets` in `range`) */
 export const DISCO = { range: 7, targets: 4, show: 3.8, pulses: 4, everyTicks: 54 };
-export const MINE = { armTicks: 30, trigger: 1.0, radius: 2.5, lifetimeTicks: 1800, max: 5 };
+/** the banana mine: thrown up to `throwRange` in a short arc (`flightTicks`), armed `armTicks` after it lands */
+export const MINE = { armTicks: 30, trigger: 1.0, radius: 2.5, lifetimeTicks: 1800, max: 5, throwRange: 5, flightTicks: 24 };
 export const BOMB = { range: 7, flightTicks: 42, radius: 3 };
 /** a slow soap bubble: the monster it hits floats stuck in it for a while */
 export const BUBBLE_WAND = { speed: 18, range: 9, stuckTicks: 150 };

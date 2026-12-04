@@ -5,7 +5,7 @@ import { ELITE, ENEMIES } from '../config/enemies';
 import { FROZEN_DAMAGE, RARE } from '../config/rare';
 import { DIFFICULTY } from '../config/difficulty';
 import { BUBBLE_WAND, falloff, HOTDOG, MINE } from '../config/weapons';
-import { BLOCKS_ENEMY, groundAt, nearestFree, Tile, tileAt } from '../map/tilemap';
+import { BLOCKS_ENEMY, BLOCKS_WALKER, groundAt, isFree, nearestFree, Tile, tileAt } from '../map/tilemap';
 import { jumpLift, pvpDamage, rivals } from './versus';
 import { DT, type DamageSource, type Enemy, type Player, type Projectile, type SimState, type Vec2 } from '../types';
 import { dist, targets, allBosses } from '../util';
@@ -292,6 +292,30 @@ function hitPerched(s: SimState, p: Projectile): void {
   if (rival) damagePlayer(s, rival, pvpDamage(p.damage), 'shot', p.ownerId);
 }
 
+/**
+ * A banana comes down and lies as a mine. Thrown at a wall, it lies on the floor in front of it, on the thrower's
+ * side (back along its way until there is room); the oldest of a thrower's goes when they have too many.
+ */
+function layMine(s: SimState, at: Vec2, from: Vec2, ownerId: number, damage: number): void {
+  const own = s.mines.filter(m => m.ownerId === ownerId);
+  if (own.length >= MINE.max) s.mines.splice(s.mines.indexOf(own[0]), 1);
+  const free = (q: Vec2) => isFree(s.map, q, 0.3, BLOCKS_WALKER);
+  let pos: Vec2 = { ...at };
+  const d = Math.hypot(at.x - from.x, at.z - from.z);
+  for (let k = 0; k <= d && !free(pos); k += 0.25) {
+    const t = d > 0 ? 1 - k / d : 0;
+    pos = { x: from.x + (at.x - from.x) * t, z: from.z + (at.z - from.z) * t };
+  }
+  // (thrown from up on a roof at a spot up there as well: the floor nearest to it)
+  if (!free(pos)) pos = nearestFree(s.map, at, 0.3, BLOCKS_WALKER);
+  s.mines.push({ id: s.nextId++, pos, ownerId, damage, armedAt: s.tick + MINE.armTicks, expiresAt: s.tick + MINE.lifetimeTicks });
+}
+
+/** how high a shot may be and still hit this monster: a tall boss is hit higher up than a blob */
+function overHead(s: SimState, e: Enemy): number {
+  return isBossBody(s, e) ? Infinity : Math.max(1.8, e.radius * 2.6);
+}
+
 export function updateProjectiles(s: SimState): void {
   const keep = [];
   for (const p of s.projectiles) {
@@ -306,6 +330,10 @@ export function updateProjectiles(s: SimState): void {
         // what is thrown goes off in the air as well: thrown from a jetpack it gets flyers in the whole blast,
         // thrown from the floor only one who is right above it (mines and puddles stay on the floor)
         const air = land.radius * ((p.arc?.lift ?? 0) > 0 ? 1 : AIR_BLAST);
+        if (land.mine) {
+          layMine(s, p.target!, p.from ?? p.target!, p.ownerId, land.damage);
+          continue;
+        }
         if (land.duration) {
           if (land.impact) explode(s, p.target!, land.radius, { enemy: land.impact }, p.kind, owner(p.ownerId), air);
           s.areas.push({
@@ -429,6 +457,9 @@ export function updateProjectiles(s: SimState): void {
       // (the witch on her broom: a shot that went up to her hits her, one along the floor passes under her)
       const up = witchAloft(s, e);
       if (up && shotHeight(p) < SHOT_HEIGHT.split) continue;
+      // (a shot that goes clearly over a monster's head, fired up into the air in first person, misses it; a flyer
+      // and a boss reach up higher)
+      if (!up && !e.fly && shotHeight(p) > overHead(s, e)) continue;
       const dealt = shotDamage(p, e.pos);
       if (dealt <= 0) continue;
       hitEnemy(s, e, dealt, p.kind, p.ownerId, up);

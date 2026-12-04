@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BLASTER, HOTDOG } from '../../src/sim/config/weapons';
+import { Tile } from '../../src/sim/map/tilemap';
+import { BLASTER, HOTDOG, MINE } from '../../src/sim/config/weapons';
 import { stepSim } from '../../src/sim/sim';
 import { spawnEnemy } from '../../src/sim/systems/enemies';
 import type { Command, HeldWeapon, WeaponKind } from '../../src/sim/types';
@@ -243,12 +244,56 @@ describe('weapons', () => {
     expect(p.weapons[0].cooldown).toBeGreaterThan(3);
   });
 
+  it('the banana is thrown in an arc to where you aim, up to 5 tiles, and lies there as a mine', () => {
+    const s = quietSim();
+    const p = s.players[0];
+    p.weapons = held('bananaMine');
+    const spot = rel(p.pos, 3, 0);
+    stepSim(s, [aimAt(spot), fire]);
+    // in the air first, as a bomb is
+    expect(s.mines).toHaveLength(0);
+    expect(s.projectiles.some(x => x.kind === 'bananaMine' && x.behavior === 'lob')).toBe(true);
+    run(s, MINE.flightTicks + 1);
+    expect(s.mines).toHaveLength(1);
+    expect(s.mines[0].pos).toEqual(spot);
+    // aimed further: it comes down at the most 5 tiles off
+    p.weapons[0].cooldown = 0;
+    stepSim(s, [aimAt(rel(p.pos, 0, -12)), fire]);
+    run(s, MINE.flightTicks + 1);
+    expect(Math.hypot(s.mines[1].pos.x - p.pos.x, s.mines[1].pos.z - p.pos.z)).toBeCloseTo(MINE.throwRange, 1);
+  });
+
+  it('a banana thrown at a wall lies on the floor in front of it, on the thrower\'s side', () => {
+    const s = quietSim();
+    const p = s.players[0];
+    p.weapons = held('bananaMine');
+    // the nearest wall tile straight ahead within the throw
+    let wall: { x: number; z: number } | null = null;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]])
+      for (let k = 1; k <= 4 && !wall; k++) {
+        const q = rel(p.pos, dx * k, dz * k);
+        if (s.map.tiles[Math.floor(q.z) * s.map.w + Math.floor(q.x)] === Tile.Wall) wall = q;
+      }
+    if (!wall) {
+      // (no wall that close on this map: put the player in front of the border)
+      p.pos = { x: 2.5, z: s.map.h / 2 };
+      wall = { x: 0.5, z: p.pos.z };
+    }
+    stepSim(s, [aimAt(wall), fire]);
+    run(s, MINE.flightTicks + 1);
+    expect(s.mines).toHaveLength(1);
+    const m = s.mines[0].pos;
+    expect(s.map.tiles[Math.floor(m.z) * s.map.w + Math.floor(m.x)]).not.toBe(Tile.Wall);
+    expect(Math.hypot(m.x - p.pos.x, m.z - p.pos.z)).toBeLessThan(Math.hypot(wall.x - p.pos.x, wall.z - p.pos.z));
+  });
+
   it('banana mine explodes when an enemy touches it', () => {
     const s = quietSim();
     const p = s.players[0];
     p.weapons = held('bananaMine');
     const spot = { ...p.pos };
-    stepSim(s, [fire]);
+    stepSim(s, [aimAt(spot), fire]);
+    run(s, MINE.flightTicks + 1);
     expect(s.mines).toHaveLength(1);
     p.pos = rel(spot, 6, 0);
     run(s, 40);
@@ -271,7 +316,8 @@ describe('weapons', () => {
     for (let i = 0; i < 6; i++) {
       p.pos = rel(start, (i % 3) * 2 - 2, i < 3 ? 0 : 2);
       p.weapons[0].cooldown = 0;
-      stepSim(s, [fire]);
+      stepSim(s, [aimAt(p.pos), fire]);
+      run(s, MINE.flightTicks + 1);
     }
     expect(s.mines).toHaveLength(5);
     expect(s.mines.some(m => m.pos.x === start.x - 2 && m.pos.z === start.z)).toBe(false);

@@ -291,7 +291,7 @@ function charge(s: SimState, e: Enemy, players: Player[]): void {
  * Towers under siege: a monster this close to a tower (and seeing it) goes for it while no player is near; touching
  * it, it bites the tower as it would bite a player, with this share of its contact damage
  */
-export const TOWER_SIEGE = { reach: 4, playerFar: 7, share: 0.6 };
+export const TOWER_SIEGE = { reach: 4, playerFar: 7, share: 0.15 };
 /** how close a monster has to be to a tower to touch it (the tower stands on a pad, about a tile wide) */
 const TOWER_TOUCH = 0.6;
 

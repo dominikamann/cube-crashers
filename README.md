@@ -758,7 +758,7 @@ glows when a weapon is ready, so you can switch through and fire whatever is loa
 | **Hotdog Slinger** | Lobs a hotdog to the crosshair: a ketchup burst on impact, then sticky mustard that slows and hurts. |
 | **Joystick Boomerang** | Flies out and back, hitting everything twice. |
 | **Disco Ball** | A mirror ball flies up and hangs there for a few seconds, turning, its colours flashing to its own music. While it hangs it lets go four bursts of beams, about one a second, each at the nearest monsters around you (up to 7 tiles, in versus rivals too), no aiming needed: whoever comes near meanwhile is hit too. |
-| **Banana Mine** | Drops a mine that blows up when a monster steps on it. |
+| **Banana Mine** | Throws a banana up to 5 tiles to the crosshair (a marker shows where it will lie, as for the bomb). It lies there as a mine and blows up when a monster steps on it. |
 | **Party Bomb** | Lobs a big bomb to the crosshair. |
 | **Pixel Rail** | An instant beam through every monster in a line, with full damage as far as the first wall: the sniper. Slow to reload, hits hard. |
 | **Fly Swatter** | A huge slap swung sideways right across your front: very strong, very short. The knife of this game. |
@@ -797,7 +797,7 @@ its line of fire: down from a jetpack onto the floor, up from the floor to someo
 flyers. In versus it only hits rivals at its height, so a shot along the floor passes under a flyer and one
 aimed up at a flyer passes over the others; a jump still takes you over a shot on the floor. Thrown bombs
 reach a flyer right above the blast (thrown from the air: anywhere in it) and the Disco Ball flashes at
-flyers too, but banana mines and puddles stay on the floor. Monsters are hit at any height.
+flyers too, but banana mines and puddles stay on the floor. Monsters are hit at any height, except by a shot that goes clearly over their heads (fired up into the air in first person); a boss is hit however high.
 
 Let go of Space and you sink gently back down. Above a block inside the arena you **land on top of it**: monsters cannot reach you up
 there and the tank fills up again. Walk off the edge to drop down. Shots still hit you, so in versus it is a

@@ -5,6 +5,7 @@ import { spawnEnemy, TOWER_SIEGE } from '../../src/sim/systems/enemies';
 import type { Command } from '../../src/sim/types';
 import { GATE_PAD, padAtPos, quietSim, rel, run } from './helpers';
 import { TOWERS } from '../../src/sim/config/towers';
+import { BOSS_TOWER_SHARE } from '../../src/sim/systems/nests';
 
 const PAD = padAtPos(quietSim(), GATE_PAD.x, GATE_PAD.z);
 const build: Command = { type: 'build', playerId: 0, padId: PAD, tower: 'frost' };
@@ -27,7 +28,7 @@ describe('monsters and towers', () => {
     const { s, p, pad } = withTower();
     p.pos = rel(pad, 12, 0);
     spawnEnemy(s, 'tank', rel(pad, -2, -2));
-    const events = run(s, 600);
+    const events = run(s, 1500);
     expect(events.some(e => e.type === 'towerDestroyed')).toBe(true);
     expect(s.towers).toHaveLength(0);
   });
@@ -59,7 +60,7 @@ describe('monsters and towers', () => {
     expect(tower.hp).toBe(tower.maxHp);
     s.blasts.push({ id: s.nextId++, pos: { ...pad }, radius: 1.5, createdAt: s.tick, at: s.tick + 1, damage: 10, towers: true });
     run(s, 3);
-    expect(tower.hp).toBe(tower.maxHp - 10);
+    expect(tower.hp).toBe(tower.maxHp - 10 * BOSS_TOWER_SHARE);
   });
 });
 

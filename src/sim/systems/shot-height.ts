@@ -9,7 +9,7 @@ import { witchAloft } from './witch';
  * fire. So a shot from a jetpack comes down onto a monster, a shot from the floor goes up to a rival on a
  * jetpack, and between two flyers it stays up. In versus that decides who is hit: a shot on its way along the
  * floor passes under a flyer, one that is up in the air passes over those on the ground. (Monsters are hit at
- * any height.)
+ * any height, but for a shot clearly over their heads: see overHead in combat.ts.)
  *
  * In first person the view has a tilt, and it comes along with the aim (`Player.aimPitch`). A shot with nothing
  * in its line of fire then leaves along the view: up into the air, level, or into the floor ahead. So does one
