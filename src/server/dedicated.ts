@@ -46,7 +46,7 @@ export class DedicatedServer {
     if (isCoop(cfg.mode) && (cfg.monsters || cfg.teams)) this.log('note: --monsters and --teams are for versus');
     if ((isCoop(cfg.mode) || cfg.mode === 'gungame') && cfg.keep !== 'none') this.log(`note: --keep does nothing in ${cfg.mode}${cfg.mode === 'gungame' ? ', whose ladder decides the weapon after a fall' : ', it is for versus'}`);
     if (cfg.coinop && (isCoop(cfg.mode) || cfg.mode === 'coinop')) this.log(`note: --coinop does nothing in ${cfg.mode}${cfg.mode === 'coinop' ? ', which has the coin-op rules already' : ', it is for versus'}`);
-    if ((cfg.mode === 'coop' || cfg.mode === 'endless') && cfg.map) this.log(`note: --map does nothing in ${cfg.mode}, which brings its own floors`);
+    if (cfg.mode === 'coop' && cfg.map) this.log(`note: --map does nothing in ${cfg.mode}, which brings its own floors`);
   }
 
   /** 0..1, like Math.random, but from the server's seed */

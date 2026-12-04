@@ -14,10 +14,10 @@ import { damagePlayer, FLING, keptOut, knockDown } from './player';
 import { parkedVehicles, VEHICLES } from './vehicles';
 import { witchAloft } from './witch';
 
-export function spawnEnemy(s: SimState, kind: EnemyKind, pos: Vec2, opts: { hordeId?: number; elite?: boolean } = {}): Enemy {
+export function spawnEnemy(s: SimState, kind: EnemyKind, pos: Vec2, opts: { hordeId?: number; elite?: boolean; /** tougher than usual (Lane Defense's later waves) */ hpFactor?: number } = {}): Enemy {
   const def = ENEMIES[kind];
   const elite = opts.elite ?? false;
-  const hp = def.hp * (elite ? ELITE.hp : 1) * hpScale(s);
+  const hp = def.hp * (elite ? ELITE.hp : 1) * hpScale(s) * (opts.hpFactor ?? 1);
   const e: Enemy = {
     id: s.nextId++,
     kind,
@@ -61,8 +61,45 @@ export const LANE_MARCH = { aggro: 6 };
 const marchFields = new WeakMap<object, Int16Array>();
 function marchField(s: SimState): Int16Array {
   let f = marchFields.get(s.map);
-  if (!f) marchFields.set(s.map, (f = buildFlowField(s.map, [s.map.elevator], BLOCKS_ENEMY)));
+  if (!f) marchFields.set(s.map, (f = keepOffWalls(s.map)));
   return f;
+}
+
+/**
+ * The way to the cabinet, as a flow field that keeps off walls: a tile beside something in the way costs more, so
+ * the march goes down the middle of a gap and a big monster does not catch its shoulder on a corner (the plain
+ * field runs along the edge, where a tank gets stuck).
+ */
+function keepOffWalls(m: SimState['map']): Int16Array {
+  const plain = buildFlowField(m, [m.elevator], BLOCKS_ENEMY);
+  const blocked = (x: number, z: number) => x < 0 || z < 0 || x >= m.w || z >= m.h || BLOCKS_ENEMY(m.tiles[z * m.w + x]);
+  const cost = (i: number) => {
+    const x = i % m.w, z = Math.floor(i / m.w);
+    for (let oz = -1; oz <= 1; oz++) for (let ox = -1; ox <= 1; ox++) if ((ox || oz) && blocked(x + ox, z + oz)) return 4;
+    return 1;
+  };
+  const field = new Int16Array(m.w * m.h).fill(-1);
+  // Dijkstra with buckets (the costs are small whole numbers), over the tiles the plain field reaches
+  const buckets: number[][] = [];
+  const start = Math.floor(m.elevator.z) * m.w + Math.floor(m.elevator.x);
+  const best = new Int32Array(m.w * m.h).fill(0x7fffffff);
+  best[start] = 0;
+  buckets[0] = [start];
+  for (let d = 0; d < buckets.length; d++) {
+    for (const i of buckets[d] ?? []) {
+      if (field[i] !== -1) continue;
+      field[i] = Math.min(d, 0x7ffe);
+      const x = i % m.w;
+      for (const j of [x > 0 ? i - 1 : -1, x < m.w - 1 ? i + 1 : -1, i - m.w, i + m.w]) {
+        if (j < 0 || j >= field.length || plain[j] < 0 || field[j] !== -1) continue;
+        const nd = d + cost(j);
+        if (nd >= best[j]) continue;
+        best[j] = nd;
+        (buckets[nd] ??= []).push(j);
+      }
+    }
+  }
+  return field;
 }
 
 function unit(from: Vec2, to: Vec2): Vec2 {
@@ -312,6 +349,8 @@ function think(s: SimState, e: Enemy, horde: Horde | undefined, players: Player[
         startWindup(s, e, p.pos, SHOOTER.windupTicks, 'windup');
         return still;
       }
+      // (on the lane it shoots on the way, but never stops or backs off: the waves behind it would wait)
+      if (marching) return chase;
       if (los && d < SHOOTER.min) return { dir: unit(p.pos, e.pos), factor: 1 };
       return !los || d > SHOOTER.max ? chase : still;
     case 'bomber':
@@ -343,10 +382,12 @@ function think(s: SimState, e: Enemy, horde: Horde | undefined, players: Player[
         startWindup(s, e, p.pos, MONKEY.windupTicks, 'windup');
         return still;
       }
+      if (marching) return chase;
       if (los && d < MONKEY.min) return { dir: unit(p.pos, e.pos), factor: 1 };
       return !los || d > MONKEY.max ? chase : still;
     case 'healer':
-      // stays behind the others: backs off when a player comes close
+      // stays behind the others: backs off when a player comes close (on the lane it marches with them)
+      if (marching) return chase;
       if (los && d < HEALER.keepAway) return { dir: unit(p.pos, e.pos), factor: 1 };
       return !los || d > HEALER.keepAway + 2 ? chase : still;
     case 'teleporter':

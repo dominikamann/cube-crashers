@@ -194,8 +194,8 @@ describe('the dedicated server', () => {
     expect(host.sim!.versus?.mode).toBe('team');
   });
 
-  it('a server can run the other co-op games too: Boss Brawl, Boss Rush, Endless', () => {
-    for (const [mode, run_] of [['brawl', 'brawl'], ['bossrush', 'bossrush'], ['endless', 'endless']] as const) {
+  it('a server can run the other co-op games too: Boss Brawl, Boss Rush, Lane Defense', () => {
+    for (const [mode, run_] of [['brawl', 'brawl'], ['bossrush', 'bossrush'], ['lane', 'lane']] as const) {
       const { host, cs, run } = setup({ mode, bots: 4 }, 2);
       cs[0].setReady(true);
       cs[1].setReady(true);

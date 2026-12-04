@@ -325,9 +325,9 @@ export function createHud(root: HTMLElement, onShop: ShopActions): Hud {
       // only floors with nests have an alarm
       alarmBox.style.display = s.run.stage === 'floor' && s.nests.length > 0 ? '' : 'none';
       // in versus the score is the race at the top; the box keeps only the coins (for towers)
-      // the score only where it is the goal (Endless); everywhere else the box is one line of coins, and the
+      // the score only where it is the goal (Lane Defense); everywhere else the box is one line of coins, and the
       // score is on the result screen
-      const showScore = !s.versus && (s.run.mode === 'endless' || s.run.mode === 'lane');
+      const showScore = !s.versus && s.run.mode === 'lane';
       scoreText.textContent = showScore ? t('hud.score', { score: s.score }) : '';
       scoreText.style.display = showScore ? '' : 'none';
       if (p.coins !== lastCoins) {
@@ -465,9 +465,6 @@ export function createHud(root: HTMLElement, onShop: ShopActions): Hud {
             // only a rising alarm is a warning; a destroyed nest lowers it and gets its own message
             if (e.level > lastAlarm) toast(e.level >= ALARM_MAX ? t('toast.overload') : t('toast.alarm', { level: e.level }), 'warn');
             lastAlarm = e.level;
-            break;
-          case 'nestAppeared':
-            toast(t('toast.nestBack'), 'warn');
             break;
           case 'bossSpawn':
             // (he does not arrive, he joins)
@@ -688,10 +685,10 @@ export function createHud(root: HTMLElement, onShop: ShopActions): Hud {
           introMode.textContent = `${level} · ${floorName}`;
           introHint.textContent = t('bossrush.sub');
         } else {
-          introRule.textContent = t(mode === 'run' ? 'mode.run' : mode === 'endless' ? 'mode.endless' : mode === 'lane' ? 'mode.lane' : 'mode.quick');
+          introRule.textContent = t(mode === 'run' ? 'mode.run' : mode === 'lane' ? 'mode.lane' : 'mode.quick');
           introMode.textContent = mode === 'run' ? t('intro.floor', { level, n: s.run.floor + 1, of: s.run.floors.length, name: floorName }) : `${level} · ${floorName}`;
           // (the Town has a goal of its own: the Schrättele and every little one, then the elevator)
-          introHint.textContent = s.map.id === 'waldsee' ? t('intro.townHint') : t(mode === 'run' ? 'mode.runHint' : mode === 'endless' ? 'mode.endlessHint' : mode === 'lane' ? 'mode.laneHint' : 'mode.quickHint');
+          introHint.textContent = s.map.id === 'waldsee' ? t('intro.townHint') : t(mode === 'run' ? 'mode.runHint' : mode === 'lane' ? 'mode.laneHint' : 'mode.quickHint');
         }
         const shown = counting ? String(Math.ceil(s.countdown! / TICK_RATE)) : t('versus.go');
         if (shown !== introShown) {

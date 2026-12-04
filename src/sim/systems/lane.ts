@@ -27,20 +27,37 @@ export const LANE = {
    */
   endless: {
     firstTicks: 3 * TICK_RATE,
-    gapTicks: 8 * TICK_RATE,
-    gapMinTicks: 4 * TICK_RATE,
+    gapTicks: 6 * TICK_RATE,
+    gapMinTicks: 3 * TICK_RATE,
     gapStepTicks: Math.round(0.15 * TICK_RATE),
     /** the lane is clear: the next wave comes this soon */
-    clearTicks: 2 * TICK_RATE,
+    clearTicks: 4 * TICK_RATE,
     /** after the shop */
     resumeTicks: 3 * TICK_RATE,
     /** the last wave before the shop is beaten: this long to pick up its coins before the shop opens */
     shopGraceTicks: 3 * TICK_RATE,
+    /** the last wave before the shop is all out, but some of it never gets anywhere (stuck, hiding): the shop opens
+     *  this long after anyway, and what is left goes on after it */
+    shopWaitTicks: 30 * TICK_RATE,
     shopEvery: 5,
     bigEvery: 10,
     /** monsters come out at the top this many at a time, this often */
-    trickle: 2,
-    trickleTicks: 12,
+    trickle: 3,
+    trickleTicks: 10,
+    /** how many a wave has: `size` and `perWave` more for every wave before it (then scaled by team and difficulty) */
+    size: 12,
+    perWave: 3,
+    /** never fewer than this share of it, even on Ultra Low */
+    minScale: 0.85,
+    /** every wave's monsters are this much tougher than the wave before's */
+    hpPerWave: 0.06,
+    /** the top of the lane, round its starting points: a wave comes out a few at a time while fewer than `crowd`
+     *  monsters stand there, and the next wave waits until the one before is out and at most `settled` are left there */
+    topReach: 6,
+    crowd: 6,
+    settled: 3,
+    /** but never for longer than this: whatever stands at the top for good (stuck, held up) does not stop the waves */
+    topWaitTicks: 10 * TICK_RATE,
     /** points for every wave that sets off, times its number */
     wavePoints: 25,
   },
@@ -167,15 +184,17 @@ export function updateLane(s: SimState): void {
 
 /** what wave `n` (from 0) of the mode of its own brings: the minigame's waves, ever bigger, with more elites and a heavy one at the head of every tenth */
 export function endlessWave(s: SimState, n: number): { kind: EnemyKind; elite: boolean }[] {
+  const E = LANE.endless;
+  // the minigame's mix of each wave (its heavy extras included), in numbers of its own
   const kinds = laneWave(n);
-  const count = Math.max(3, Math.round(kinds.length * Math.max(LANE.minScale, hordeScale(s))));
+  const count = Math.max(kinds.length, Math.round((E.size + E.perWave * n) * Math.max(E.minScale, hordeScale(s))));
   // from wave 11 on the last one is an elite, from 21 every fifth, from 31 every third
   const every = n >= 30 ? 3 : n >= 20 ? 5 : 0;
   const out = Array.from({ length: count }, (_, i) => ({ kind: kinds[Math.floor((i * kinds.length) / count)], elite: (n >= 10 && i === count - 1) || (every > 0 && i % every === every - 1) }));
   // every tenth wave: heavy ones in front, more of them the further the defence has come
   if ((n + 1) % LANE.endless.bigEvery === 0) {
     const heavy: EnemyKind[] = ['croc', 'trex', 'tank', 'rammer'];
-    const big = Array.from({ length: (n + 1) / LANE.endless.bigEvery }, (_, i) => ({ kind: heavy[i % heavy.length], elite: true }));
+    const big = Array.from({ length: (n + 1) / E.bigEvery }, (_, i) => ({ kind: heavy[i % heavy.length], elite: true }));
     out.unshift(...big);
   }
   return out;
@@ -189,18 +208,31 @@ function updateEndless(s: SimState, lane: LaneState): void {
   }
   const E = LANE.endless;
   const queue = (lane.queue ??= []);
-  // the wave comes out at the top a few at a time, from the lane's starting points in turn
-  if (queue.length > 0 && s.tick % E.trickleTicks === 0) {
+  // how many monsters still stand at the top of the lane, round its starting points
+  const atTop = s.enemies.filter(e => s.map.waypoints.some(w => dist(e.pos, w) <= E.topReach)).length;
+  // the wave comes out at the top a few at a time, from the lane's starting points in turn (not into a crowd)
+  // (a crowd that does not clear for `topWaitTicks` is stuck there: the rest of this wave comes out all the same)
+  if (queue.length > 0 && atTop >= E.crowd && !lane.pushOn) {
+    lane.crowdSince ??= s.tick;
+    if (s.tick - lane.crowdSince >= E.topWaitTicks) lane.pushOn = true;
+  } else delete lane.crowdSince;
+  if (queue.length > 0 && s.tick % E.trickleTicks === 0 && (atTop < E.crowd || lane.pushOn)) {
     for (let i = 0; i < E.trickle && queue.length > 0 && s.enemies.length < ENEMY_CAP; i++) {
       const next = queue.shift()!;
       const from = s.map.waypoints[(lane.waves * 7 + queue.length) % s.map.waypoints.length];
-      spawnEnemy(s, next.kind, { x: from.x + s.rng.range(-1, 1), z: from.z + s.rng.range(0, 1.5) }, { elite: next.elite });
+      spawnEnemy(s, next.kind, { x: from.x + s.rng.range(-1, 1), z: from.z + s.rng.range(0, 1.5) }, { elite: next.elite, hpFactor: 1 + E.hpPerWave * Math.max(0, lane.waves - 1) });
     }
   }
   const clear = queue.length === 0 && s.enemies.length === 0;
   if (lane.shopNext) {
     // the last wave before the shop is beaten: a moment to pick up its coins, then the shop opens
-    if (!clear) {
+    if (queue.length > 0) {
+      lane.nextAt = Number.MAX_SAFE_INTEGER;
+      return;
+    }
+    // (from the moment the wave is all out: the shop at the latest this long after)
+    lane.shopBy ??= s.tick + E.shopWaitTicks;
+    if (!clear && s.tick < lane.shopBy) {
       lane.nextAt = Number.MAX_SAFE_INTEGER;
       return;
     }
@@ -213,8 +245,11 @@ function updateEndless(s: SimState, lane: LaneState): void {
   // the lane is clear: no need to wait for the clock
   if (clear && at - s.tick > E.clearTicks) lane.nextAt = s.tick + E.clearTicks;
   if (s.tick < (lane.nextAt ?? s.tick)) return;
+  // the wave before is out and has moved off down the lane: a wave of its own, not a heap on the last one
+  if (queue.length > 0 || (atTop > E.settled && s.tick - (lane.nextAt ?? s.tick) < E.topWaitTicks)) return;
   const n = lane.waves++;
   queue.push(...endlessWave(s, n));
+  lane.pushOn = false;
   s.score += E.wavePoints * (n + 1);
   s.events.push({ type: 'laneWave', n: n + 1, big: (n + 1) % E.bigEvery === 0 });
   if ((n + 1) % E.shopEvery === 0) lane.shopNext = true;
@@ -228,6 +263,7 @@ function updateEndless(s: SimState, lane: LaneState): void {
  */
 function openLaneShop(s: SimState, lane: LaneState): void {
   lane.shopNext = false;
+  delete lane.shopBy;
   lane.nextAt = Number.MAX_SAFE_INTEGER;
   const standing = s.players.filter(p => !p.out);
   for (const c of s.coins) {

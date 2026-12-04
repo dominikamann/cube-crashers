@@ -64,7 +64,7 @@ describe('lane defense as a mode of its own', () => {
     parkAway(s);
     s.players[0].pos = { x: 3.5, z: 12.5 };
     const core = laneCore(s.map);
-    const e = spawnEnemy(s, 'hunter', { x: core.x, z: core.z - 20 });
+    const e = spawnEnemy(s, 'hunter', { x: core.x, z: core.z - 12 });
     const before = core.z - e.pos.z;
     run(s, 60);
     expect(core.z - e.pos.z).toBeLessThan(before - 2);
@@ -146,6 +146,50 @@ describe('lane defense as a mode of its own', () => {
     const s = createSim(floor01, 3, { mode: 'lane' });
     expect(s.map.id).toBe('lane');
     expect(s.run.stage).toBe('lane');
+  });
+
+  it('on every lane even a big monster from every starting point gets to the cabinet', () => {
+    for (const m of MAPS)
+      for (const w of m.waypoints) {
+        const s = laneMode(m);
+        parkAway(s);
+        // the player out of the game for the moment: nobody draws the monster off its way
+        s.players[0].downUntil = Number.MAX_SAFE_INTEGER;
+        s.run.lane!.nextAt = Number.MAX_SAFE_INTEGER;
+        const e = spawnEnemy(s, 'tank', { ...w }, { elite: true });
+        let reached = false;
+        for (let i = 0; i < 90 * 60 && !reached; i++) {
+          stepSim(s, []);
+          reached = !s.enemies.some(x => x.id === e.id) && s.run.lane!.coreHp < LANE.coreHp;
+        }
+        expect(reached, `${m.id} from ${w.x},${w.z}`).toBe(true);
+      }
+  });
+
+  it('a monster stuck for good does not hold the shop back for ever', () => {
+    const s = laneMode();
+    parkAway(s);
+    s.run.lane!.shopNext = true;
+    s.run.lane!.queue = [];
+    s.enemies = [];
+    const e = spawnEnemy(s, 'blob', { x: 9.5, z: 10.5 });
+    e.speed = 0;
+    run(s, LANE.endless.shopWaitTicks + LANE.endless.shopGraceTicks + 5);
+    expect(s.run.stage).toBe('shop');
+  });
+
+  it('monsters stuck at the top for good hold up neither the wave coming out nor the next one', () => {
+    const s = laneMode();
+    parkAway(s);
+    s.players[0].downUntil = Number.MAX_SAFE_INTEGER;
+    const top = s.map.waypoints[1];
+    for (let i = 0; i < 6; i++) {
+      const e = spawnEnemy(s, 'blob', { x: top.x + (i % 3) - 1, z: top.z + 2 + Math.floor(i / 3) });
+      e.speed = 0;
+    }
+    s.run.lane!.nextAt = s.tick;
+    const events = run(s, 60 * 60);
+    expect(events.filter(e => e.type === 'laneWave').length).toBeGreaterThanOrEqual(3);
   });
 
   it('every tenth wave has heavy elites at its head, and later waves bring more elites', () => {

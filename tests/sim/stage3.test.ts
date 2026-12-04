@@ -3,7 +3,6 @@ import { floor01 } from '../../src/sim/config/floor01';
 import { BLOCKS_WALKER, isFree, Tile, tileAt } from '../../src/sim/map/tilemap';
 import { createSim, stepSim } from '../../src/sim/sim';
 import { spawnEnemy } from '../../src/sim/systems/enemies';
-import { HOLD_TICKS } from '../../src/sim/config/balance';
 import { addVehicle, VEHICLES } from '../../src/sim/systems/vehicles';
 import { ENEMIES } from '../../src/sim/config/enemies';
 import type { Command, SimState, Vec2 } from '../../src/sim/types';
@@ -87,35 +86,3 @@ describe('hoverboard', () => {
   });
 });
 
-describe('endless mode', () => {
-  function endless(): SimState {
-    const s = createSim(floor01, 4, { mode: 'endless' });
-    s.enemies = [];
-    s.hordes = [];
-    s.players[0].invulnUntil = 1e9;
-    return s;
-  }
-
-  it('brings destroyed nests back after 60 seconds and never opens the elevator', () => {
-    const s = endless();
-    const n = s.nests[0];
-    n.state = 'planted';
-    n.progress = HOLD_TICKS - 1;
-    s.players[0].pos = { x: n.pos.x + 1, z: n.pos.z };
-    stepSim(s, []);
-    expect(n.state).toBe('destroyed');
-    for (const x of s.nests) x.state = 'destroyed';
-    stepSim(s, []);
-    expect(s.elevatorOpen).toBe(false);
-    run(s, 60 * 60 + 5);
-    expect(s.nests.some(x => x.state === 'idle')).toBe(true);
-  });
-
-  it('lets the alarm climb past 5', () => {
-    const s = endless();
-    s.alarm.level = 5;
-    s.alarm.nextAt = s.tick + 1;
-    run(s, 3);
-    expect(s.alarm.level).toBe(6);
-  });
-});

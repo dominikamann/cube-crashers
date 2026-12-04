@@ -45,8 +45,6 @@ import { spreadWitchlings } from './witch';
 
 const eliteBonus = (s: SimState) => floorDef(s.map.id)?.eliteBonus ?? 0;
 
-const ENDLESS_NEST_RESPAWN_TICKS = 3600;
-const ENDLESS_ALARM_MAX = 9;
 
 function alarmTicks(s: SimState): number {
   return Math.round(ALARM_TICKS / DIFFICULTY[s.difficulty].alarmSpeed);
@@ -181,9 +179,8 @@ export function setupFloor(s: SimState): void {
   const far = shuffled(s, s.map.waypoints.filter(w => dist(w, s.map.spawn) > START_CLEAR_RADIUS + 3));
   for (const w of far.slice(0, ROAMING_HORDES)) spawnHorde(s, w, roamingComp(s), { eliteChance: 0.25 + eliteBonus(s) });
   s.look = s.theme === 'neon' ? 'night' : 'day';
-  const rationed = s.run.mode !== 'endless';
-  if (rationed) s.eliteCrates = DIFFICULTY[s.difficulty].crates.elites;
-  placeStartCrates(s, rationed ? DIFFICULTY[s.difficulty].crates.start : undefined);
+  s.eliteCrates = DIFFICULTY[s.difficulty].crates.elites;
+  placeStartCrates(s, DIFFICULTY[s.difficulty].crates.start);
   placeStartKarts(s);
   placeStartJetpack(s);
   s.nextPowerupAt = s.tick + POWERUP.firstTicks;
@@ -205,17 +202,13 @@ function destroyNest(s: SimState, n: Nest): void {
   dropCoins(s, n.pos, NEST_BLAST.coins);
   // every nest leaves coins; in a run every second one a crate as well, the first one first
   const fallen = s.nests.filter(x => x.state === 'destroyed').length;
-  if (s.run.mode === 'endless' || (fallen - 1) % NEST_CRATE_EVERY === 0) s.crates.push({ id: s.nextId++, pos: { ...clearSpot(s, { x: n.pos.x, z: n.pos.z + 1.5 }) } });
+  if ((fallen - 1) % NEST_CRATE_EVERY === 0) s.crates.push({ id: s.nextId++, pos: { ...clearSpot(s, { x: n.pos.x, z: n.pos.z + 1.5 }) } });
   if (s.alarm.level > 0) {
     s.alarm.level--;
     s.events.push({ type: 'alarmChanged', level: s.alarm.level });
   }
   s.alarm.nextAt = s.tick + alarmTicks(s);
   for (const p of s.players) p.safePoint = { ...n.pos };
-  if (s.run.mode === 'endless') {
-    n.respawnAt = s.tick + ENDLESS_NEST_RESPAWN_TICKS;
-    return;
-  }
   if (s.nests.every(x => x.state === 'destroyed')) {
     // the doors open, but on some floors a wild boss now waits in front of them
     releaseWildBoss(s);
@@ -282,7 +275,6 @@ export function updateNests(s: SimState, intents: Map<number, Intent>): void {
   }
 
   for (const n of s.nests) {
-    if (n.state === 'destroyed' && n.respawnAt !== undefined && s.tick >= n.respawnAt) respawnNest(s, n);
     if (n.state === 'idle') {
       if (s.tick < n.nextSpawnAt) continue;
       n.nextSpawnAt = s.tick + Math.round(NEST_SPAWN_TICKS / (1 + 0.25 * s.alarm.level));
@@ -330,17 +322,6 @@ function sendHunters(s: SimState): void {
   }
 }
 
-/** Endless mode: a destroyed nest grows back on a free spot away from the players. */
-function respawnNest(s: SimState, n: Nest): void {
-  const used = new Set(s.nests.filter(x => x !== n && x.state !== 'destroyed').map(x => x.spotId));
-  const free = s.map.nestSpots.filter(sp => !used.has(sp.id) && s.players.every(p => dist(p.pos, sp.pos) > 15));
-  if (free.length === 0) return;
-  const spot = s.rng.pick(free);
-  Object.assign(n, { spotId: spot.id, pos: { ...spot.pos }, state: 'idle', progress: 0, nextSpawnAt: s.tick + NEST_SPAWN_TICKS, nextRushAt: 0, respawnAt: undefined });
-  spawnHorde(s, besideNest(s, n), roamingComp(s, GUARD_FACTOR));
-  s.events.push({ type: 'nestAppeared', id: n.id, pos: { ...n.pos } });
-}
-
 export function updateBlasts(s: SimState): void {
   s.blasts = s.blasts.filter(b => {
     if (s.tick < b.at) {
@@ -372,8 +353,7 @@ export function updateBlasts(s: SimState): void {
 }
 
 export function updateAlarm(s: SimState): void {
-  // endless keeps climbing past the overload, so the hordes keep growing
-  const max = s.run.mode === 'endless' ? ENDLESS_ALARM_MAX : ALARM_MAX;
+  const max = ALARM_MAX;
   if (s.tick >= s.alarm.nextAt) {
     if (s.alarm.level < max) {
       s.alarm.level++;

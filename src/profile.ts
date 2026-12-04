@@ -9,7 +9,6 @@ export const UNLOCKS = [
   { id: 'bomb', kind: 'weapon', cost: 6 },
   { id: 'roller', kind: 'vehicle', cost: 8 },
   { id: 'hoverboard', kind: 'vehicle', cost: 8 },
-  { id: 'endless', kind: 'mode', cost: 12 },
   // a character for the end of the game: its boss has to be beaten first, then it can be bought
   { id: 'babyDino', kind: 'character', cost: 50, boss: 'rex' },
 ] as const;
@@ -101,11 +100,12 @@ export function ticketsForRun(r: { score: number; floors: number; difficulty: Di
   return Math.max(1, Math.round(base * DIFF_FACTOR[r.difficulty]));
 }
 
-/** Rewards beyond tickets: beating the Tower Run unlocks Endless. Returns what was newly unlocked. */
-export function rewardForRun(p: Profile, r: { mode: string; won: boolean }): UnlockId[] {
-  if (r.mode !== 'run' || !r.won || p.unlocked.includes('endless')) return [];
-  p.unlocked.push('endless');
-  return ['endless'];
+/**
+ * Rewards beyond tickets, for a result: nothing at the moment (Endless used to be one, until it left the game).
+ * Returns what was newly unlocked.
+ */
+export function rewardForRun(_p: Profile, _r: { mode: string; won: boolean }): UnlockId[] {
+  return [];
 }
 
 /** the boss that has to be beaten before `id` can be bought, if it is still standing */

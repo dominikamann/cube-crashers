@@ -124,7 +124,7 @@ from the copyright holder. For commercial licensing, publishing or platform enqu
 - [Boss Rush](#boss-rush)
 - [Daily Run](#daily-run)
 - [Lane Defense](#lane-defense)
-- [Unlocks and endless mode](#unlocks-and-endless-mode)
+- [Unlocks](#unlocks)
 - [Settings and graphics](#settings-and-graphics)
 - [Playing together on the LAN](#playing-together-on-the-lan)
 - [Online Multiplayer and dedicated servers](#online-multiplayer-and-dedicated-servers)
@@ -201,7 +201,6 @@ See [Development](#development). You need Node.js 20 or newer.
    - **Lane Defense**: monsters storm down a lane, wave after wave, until your arcade cabinet falls (see
      [Lane Defense](#lane-defense)).
    - **Versus**: players against players, with bots to fill up (see [Versus](#versus-players-against-players)).
-   - **Endless**: once unlocked (see [Unlocks](#unlocks-and-endless-mode)).
    - Under **Tower Run** you also find the **Daily Run** and the **Boss Rush**; **LAN party** and **Online
      Multiplayer** are next to the tiles.
 
@@ -412,9 +411,9 @@ Four lanes, each in the look of a world (pick one, or **Random** for a new one e
 | **Jungle Fork** | Two trails come down either side of a wall of trees and meet in front of the cabinet; tall grass hides what comes. |
 | **Server Belt** | Cooling fans blow everything toward the cabinet: on the belts the monsters come faster, and you are pushed back. |
 
-## Unlocks and endless mode
+## Unlocks
 
-Beating the Tower Run unlocks **Endless mode** right away. After every run you earn **tickets** (from your score, the floors you cleared and the difficulty). Spend them
+After every run you earn **tickets** (from your score, the floors you cleared and the difficulty). Spend them
 under **Unlocks** on the title screen:
 
 | Unlock | What it is |
@@ -422,7 +421,6 @@ under **Unlocks** on the title screen:
 | Joystick Boomerang, Disco Ball, Banana Mine, Party Bomb | Weapons that are locked at the start and then show up in crates |
 | **Steamroller** | Slow, very tough, crushes everything it touches; no ramp jumps |
 | **Hoverboard** | Fast, floats over glitch floor and low walls, fragile, does not ram |
-| **Endless mode** | Arcade Plaza without an end: destroyed nests come back elsewhere after 60 seconds and the alarm keeps climbing. Own high score list. |
 
 Progress is saved on your computer. On the LAN, everything any player in the lobby has unlocked is available to
 the whole team.
@@ -465,8 +463,7 @@ Up to **10 players** on the same network (Wi-Fi or cable), all with the desktop 
 1. *Settings → Your name*: enter a name (it is shown to the others).
 2. Click **LAN party → Host LAN game** (the card on the right). Your game shows up on the network automatically.
 3. In the lobby:
-   - **Game**: pick what to play: **Tower Run**, **Single floor**, **Boss Rush**, **Boss Brawl**, **Lane Defense**, **Endless**
-     (once unlocked) or **Versus**. Nothing starts yet.
+   - **Game**: pick what to play: **Tower Run**, **Single floor**, **Boss Rush**, **Boss Brawl**, **Lane Defense** or **Versus**. Nothing starts yet.
    - **Map** and **Difficulty**: a Single floor, the Boss Rush, the Boss Brawl and Lane Defense let you pick the map (click
      the button to go on to the next one); every co-op game has its difficulty next to it.
    - **Versus**: **Change…** opens the match setup (or **Let everyone vote** between two matches for 30
@@ -559,7 +556,7 @@ docker run -d -p 47800:47800 ghcr.io/dominikamann/cube-crashers-server --mode ca
 |---|---|---|
 | `--name <text>` | Name in the server list | Cube Crashers Server |
 | `--port <number>` | Port the server listens on | 47800 |
-| `--mode <mode>` | Versus: `discovery` (all rules in turn), `gungame`, `coinop`, `score`, `king`, `conquest`, `rounds`, `capture`, or your own list of rules, comma apart, played in turn (`capture,conquest,king`; with `--teams` all as red against blue, monsters only with `--monsters`). Co-op: `coop` (the Tower Run), `quick` (a Single floor), `brawl` (Boss Brawl), `bossrush`, `endless` or `lane` (Lane Defense) | discovery |
+| `--mode <mode>` | Versus: `discovery` (all rules in turn), `gungame`, `coinop`, `score`, `king`, `conquest`, `rounds`, `capture`, or your own list of rules, comma apart, played in turn (`capture,conquest,king`; with `--teams` all as red against blue, monsters only with `--monsters`). Co-op: `coop` (the Tower Run), `quick` (a Single floor), `brawl` (Boss Brawl), `bossrush` or `lane` (Lane Defense) | discovery |
 | `--map <map>` | The map; which ones fit depends on the mode, see [below](#maps) | see below |
 | `--teams` | Red against Blue for `score`, `king`, `conquest`, `rounds`, `coinop` (`capture` is always teams) | off |
 | `--bots <0-10>` | Bots fill every versus match up to this many players | 4 |
@@ -591,7 +588,7 @@ the ones that do.
 | `brawl` (Boss Brawl) | `arena`, `floor01`, `candy`, `neon`, `highway`, `rooftop`, `helipad`, `uplink`, `jungle`, `servers`, `underwater`, `waldsee`, or `random` (another one each match) | `arena` |
 | `bossrush` | `own` (each boss on its own floor), `random` (a random map for each boss), or one of the Boss Brawl's maps for all of them | `own` |
 | `lane` (Lane Defense) | `lane` (Neon Straight), `lane-zigzag` (Candy Switchback), `lane-fork` (Jungle Fork), `lane-belt` (Server Belt), or `random` | `random`: a new lane each game |
-| `coop`, `endless` | none: they bring their own floors | |
+| `coop` | none: it brings its own floors | |
 
 `waldsee` is **the Town**. It is walked in first person only: with `--view top` the rotations leave it out,
 the Schrättele's Boss Rush fight moves to the arena, a Tower Run does not go through it, and
@@ -675,7 +672,7 @@ come back (a click skips it; *Settings → Kill cam* switches it off).
 
 ## First-person view
 
-Press **V** (controller: **View**) to switch between the view from above and first person. Versus starts in
+Press **V** (controller: **View**) to switch between first person and the view from above. Every game starts in
 first person. The mouse turns and tilts the view (it is captured; **Esc** pauses and frees it), on a controller
 the right stick. **W** walks where you look. You see your weapon in hand; hotdogs and bombs land where the
 crosshair meets the ground, with a marker. In a kart you sit behind the wheel, on a hoverboard you see its nose.
@@ -837,7 +834,7 @@ once it is finished. Towers are solid: you walk round them, and work on them fro
 Tap `E` next to a kart to get in. Twice as fast as walking, rams monsters out of the way, keeps your weapons
 firing and protects you: hits damage the kart instead of you. Boost pads speed you up, ramps launch you over
 low walls. 20 seconds of fuel; comes back 45 seconds after it breaks. Once unlocked, the **Steamroller** and
-the **Hoverboard** appear on the map as well (see [Unlocks](#unlocks-and-endless-mode)).
+the **Hoverboard** appear on the map as well (see [Unlocks](#unlocks)).
 
 Now and then a **unicorn** trots in on its own ("A unicorn appeared!"). Ride it like a kart: faster than one,
 it leaps off ramps, spears monsters with its horn and leaves a rainbow behind. It never runs out of steam, but
@@ -919,7 +916,7 @@ half as fast while a boss is after you.
 On every level, a crowd of monsters around you hurts less than the sum of its members: the strongest one hits in
 full, every further one at 30 %.
 
-The best five scores are kept per difficulty; endless mode and Lane Defense have their own lists.
+The best five scores are kept per difficulty; Lane Defense, the Boss Rush and the Boss Brawl have their own lists.
 
 ---
 
@@ -1039,7 +1036,7 @@ docs/         gameplay GIF and screenshots
 - [x] A different minigame between the floors: Kart Rally, Lane Defense, Glitch Maze
 - [x] Neon Highway
 - [x] Versus for up to 10 (alone with bots or on the LAN): Score Race, Last Cube Standing, King of the Cube, Zone Conquest, Capture the Cube, Gun Game, Discovery, monsters on demand
-- [x] First-person view as a switch (and the default for versus)
+- [x] First-person view as a switch (the default for every game since 1.6.23)
 - [x] Dedicated server (Docker or Node) and Online Multiplayer with a shared server list
 - [x] Emotes and pings, for online play
 - [x] Coin-Op Chaos: a versus mode where a random rule changes every 30 seconds

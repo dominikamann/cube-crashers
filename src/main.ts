@@ -321,7 +321,7 @@ function startGame() {
       mode = 'lobby';
       drawHostLobby();
     },
-    startMode: (coop: 'quick' | 'brawl' | 'bossrush' | 'endless' | 'lane') => {
+    startMode: (coop: 'quick' | 'brawl' | 'bossrush' | 'lane') => {
       if (!host) return;
       lanBots = [];
       host.start(Number(params.get('seed')) || randomSeed(), host.difficulty, coop, coop === 'brawl' ? brawlMapFor(settings.brawlMap, Math.random, lanView === 'top') : coop === 'quick' ? settings.quickMap : coop === 'lane' ? laneMapFor(settings.laneMap, null) : undefined, coop === 'bossrush' ? rushMapsFor(settings.rushMap, BOSS_RUSH.length, Math.random, lanView === 'top') : undefined);
@@ -545,7 +545,6 @@ function startGame() {
       bossRush: () => newSoloGame('bossrush'),
       bossBrawl: () => newSoloGame('brawl'),
       quick: () => newSoloGame('quick'),
-      endless: () => newSoloGame('endless'),
       lane: () => newSoloGame('lane'),
       versus: () => newVersusGame(),
       host: () => void hostGame(),
@@ -786,7 +785,11 @@ function startGame() {
       document.body.classList.toggle('no-map', !settings.showMap);
       fpCross[1].style.display = fp1on && mode === 'playing' ? '' : 'none';
       fpClick.style.display = fp0on && mode === 'playing' && !replay && !padActive && fp0 === keyboard && document.pointerLockElement !== canvas ? '' : 'none';
-      if (mode !== 'playing' || padActive || !keyboard.firstPerson) lockPointer(false);
+      // (the shop is seen from above and bought from with the mouse: the pointer is free there, and caught again after it)
+      const inShop = view().run.stage === 'shop';
+      if (mode !== 'playing' || padActive || !keyboard.firstPerson || inShop) lockPointer(false);
+      else if (wasInShop) lockPointer(true);
+      wasInShop = inShop;
       renderer.setLookAhead(0, padActive);
       // the mouse player's camera leans by where the pointer sits on screen (no feedback loop)
       if (!padActive && mode === 'playing' && !fp0on) {
@@ -1008,7 +1011,7 @@ function startGame() {
       credits: s.credits,
       nestsDestroyed: s.nests.filter(n => n.state === 'destroyed').length,
       nests: s.nests.length,
-      best: dailyRun ? recordDaily(store, dailyRun, s.score) : recordScore(s.score, s.run.mode === 'endless' ? 'endless' : s.run.mode === 'lane' ? 'lane' : s.run.mode === 'bossrush' ? 'bossrush' : s.run.mode === 'brawl' ? 'brawl' : s.difficulty),
+      best: dailyRun ? recordDaily(store, dailyRun, s.score) : recordScore(s.score, s.run.mode === 'lane' ? 'lane' : s.run.mode === 'bossrush' ? 'bossrush' : s.run.mode === 'brawl' ? 'brawl' : s.difficulty),
       daily: dailyRun ?? undefined,
       tickets: earnTickets(s),
       unlocked: newUnlocks,
@@ -1025,6 +1028,8 @@ function startGame() {
     };
   }
 
+  /** the last frame was in the shop: the pointer was let go for it */
+  let wasInShop = false;
   /** the arena of the last versus match (the rotation picks another one) */
   let lastVersusMap: string | null = null;
   function finish(won: boolean) {
@@ -1087,16 +1092,15 @@ function startGame() {
     screens.hide();
     setHudVisible(true);
     mode = 'playing';
-    // versus is played in first person by default (V / View switches back); everything else from above
+    // every game starts in first person, as versus always has (V / View switches to the view from above)
     const s = view();
-    const versus = s.run.mode === 'versus';
     const aimOf = (id: number) => { const p = s.players.find(x => x.id === id); return p ? lookOf(p) : { x: 0, z: -1 }; };
     raceView.reset();
     townView.reset();
-    keyboard.setFirstPerson(versus, aimOf(localId()));
-    padCtl.setFirstPerson(versus, aimOf(localId()));
-    padCtl2.setFirstPerson(versus, aimOf(1));
-    if (versus && !padActive) lockPointer(true);
+    keyboard.setFirstPerson(true, aimOf(localId()));
+    padCtl.setFirstPerson(true, aimOf(localId()));
+    padCtl2.setFirstPerson(true, aimOf(1));
+    if (!padActive) lockPointer(true);
     loop.resume();
     frameCounter.reset();
     bossesUp = 0;

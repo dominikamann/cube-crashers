@@ -58,7 +58,7 @@ describe('profile', () => {
     expect(p.tickets).toBe(20 - cost);
     expect(buyUnlock(p, 'bomb')).toBe(false);
     p.tickets = 0;
-    expect(buyUnlock(p, 'endless')).toBe(false);
+    expect(buyUnlock(p, 'hoverboard')).toBe(false);
     expect(p.unlocked).toEqual(['bomb']);
   });
 });
@@ -143,13 +143,11 @@ describe('characters that have to be earned', () => {
 });
 
 describe('rewards', () => {
-  it('winning the Tower Run unlocks Endless once; other results do not', () => {
+  it('Endless is no reward any more: it is open to everyone on the LAN and servers', () => {
     const p = defaultProfile();
-    expect(rewardForRun(p, { mode: 'quick', won: true })).toEqual([]);
-    expect(rewardForRun(p, { mode: 'run', won: false })).toEqual([]);
-    expect(rewardForRun(p, { mode: 'run', won: true })).toEqual(['endless']);
-    expect(p.unlocked).toContain('endless');
     expect(rewardForRun(p, { mode: 'run', won: true })).toEqual([]);
+    expect(p.unlocked).not.toContain('endless');
+    expect(UNLOCKS.some(u => (u.id as string) === 'endless')).toBe(false);
   });
 
   it('a thank-you bonus pays once: 1 ticket for the credits, 10 for the sponsor button, and survives a reload', () => {

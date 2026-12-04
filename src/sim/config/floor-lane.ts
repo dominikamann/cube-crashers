@@ -18,12 +18,12 @@ for (const z of [12, 24, 36, 48]) {
   b.put('p', [2, z + 1], [W - 3, z + 1]);
 }
 // cover halfway: barriers with gaps
-b.fill(4, 7, 30, 30, '=');
-b.fill(11, 14, 30, 30, '=');
+b.fill(3, 7, 30, 30, '=');
+b.fill(11, 15, 30, 30, '=');
 b.fill(7, 11, 44, 44, '=');
 // glitch puddles to dodge near the top
-b.fill(4, 5, 16, 17, '~');
-b.fill(13, 14, 20, 21, '~');
+b.fill(5, 6, 16, 17, '~');
+b.fill(12, 13, 20, 21, '~');
 // the cabinet's corner at the bottom, players start in front of it
 b.put('E', [9, H - 4]);
 b.put('S', [9, H - 8]);
@@ -107,7 +107,7 @@ function belt(): string[] {
   t.fill(4, 5, 28, 44, 'D').fill(15, 16, 28, 44, 'D');
   t.fill(9, 11, 47, 54, 'D');
   // cable trays to shoot over, coolant spills
-  t.fill(4, 7, 25, 25, '=').fill(13, 16, 25, 25, '=');
+  t.fill(3, 7, 25, 25, '=').fill(13, 17, 25, 25, '=');
   t.fill(16, 17, 17, 18, '~').fill(3, 4, 53, 54, '~');
   t.put('*', [5, 8], [15, 8], [10, 36]);
   t.put('w', [5, 3], [10, 3], [15, 3]);

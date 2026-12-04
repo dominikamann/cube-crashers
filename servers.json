@@ -16,7 +16,7 @@
     {"name": "Coin-Op Chaos · new rule every 30s", "address": "92.6.84.87:47805"},
     {"name": "First Person · every match a new mode", "address": "92.6.84.87:47806"},
     {"name": "Boss Brawl · co-op against a boss", "address": "92.6.84.87:47807"},
-    {"name": "Endless · nests grow back, high score", "address": "92.6.84.87:47808"},
+    {"name": "Lane Defense · hard, 4 lanes", "address": "92.6.84.87:47808"},
     {"name": "Tower Run · hard", "address": "92.6.84.87:47809"}
   ]
 }

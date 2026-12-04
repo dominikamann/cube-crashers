@@ -28,7 +28,7 @@ export interface Settings {
   /** versus: how well the bots play */
   versusBots: Difficulty;
   /** the LAN host's pick in the lobby: which game Start begins */
-  lanGame: 'run' | 'quick' | 'bossrush' | 'brawl' | 'endless' | 'lane' | 'versus';
+  lanGame: 'run' | 'quick' | 'bossrush' | 'brawl' | 'lane' | 'versus';
   /** the lane of Lane Defense: a lane map id, or the random choice */
   laneMap: string;
   /** where the Boss Brawl is fought: a map id, or the random choice */
@@ -154,7 +154,7 @@ export function loadSettings(): Settings {
     if (typeof loaded.voices !== 'number' || !(loaded.voices >= 0 && loaded.voices <= 1)) loaded.voices = 1;
     if (!isCharacter(loaded.character)) loaded.character = null;
     if (!DIFFICULTIES.includes(loaded.versusBots)) loaded.versusBots = 'low';
-    if (!['run', 'quick', 'bossrush', 'brawl', 'endless', 'lane', 'versus'].includes(loaded.lanGame)) loaded.lanGame = 'run';
+    if (!['run', 'quick', 'bossrush', 'brawl', 'lane', 'versus'].includes(loaded.lanGame)) loaded.lanGame = 'run';
     if (!LANE_MAPS.includes(loaded.laneMap) && loaded.laneMap !== MAP_ROTATION) loaded.laneMap = MAP_ROTATION;
     if (!BRAWL_MAPS.includes(loaded.brawlMap) && loaded.brawlMap !== MAP_ROTATION) loaded.brawlMap = 'arena';
     if (!BRAWL_MAPS.includes(loaded.rushMap) && loaded.rushMap !== MAP_ROTATION) loaded.rushMap = RUSH_OWN;
@@ -184,8 +184,8 @@ export function saveSettings(s: Settings): void {
 }
 
 /** Adds a score to the local top 5 of this difficulty and returns the list (highest first). */
-export function recordScore(score: number, difficulty: Difficulty | 'endless' | 'bossrush' | 'brawl' | 'lane'): number[] {
-  let all: Partial<Record<Difficulty | 'endless' | 'bossrush' | 'brawl' | 'lane', number[]>> = {};
+export function recordScore(score: number, difficulty: Difficulty | 'bossrush' | 'brawl' | 'lane'): number[] {
+  let all: Partial<Record<Difficulty | 'bossrush' | 'brawl' | 'lane', number[]>> = {};
   try {
     const raw = JSON.parse(browserStore().getItem(SCORES_KEY) ?? '{}');
     // version 0.1 kept a single list: it becomes the Medium list
@@ -217,7 +217,7 @@ export interface RunSummary {
   difficulty: Difficulty;
   /** tickets earned for unlocks */
   tickets: number;
-  /** unlocks earned by this run (e.g. Endless for beating the Tower Run) */
+  /** unlocks earned by this run */
   unlocked: string[];
   won: boolean;
   mode: string;
@@ -239,7 +239,6 @@ export interface RunSummary {
 export interface ScreenActions {
   play(): void;
   quick(): void;
-  endless(): void;
   /** Lane Defense on its own: waves without end until the cabinet falls */
   lane(): void;
   versus(): void;
@@ -284,8 +283,8 @@ export interface JoinEntry {
 
 export interface LanActions {
   start(): void;
-  /** another co-op game with everyone in the lobby: the Boss Brawl, the Boss Rush, Endless */
-  startMode(mode: 'quick' | 'brawl' | 'bossrush' | 'endless' | 'lane'): void;
+  /** another co-op game with everyone in the lobby: a Single floor, the Boss Brawl, the Boss Rush, Lane Defense */
+  startMode(mode: 'quick' | 'brawl' | 'bossrush' | 'lane'): void;
   leave(): void;
   setDifficulty(d: Difficulty): void;
   connect(target: string): void;
@@ -494,7 +493,7 @@ export function createScreens(root: HTMLElement, actions: ScreenActions, setting
     if (versus) text(s, 'p', '', t('result.time', { time: `${m}:${sec}` }));
     else text(s, 'div', 'bigscore', t('result.score', { score: r.score }));
     if (r.best[0] === r.score && r.score > 0) text(s, 'p', 'newbest', t('result.newBest'));
-    for (const u of r.unlocked) text(s, 'p', 'newbest', t('result.unlocked', { name: t(`unlock.${u}` as 'unlock.endless') }));
+    for (const u of r.unlocked) text(s, 'p', 'newbest', t('result.unlocked', { name: t(`unlock.${u}` as 'unlock.roller') }));
     if (r.tickets > 0) text(s, 'p', 'newbest', t('result.tickets', { n: r.tickets }));
 
     // the table: in a team match red and blue apart, the winning team first; the winners' rows in gold with a
@@ -1198,11 +1197,11 @@ export function createScreens(root: HTMLElement, actions: ScreenActions, setting
   };
 
   /** the page behind a title tile: only the options that mode needs, then Start */
-  function setupScreen(mode: 'run' | 'quick' | 'versus' | 'endless' | 'lane', lan?: LanActions) {
+  function setupScreen(mode: 'run' | 'quick' | 'versus' | 'lane', lan?: LanActions) {
     back = () => setupScreen(mode, lan);
     show('setup', s => {
       text(s, 'h2', '', t(`mode.${mode}` as 'mode.run'));
-      const hint = { run: 'mode.runHint', quick: 'mode.quickHint', versus: 'mode.versusHint', endless: 'mode.endlessHint', lane: 'mode.laneHint' }[mode];
+      const hint = { run: 'mode.runHint', quick: 'mode.quickHint', versus: 'mode.versusHint', lane: 'mode.laneHint' }[mode];
       text(s, 'p', 'mode-hint', t(hint as 'mode.runHint'));
       const body = document.createElement('div');
       body.className = 'setup-body';
@@ -1331,7 +1330,7 @@ export function createScreens(root: HTMLElement, actions: ScreenActions, setting
         bb.classList.add('small');
         cards.append(brawl);
       }
-      const start = { run: actions.play, quick: actions.quick, versus: actions.versus, endless: actions.endless, lane: actions.lane }[mode];
+      const start = { run: actions.play, quick: actions.quick, versus: actions.versus, lane: actions.lane }[mode];
       const row = document.createElement('div');
       row.className = 'row2';
       s.append(row);
@@ -1349,12 +1348,11 @@ export function createScreens(root: HTMLElement, actions: ScreenActions, setting
         const tiles = document.createElement('div');
         tiles.className = 'tiles';
         s.append(tiles);
-        const modes: { id: 'run' | 'quick' | 'versus' | 'endless' | 'lane'; label: string; sub: string; locked: boolean }[] = [
+        const modes: { id: 'run' | 'quick' | 'versus' | 'lane'; label: string; sub: string; locked: boolean }[] = [
           { id: 'run', label: t('mode.run'), sub: t('tile.run'), locked: false },
           { id: 'quick', label: t('mode.quick'), sub: t('tile.quick'), locked: false },
           { id: 'lane', label: t('mode.lane'), sub: t('tile.lane'), locked: false },
           { id: 'versus', label: t('mode.versus'), sub: t('tile.versus'), locked: false },
-          { id: 'endless', label: t('mode.endless'), sub: t('tile.endless'), locked: !profile.unlocked.includes('endless') },
         ];
         for (const m of modes) {
           const tile = document.createElement('button');
@@ -1568,7 +1566,6 @@ export function createScreens(root: HTMLElement, actions: ScreenActions, setting
             changed();
             api.lobby(players, difficulty, isHost, me, lan, vote, server);
           };
-          if (settings.lanGame === 'endless' && !profile.unlocked.includes('endless')) settings.lanGame = 'run';
           // everyone in the lobby sees what Start will begin
           {
             const g = settings.lanGame, o = versusOption(lan), view = lan.viewMode();
@@ -1585,9 +1582,7 @@ export function createScreens(root: HTMLElement, actions: ScreenActions, setting
                       ? { mode: 'brawl' as const, map: settings.brawlMap }
                       : g === 'bossrush'
                         ? { mode: 'bossrush' as const, ...(settings.rushMap === RUSH_OWN ? {} : { map: settings.rushMap }) }
-                        : g === 'lane'
-                          ? { mode: 'lane' as const, map: settings.laneMap }
-                          : { mode: 'endless' as const }),
+                        : { mode: 'lane' as const, map: settings.laneMap }),
               ...(view === 'both' ? {} : { view }),
             });
           }
@@ -1598,7 +1593,6 @@ export function createScreens(root: HTMLElement, actions: ScreenActions, setting
           chip(games, t('bossrush.title'), settings.lanGame === 'bossrush', () => pick('bossrush'));
           chip(games, t('brawl.title'), settings.lanGame === 'brawl', () => pick('brawl'));
           chip(games, t('mode.lane'), settings.lanGame === 'lane', () => pick('lane'));
-          if (profile.unlocked.includes('endless')) chip(games, t('mode.endless'), settings.lanGame === 'endless', () => pick('endless'));
           chip(games, t('mode.versus'), settings.lanGame === 'versus', () => pick('versus'));
           if (settings.lanGame === 'versus') {
             const vs = rowOf(t('lobby.matchRow'));

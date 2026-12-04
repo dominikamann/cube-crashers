@@ -31,7 +31,8 @@ export const VIEW_MODES: ViewMode[] = ['both', 'fp', 'top'];
  *     map, hits that tell where, how hard and by whom (1.5.0).
  * 18: the attack helicopter of the Sky Helipad: a boss that flies, its missiles, its gun and its wash.
  * 19: Zone Conquest (a new versus rule and its zoneTaken event), the king zone placed fairly and apart (1.6.15).
- * 20: Lane Defense as a mode of its own (run mode and server mode 'lane', its lanes, the laneWave event) (1.6.23).
+ * 20: Lane Defense as a mode of its own (run mode and server mode 'lane', its lanes, the laneWave event); Endless and its
+ *     nestAppeared event are gone (1.6.23).
  */
 export const PROTOCOL_VERSION = 20;
 export const MAX_MESSAGE_BYTES = 256 * 1024;
@@ -50,10 +51,10 @@ const validFrames = (d: unknown): d is string[] =>
   Array.isArray(d) && d.length >= 1 && d.length <= MAX_VOICE_FRAMES && d.every(f => typeof f === 'string' && f.length <= MAX_VOICE_FRAME_CHARS && BASE64.test(f));
 
 /** what a dedicated server plays: a co-op game (the Tower Run, a Single floor, …), one versus rule, or Discovery (all of them in turn) */
-export type ServerMode = 'coop' | 'quick' | 'brawl' | 'bossrush' | 'endless' | 'lane' | 'discovery' | 'gungame' | 'coinop' | 'score' | 'king' | 'rounds' | 'capture' | 'conquest';
-export const SERVER_MODES: ServerMode[] = ['coop', 'quick', 'brawl', 'bossrush', 'endless', 'lane', 'discovery', 'gungame', 'coinop', 'score', 'king', 'rounds', 'capture', 'conquest'];
+export type ServerMode = 'coop' | 'quick' | 'brawl' | 'bossrush' | 'lane' | 'discovery' | 'gungame' | 'coinop' | 'score' | 'king' | 'rounds' | 'capture' | 'conquest';
+export const SERVER_MODES: ServerMode[] = ['coop', 'quick', 'brawl', 'bossrush', 'lane', 'discovery', 'gungame', 'coinop', 'score', 'king', 'rounds', 'capture', 'conquest'];
 /** the co-op games a server (or a LAN host) can run, and the kind of run each is */
-export const COOP_MODES: Partial<Record<ServerMode, 'run' | 'quick' | 'brawl' | 'bossrush' | 'endless' | 'lane'>> = { coop: 'run', quick: 'quick', brawl: 'brawl', bossrush: 'bossrush', endless: 'endless', lane: 'lane' };
+export const COOP_MODES: Partial<Record<ServerMode, 'run' | 'quick' | 'brawl' | 'bossrush' | 'lane'>> = { coop: 'run', quick: 'quick', brawl: 'brawl', bossrush: 'bossrush', lane: 'lane' };
 export const isCoop = (m: ServerMode) => m in COOP_MODES;
 export const VERSUS_RULES: VersusRule[] = ['score', 'rounds', 'king', 'capture', 'gungame', 'coinop', 'conquest'];
 

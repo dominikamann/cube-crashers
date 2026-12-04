@@ -129,7 +129,7 @@ describe('crates', () => {
     }
   });
 
-  it('every second nest of a floor leaves one, the first one first; in Endless every nest does', () => {
+  it('every second nest of a floor leaves one, the first one first', () => {
     const fall = (s: SimState) => {
       s.crates = [];
       const counts: number[] = [];
@@ -146,7 +146,6 @@ describe('crates', () => {
       return counts;
     };
     expect(fall(createSim(floor01, 4))).toEqual([1, 0, 1, 0]);
-    expect(fall(createSim(floor01, 4, { mode: 'endless' }))).toEqual([1, 1, 1, 1]);
   });
 });
 

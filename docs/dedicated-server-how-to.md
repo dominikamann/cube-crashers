@@ -29,7 +29,7 @@ roughly 12 KB/s of upload per player when it runs with `--compress`.
 - **From the source code**: `npm install`, then `npm run server -- --mode discovery`.
 
 **What it plays.** `--mode` picks versus (`discovery` plays every rule in turn, or `gungame`, `capture`, …)
-or co-op (`coop`, `quick`, `brawl`, `bossrush`, `endless`); `--map`, `--bots`, `--monsters`, `--difficulty`
+or co-op (`coop`, `quick`, `brawl`, `bossrush`, `lane`); `--map`, `--bots`, `--monsters`, `--difficulty`
 and `--view` set the rest. Every option, the maps per mode and a config file are in the
 [README](../README.md#run-your-own-server).
 

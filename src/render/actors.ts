@@ -885,7 +885,7 @@ export function createActors(scene: THREE.Scene, map: FloorMap): Actors {
 
   function updateNest(n: Nest, s: SimState, theme: Theme, time: number) {
     let v = nests.get(n.id);
-    // endless mode moves a nest to a new spot: rebuild its zone there
+    // a nest that has moved to another spot: rebuild its zone there
     if (v && (v.root.position.x !== n.pos.x || v.root.position.z !== n.pos.z)) {
       scene.remove(v.root);
       disposeTree(v.root);

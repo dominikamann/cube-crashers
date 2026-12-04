@@ -38,7 +38,7 @@ describe('dedicated server settings', () => {
   });
 
   it('says clearly what is wrong', () => {
-    expect(() => parseConfig(['--mode', 'deathmatch'], {}, null)).toThrow(/mode.*coop, quick, brawl, bossrush, endless, lane, discovery, gungame/);
+    expect(() => parseConfig(['--mode', 'deathmatch'], {}, null)).toThrow(/mode.*coop, quick, brawl, bossrush, lane, discovery, gungame/);
     expect(() => parseConfig(['--map', 'mars'], {}, null)).toThrow(/map.*neon/);
     expect(() => parseConfig(['--port', '99999'], {}, null)).toThrow(/port/);
     expect(() => parseConfig(['--bots', '12'], {}, null)).toThrow(/bots.*0.*10/);
@@ -95,9 +95,8 @@ describe('dedicated server settings', () => {
     expect(() => parseConfig(['--mode', 'bossrush', '--map', 'maze'], {}, null)).toThrow(/map for mode bossrush must be one of: own, random, arena/);
   });
 
-  it('the Tower Run and Endless bring their own floors: a map left in the settings is no error', () => {
+  it('the Tower Run brings its own floors: a map left in the settings is no error', () => {
     expect(mapChoices('coop')).toBeNull();
-    expect(mapChoices('endless')).toBeNull();
     expect(parseConfig(['--mode', 'coop'], {}, { map: 'neon' })).toMatchObject({ mode: 'coop', map: 'neon' });
   });
 

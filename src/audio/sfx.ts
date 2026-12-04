@@ -816,8 +816,6 @@ export function soundsForEvent(e: SimEvent, team?: 0 | 1, me?: number): { id: So
       return one('blastWarning');
     case 'nestPlanted':
       return one('nestPlanted');
-    case 'nestAppeared':
-      return one('alarm', 0.8);
     case 'nestDestroyed':
       return one('nestDestroyed');
     case 'alarmChanged':

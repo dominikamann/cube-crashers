@@ -617,7 +617,7 @@ export class ClientSession {
         this.lobby = m.players;
         this.vote = null;
         this.view = createSim((m.versus || m.mode === 'brawl' || m.mode === 'quick' || m.mode === 'lane') && m.mapId && Object.hasOwn(FLOORS, m.mapId) ? FLOORS[m.mapId].map : m.mode === 'brawl' ? FLOORS.arena.map : floor01, m.seed, {
-          mode: m.versus ? 'versus' : m.mode && ['quick', 'brawl', 'bossrush', 'endless', 'lane'].includes(m.mode) ? m.mode : 'run',
+          mode: m.versus ? 'versus' : m.mode && ['quick', 'brawl', 'bossrush', 'lane'].includes(m.mode) ? m.mode : 'run',
           noTown: m.view === 'top',
           versus: m.versus,
           rushMaps: Array.isArray(m.maps) ? m.maps.filter((x): x is string => typeof x === 'string') : undefined,

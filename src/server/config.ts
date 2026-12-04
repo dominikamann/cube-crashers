@@ -52,13 +52,12 @@ const TOWN = 'waldsee';
 
 /**
  * What --map may be in a mode: the same maps a LAN host can pick for it, without the Town where the view is fixed
- * from above. null: the mode brings its own floors (the Tower Run, Endless).
+ * from above. null: the mode brings its own floors (the Tower Run).
  */
 export function mapChoices(mode: ServerMode, view: ViewMode = 'both'): string[] | null {
   const noTown = view === 'top';
   switch (mode) {
     case 'coop':
-    case 'endless':
       return null;
     case 'lane':
       return [MAP_ROTATION, ...LANE_MAPS];
@@ -156,7 +155,7 @@ export function parseConfig(argv: string[], env: Record<string, string | undefin
   if (raw.coinop !== undefined) c.coinop = bool(raw.coinop);
   if (raw.map !== undefined && raw.map !== null && raw.map !== '') {
     const allowed = mapChoices(c.mode, c.view);
-    // (the Tower Run and Endless bring their own floors: a map left in the settings is not an error, the server says it is unused)
+    // (the Tower Run brings its own floors: a map left in the settings is not an error, the server says it is unused)
     if (!allowed) c.map = String(raw.map);
     else {
       // a Single floor or a versus server can take turns between maps: "waldsee,jungle" plays them in this order
@@ -179,7 +178,7 @@ export const HELP = `Cube Crashers dedicated server
   --name <text>        name in the server list (default "Cube Crashers Server")
   --port <number>      port to listen on (default 47800); open it in your router
   --mode <mode>        ${SERVER_MODES.join(' | ')} (default discovery)
-                       co-op: coop (the Tower Run), quick (a Single floor), brawl (Boss Brawl), bossrush, endless,
+                       co-op: coop (the Tower Run), quick (a Single floor), brawl (Boss Brawl), bossrush,
                        lane (Lane Defense: waves without end until the cabinet falls);
                        versus: discovery (every rule in turn), one rule, or a list of rules, comma apart, played
                        in turn: capture,conquest,king (${VERSUS_RULES.join(', ')})
@@ -195,7 +194,7 @@ export const HELP = `Cube Crashers dedicated server
                                    or one of the brawl maps for all of them (default ${RUSH_OWN})
                          lane:     ${LANE_MAPS.join(', ')}
                                    (default ${MAP_ROTATION}: a new lane each game)
-                       coop and endless bring their own floors; ${TOWN} is the Town
+                       coop brings its own floors; ${TOWN} is the Town
   --teams              red against blue (score, king, conquest, rounds, coinop, or a list of rules); capture is
                        always teams, gungame never
   --difficulty <level> co-op games and versus bots: ${DIFFICULTIES.join(', ')} (default medium)

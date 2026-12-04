@@ -49,7 +49,7 @@ export type TowerKind = 'laser' | 'popcorn' | 'frost' | 'tesla' | 'bumper' | 'me
 export type PerkKind = 'speed' | 'dash' | 'magnet' | 'greed' | 'regen' | 'stomp';
 export type ThemeId = 'plaza' | 'candy' | 'arena' | 'neon' | 'rooftop' | 'helipad' | 'uplink' | 'shaft' | 'race' | 'lane' | 'maze' | 'jungle' | 'servers' | 'underwater' | 'waldsee';
 export type VehicleKind = 'kart' | 'roller' | 'hoverboard' | 'unicorn' | 'police';
-export type RunMode = 'run' | 'quick' | 'endless' | 'versus' | 'bossrush' | 'brawl' | 'lane';
+export type RunMode = 'run' | 'quick' | 'versus' | 'bossrush' | 'brawl' | 'lane';
 export type BossKind = 'megaBlock' | 'worm' | 'rex' | 'kraken' | 'rhino' | 'dominik' | 'spider' | 'witch' | 'heli';
 export type VersusMode = 'ffa' | 'team';
 export type VersusRule = 'score' | 'rounds' | 'king' | 'capture' | 'gungame' | 'coinop' | 'conquest';
@@ -418,8 +418,6 @@ export interface Nest {
   progress: number;
   nextSpawnAt: number;
   nextRushAt: number;
-  /** endless mode: when a destroyed nest comes back somewhere else */
-  respawnAt?: number;
 }
 
 /** A delayed ground blast that is shown as a warning ring first. Only hurts players. */
@@ -615,6 +613,12 @@ export interface LaneState {
   queue?: { kind: EnemyKind; elite: boolean }[];
   /** the mode of its own: the shop opens once the last wave before it is beaten */
   shopNext?: boolean;
+  /** the mode of its own: when the shop opens at the latest, though monsters of the wave before it are left */
+  shopBy?: number;
+  /** the mode of its own: since when a crowd at the top has kept the wave from coming out */
+  crowdSince?: number;
+  /** the mode of its own: the crowd at the top is stuck there, the rest of the wave comes out all the same */
+  pushOn?: boolean;
 }
 
 /** versus: what a player's weapons do when they fall: gone (the default), back one level lower, or back as they were */
@@ -815,7 +819,6 @@ export type SimEvent =
   | { type: 'explosion'; pos: Vec2; radius: number }
   | { type: 'blastWarning'; pos: Vec2; radius: number }
   | { type: 'nestPlanted'; id: number }
-  | { type: 'nestAppeared'; id: number; pos: Vec2 }
   | { type: 'nestDestroyed'; id: number; pos: Vec2 }
   | { type: 'alarmChanged'; level: number }
   | { type: 'elevatorOpen' }
