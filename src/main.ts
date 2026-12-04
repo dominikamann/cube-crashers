@@ -1620,6 +1620,17 @@ function startGame() {
 
   addEventListener('keydown', e => {
     padActive = false;
+    // dev (&arsenal=1): with the special weapon in hand, the rare key turns it into the next special weapon
+    if (import.meta.env.DEV && params.has('arsenal') && mode === 'playing' && role === 'solo' && e.code === settings.bindings.rare && !e.repeat) {
+      const p = solo.players[0];
+      if (p.rare && p.rareSelected) {
+        const kinds: RareKind[] = ['slushMachine', 'bubblegumBazooka', 'leafBlower', 'pizzaCutter', 'thunderHammer', 'missileLauncher'];
+        p.rare = { kind: kinds[(kinds.indexOf(p.rare.kind) + 1) % kinds.length], until: solo.tick + 36000, cooldown: 0 };
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+      }
+    }
     // Space (and the jump key) would scroll or press a focused button; in a game the arrow keys and
     // their neighbours would scroll the page the game is embedded in
     if (e.code === 'Space' || (mode === 'playing' && (e.code === settings.bindings.jump || SCROLL_KEYS.has(e.code)))) e.preventDefault();
@@ -1831,6 +1842,11 @@ function applyDemo(sim: SimState) {
   const pick = set > 1 ? rest.slice((set - 2) * 6, (set - 1) * 6) : all;
   sim.players[0].weapons = params.has('all') ? ALL_WEAPONS.map(kind => ({ kind, level: 3, cooldown: 0 })) : (pick.length ? pick : all).map(kind => ({ kind, level: 2, cooldown: 0 }));
   sim.players[0].coins = 200;
+  // (&arsenal=1: every weapon, and every special weapon in turn on the rare key, see the keydown listener)
+  if (params.has('arsenal')) {
+    sim.players[0].weapons = ALL_WEAPONS.map(kind => ({ kind, level: 3, cooldown: 0 }));
+    sim.players[0].rare = { kind: 'slushMachine', until: sim.tick + 36000, cooldown: 0 };
+  }
   // (&all=1 also straps a jetpack on, with a full tank)
   if (params.has('all')) Object.assign(sim.players[0], { jetpack: true, jetFuel: 300 });
   // ?demo=1&boss=rex|rhino|megaBlock|worm|kraken (&map=…): just that boss, on that floor
