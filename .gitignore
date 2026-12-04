@@ -20,3 +20,4 @@ docs/design/style-reference.html
 *.mobileprovision
 .env*
 dist-server/
+.claude/worktrees/
