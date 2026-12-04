@@ -6,7 +6,7 @@ import { FLOORS, RUN_FLOORS } from './sim/config/floors';
  */
 
 /** arenas for versus: every floor with room to fight, the boss floors and the Town too */
-export const VERSUS_MAPS = ['neon', 'highway', 'floor01', 'candy', 'arena', 'rooftop', 'helipad', 'uplink', 'jungle', 'servers', 'underwater', 'waldsee'];
+export const VERSUS_MAPS = ['hills', 'neon', 'highway', 'floor01', 'candy', 'arena', 'rooftop', 'helipad', 'uplink', 'jungle', 'servers', 'underwater', 'waldsee'];
 /** the map choice "rotation": a random arena for every match, a new one after each */
 export const MAP_ROTATION = 'random';
 
@@ -14,7 +14,7 @@ export const MAP_ROTATION = 'random';
 export const BRAWL_MAPS = ['arena', 'floor01', 'candy', 'neon', 'highway', 'rooftop', 'helipad', 'uplink', 'jungle', 'servers', 'underwater', 'waldsee'];
 
 /** maps for "Single floor": the floors of the tower in their order, then the Town and the games between the floors */
-export const QUICK_MAPS = [...RUN_FLOORS.slice(0, 4), 'highway', RUN_FLOORS[4], 'helipad', 'uplink', 'jungle', 'servers', 'underwater', 'waldsee', 'race', 'lane', 'maze'].filter(id => FLOORS[id] && FLOORS[id].kind !== 'shaft');
+export const QUICK_MAPS = [...RUN_FLOORS.slice(0, 4), 'highway', RUN_FLOORS[4], 'helipad', 'uplink', 'jungle', 'servers', 'underwater', 'waldsee', 'hills', 'race', 'lane', 'maze'].filter(id => FLOORS[id] && FLOORS[id].kind !== 'shaft');
 
 /** the lanes of Lane Defense as a mode of its own: the straight one first */
 export const LANE_MAPS = ['lane', 'lane-zigzag', 'lane-fork', 'lane-belt'].filter(id => FLOORS[id]?.kind === 'lane');

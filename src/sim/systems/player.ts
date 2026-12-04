@@ -19,7 +19,7 @@ import {
   REGEN_DELAY_TICKS,
 } from '../config/balance';
 import { JETPACK } from '../config/rare';
-import { BLOCKS_AIR, BLOCKS_WALKER, type Blocks, type FloorMap, hasLos, isFree, moveCircle, nearestFree, Tile, tileAt } from '../map/tilemap';
+import { BLOCKS_AIR, BLOCKS_WALKER, type Blocks, type FloorMap, hasLos, isFree, moveCircle, nearestFree, Tile, tileAt, slopeFactor } from '../map/tilemap';
 import { DT, type HurtSource, type Intent, type Player, type SimState, type Vec2 } from '../types';
 
 export const HIT_EVENT_TICKS = 15;
@@ -381,7 +381,9 @@ function updateOne(s: SimState, p: Player, it: Intent): void {
       const carry = carryingCube(s, p) ? VERSUS.carrySpeed : 1;
       const speed = PLAYER_SPEED * (1 + 0.12 * p.perks.speed) * boost * carry * turbo * webSlow(s, p) * (s.tick < (p.slowUntil ?? 0) ? SLOWED : 1) * Math.min(len, 1);
       // in the air you clear barriers (low walls), only real walls stop you
-      moveCircle(s.map, p.pos, moveDir.x * speed * DT, moveDir.z * speed * DT, PLAYER_RADIUS, p.air > 0 ? BLOCKS_AIR : BLOCKS_WALKER);
+      // (the height pilot: up a hill slower, down it a little faster; in the air it makes no difference)
+      const ml = Math.hypot(moveDir.x, moveDir.z), hill = p.air > 0 || ml === 0 ? 1 : slopeFactor(s.map, p.pos, { x: moveDir.x / ml, z: moveDir.z / ml });
+      moveCircle(s.map, p.pos, moveDir.x * speed * hill * DT, moveDir.z * speed * hill * DT, PLAYER_RADIUS, p.air > 0 ? BLOCKS_AIR : BLOCKS_WALKER);
     }
 
     pushOutOfBosses(s, p);

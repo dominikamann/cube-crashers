@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { Tile, type FloorMap } from '../sim/map/tilemap';
+import { groundAt, Tile, type FloorMap } from '../sim/map/tilemap';
+import { onTheLand, plinthY, setTerrain } from './terrain';
 import { PAD_SIZE, padAt } from '../sim/systems/towers';
 import type { SimEvent, SimState } from '../sim/types';
 import { box, glowMat, lambert } from './pool';
@@ -226,6 +227,9 @@ function windowTexture(): THREE.CanvasTexture {
  * factory, asphalt in the city and on the track, sand in the arena, tar paper on the roof, concrete slabs on
  * the helipad, carpet in the arcade. Grey only: the theme colour comes from the vertices.
  */
+/** the floor being painted is a map with hills (the height pilot) */
+let paintingHills = false;
+
 function paintFloorTile(g: CanvasRenderingContext2D, look: string, tx: number, tz: number, x: number, y: number, px: number): void {
   if (look === 'waldsee') return paintWaldseeFloor(g, tx, tz, x, y, px);
   const soft = look === 'candy';
@@ -259,7 +263,8 @@ function paintFloorTile(g: CanvasRenderingContext2D, look: string, tx: number, t
     for (let k = 0; k < 10; k++) g.fillRect(x + Math.floor(hash(tx + k, tz * 5) * (px - 3)), y + Math.floor(hash(tz + k * 7, tx) * (px - 4)), 2, 3);
     g.fillStyle = 'rgba(255,255,255,0.14)';
     for (let k = 0; k < 5; k++) g.fillRect(x + Math.floor(hash(tx * 3 + k, tz) * (px - 3)), y + Math.floor(hash(tz * 3 + k, tx) * (px - 4)), 2, 3);
-    if (h < 0.07) {
+    // (not on the hills: there the land itself is shape enough, and round patches look like holes in it)
+    if (h < 0.07 && !paintingHills) {
       g.fillStyle = 'rgba(90,60,30,0.22)';
       g.beginPath();
       g.ellipse(x + px * hash(tx, 2), y + px * hash(tz, 2), px * 0.45, px * 0.3, hash(tx, tz) * 3, 0, Math.PI * 2);
@@ -644,6 +649,9 @@ function padTexture(): THREE.CanvasTexture {
  * glitch tiles, build pads and decoration.
  */
 export function createWorld(scene: THREE.Scene, map: FloorMap): World {
+  // (the height pilot: the map's lie of the land lifts everything drawn, see terrain.ts)
+  setTerrain(map);
+  paintingHills = !!map.terrain;
   const cells: { tx: number; tz: number; tile: Tile }[] = [];
   for (let tz = 0; tz < map.h; tz++) {
     for (let tx = 0; tx < map.w; tx++) cells.push({ tx, tz, tile: map.tiles[tz * map.w + tx] });
@@ -858,6 +866,17 @@ export function createWorld(scene: THREE.Scene, map: FloorMap): World {
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     geo.setIndex(idx);
     geo.computeVertexNormals();
+    // (the height pilot: the floor is lifted onto the hills in the graphics card; its light follows their slopes)
+    if (map.terrain) {
+      const p = geo.getAttribute('position') as THREE.BufferAttribute, n = geo.getAttribute('normal') as THREE.BufferAttribute;
+      for (let i = 0; i < p.count; i++) {
+        if (n.getY(i) < 0.9) continue;
+        const x = p.getX(i), z = p.getZ(i), e = 0.5;
+        const dx = (groundAt(map, x + e, z) - groundAt(map, x - e, z)) / (2 * e), dz = (groundAt(map, x, z + e) - groundAt(map, x, z - e)) / (2 * e);
+        const len = Math.hypot(dx, 1, dz);
+        n.setXYZ(i, -dx / len, 1 / len, -dz / len);
+      }
+    }
     return geo;
   })();
   const floorBaseShade = Float32Array.from(floorGeo.getAttribute('color').array as Float32Array);
@@ -1078,18 +1097,29 @@ export function createWorld(scene: THREE.Scene, map: FloorMap): World {
   }
   const padBase = lambert(0x4a5268);
   const padRim = lambert(0xd8dce8);
+  // (the height pilot: on hills a pad stands level on a plinth built into the slope, see plinthY)
+  const hilly = !!map.terrain;
+  // (on the hills the pads' own glow materials are placed by hand too: the active one as well)
+  if (hilly) for (const m of [padMat, padMatActive]) onTheLand(m);
+  const padMats = hilly ? { rim: onTheLand(new THREE.MeshLambertMaterial({ color: 0xd8dce8 })), base: onTheLand(new THREE.MeshLambertMaterial({ color: 0x4a5268 })), glow: padMat, plinth: onTheLand(new THREE.MeshLambertMaterial({ color: 0x8a8f9c })) } : null;
+  if (padMats) disposables.push(padMats.rim, padMats.base, padMats.plinth);
   const pads = map.pads.map(p => {
     const g = new THREE.Group();
-    const base = box(PAD_SIZE, 0.08, PAD_SIZE, padRim, 0, 0.04, 0);
+    const at = plinthY(p.pos.x, p.pos.z, PAD_SIZE * 0.55);
+    if (padMats) {
+      const deep = at.top - at.low + 0.3;
+      g.add(box(PAD_SIZE + 0.1, deep, PAD_SIZE + 0.1, padMats.plinth, 0, -deep / 2, 0));
+    }
+    const base = box(PAD_SIZE, 0.08, PAD_SIZE, padMats?.rim ?? padRim, 0, 0.04, 0);
     base.receiveShadow = true;
     base.castShadow = false;
-    const inner = box(1.5, 0.1, 1.5, padBase, 0, 0.05, 0);
+    const inner = box(1.5, 0.1, 1.5, padMats?.base ?? padBase, 0, 0.05, 0);
     inner.castShadow = false;
     inner.receiveShadow = true;
-    const glow = box(1.3, 0.04, 1.3, padMat, 0, 0.115, 0);
+    const glow = box(1.3, 0.04, 1.3, padMats?.glow ?? padMat, 0, 0.115, 0);
     glow.castShadow = false;
     g.add(base, inner, glow);
-    g.position.set(p.pos.x, 0, p.pos.z);
+    g.position.set(p.pos.x, at.top, p.pos.z);
     addToScene(g);
     return { id: p.id, glow };
   });

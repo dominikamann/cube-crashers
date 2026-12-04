@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { liftOntoTerrain } from './terrain';
 
 /**
  * Player figures are built from many small boxes, but drawn as a few merged meshes: every moving part
@@ -23,6 +24,7 @@ export const FIGURE_GLOW = (() => {
   const m = new THREE.MeshStandardMaterial({ color: 0x808080, emissive: 0xffffff, emissiveIntensity: 1, roughness: 0.6, vertexColors: true });
   m.userData.baseGlow = 1;
   m.onBeforeCompile = shader => {
+    liftOntoTerrain(shader);
     shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance *= vColor.rgb;');
   };
   return m;

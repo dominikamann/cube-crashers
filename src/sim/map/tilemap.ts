@@ -49,6 +49,38 @@ export interface FloorMap {
    * a tile whose middle lies inside one is no way for a flow field. Without them a map is tiles only.
    */
   solids?: number[][];
+  /**
+   * The lie of the land (the height pilot): how high the ground is at every tile corner, row by row, (w + 1) by
+   * (h + 1) numbers; between the corners it runs straight (bilinear). Left out, the map is flat at 0, as every map
+   * was before. Hills block the view and shots, and going up them is slower (see groundAt, slopeFactor, hasLos).
+   */
+  terrain?: Float32Array;
+}
+
+/** How high the ground is at (x, z): 0 on a flat map. */
+export function groundAt(m: FloorMap, x: number, z: number): number {
+  const t = m.terrain;
+  if (!t) return 0;
+  const cw = m.w + 1;
+  const qx = Math.max(0, Math.min(m.w, x)), qz = Math.max(0, Math.min(m.h, z));
+  const ix = Math.min(m.w - 1, Math.floor(qx)), iz = Math.min(m.h - 1, Math.floor(qz));
+  const fx = qx - ix, fz = qz - iz;
+  const a = t[iz * cw + ix], b = t[iz * cw + ix + 1], c = t[(iz + 1) * cw + ix], d = t[(iz + 1) * cw + ix + 1];
+  return (a + (b - a) * fx) * (1 - fz) + (c + (d - c) * fx) * fz;
+}
+
+/** the eyes above the ground, for what can be seen over a hill */
+const SIGHT_HEIGHT = 1.2;
+
+/**
+ * How fast one goes on foot from `pos` along `dir` (a unit vector or zero), as a share of the speed on the flat: up
+ * a slope slower (down to 55 %), down one a little faster. 1 on a flat map.
+ */
+export function slopeFactor(m: FloorMap, pos: Vec2, dir: Vec2): number {
+  if (!m.terrain || (dir.x === 0 && dir.z === 0)) return 1;
+  const step = 0.4;
+  const rise = (groundAt(m, pos.x + dir.x * step, pos.z + dir.z * step) - groundAt(m, pos.x, pos.z)) / step;
+  return rise > 0 ? Math.max(0.55, 1 - 0.6 * rise) : Math.min(1.15, 1 - 0.2 * rise);
 }
 
 /** the solids of a map sorted by tile, worked out once per map */
@@ -336,6 +368,8 @@ export function hasLos(m: FloorMap, a: Vec2, b: Vec2): boolean {
     const x = a.x + (dx * i) / n, z = a.z + (dz * i) / n;
     if (tileAt(m, x, z) === Tile.Wall) return false;
     if (idx && insideSolidAt(m, idx, x, z)) return false;
+    // (a hill between the two, higher than the line from the eyes of one to the eyes of the other)
+    if (m.terrain && groundAt(m, x, z) > groundAt(m, a.x, a.z) + SIGHT_HEIGHT + ((groundAt(m, b.x, b.z) - groundAt(m, a.x, a.z)) * i) / n) return false;
   }
   return true;
 }

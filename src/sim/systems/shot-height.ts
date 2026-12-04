@@ -1,4 +1,5 @@
 import type { Player, Projectile, SimState, Vec2 } from '../types';
+import { groundAt, type FloorMap } from '../map/tilemap';
 import { rivals } from './versus';
 import { witchAloft } from './witch';
 
@@ -107,6 +108,8 @@ export function aimShot(s: SimState, p: Projectile): void {
   }
   // first person: the way along the view (not for a pizza cutter, which rolls along the floor)
   const looked = o?.aimPitch !== undefined && p.behavior !== 'saw' ? lookedWay(lift, o.aimPitch) : null;
+  // (the height pilot: on a map with hills a first-person shot is a straight line in the air, see viewShot)
+  if (looked && o && s.map.terrain) return viewShot(s, p, o, from, dir, lift);
   // (the helicopter flying high is out of everyone's line; the witch on her broom is up in the air as a flyer is)
   const low = firstInLine(from, dir, [...s.enemies.filter(e => e.fly !== 'high' && !witchAloft(s, e)).map(e => e.pos), ...foes.filter(x => !upInTheAir(x)).map(x => x.pos)]);
   // a shot on its way up that is over the heads of whoever stands in its line is not aimed at them
@@ -126,10 +129,67 @@ export function aimShot(s: SimState, p: Projectile): void {
   p.arc = { x: from.x, z: from.z, lift, end, reach };
 }
 
+/**
+ * The height pilot, first person on a map with hills: the shot leaves the weapon (a little under the eyes) and
+ * goes in a straight line to where the crosshair points, `SHOT_HEIGHT.sight` ahead, and on along that line. It is
+ * aimed at a monster or a rival only when the line of sight really goes through them: looking over their heads
+ * from a hill, it passes over them. Its height is reckoned from the ground where it was fired (`ground.g1 = g0`),
+ * so the land under it changes nothing.
+ */
+function viewShot(s: SimState, p: Projectile, o: Player, from: Vec2, dir: Vec2, lift: number): void {
+  const m = s.map;
+  const g0 = groundAt(m, from.x, from.z);
+  const tan = Math.tan(clampAimPitch(o.aimPitch!));
+  const eye = SHOT_HEIGHT.eye + lift;
+  const gun = eye - 0.35;
+  const len = Math.hypot(dir.x, dir.z) || 1;
+  const ux = dir.x / len, uz = dir.z / len;
+  // the line of sight, above the ground where it was fired: where it is `d` ahead
+  const sight = (d: number) => eye + tan * d;
+  // the first in its line whose body the line of sight goes through (the feet to a head above them)
+  const foes = rivals(s, p.ownerId);
+  const bodies = [...s.enemies.filter(e => e.fly !== 'high').map(e => ({ pos: e.pos, tall: Math.max(1.8, e.radius * 2.6) })), ...foes.map(x => ({ pos: x.pos, tall: 1.8 + (upInTheAir(x) ? SHOT_HEIGHT.fly : 0) }))];
+  let reach = Infinity, end = 0;
+  for (const b of bodies) {
+    const along = (b.pos.x - from.x) * ux + (b.pos.z - from.z) * uz;
+    if (along < SHOT_HEIGHT.near || along >= reach) continue;
+    const aside = Math.abs((b.pos.x - from.x) * uz - (b.pos.z - from.z) * ux);
+    if (aside > SHOT_HEIGHT.aside) continue;
+    const feet = groundAt(m, b.pos.x, b.pos.z) - g0, at = sight(along);
+    if (at < feet - 0.3 || at > feet + b.tall) continue;
+    reach = along;
+    // (to its middle, a little under where the line of sight meets it)
+    end = Math.min(at, feet + 0.6 + (b.tall > 2 ? SHOT_HEIGHT.fly : 0)) - SHOT_HEIGHT.floor;
+  }
+  if (reach === Infinity) {
+    reach = SHOT_HEIGHT.sight;
+    end = sight(reach) - SHOT_HEIGHT.floor;
+  }
+  p.arc = { x: from.x, z: from.z, lift: gun - SHOT_HEIGHT.floor, end, reach, line: true };
+  p.ground = { g0, g1: g0, here: g0 };
+}
+
 /** How high a shot is right now, above the height shots have on the floor. */
 export function shotHeight(p: Projectile): number {
   const a = p.arc;
-  return a ? shotLift(a.lift, Math.hypot(p.pos.x - a.x, p.pos.z - a.z), a.reach, a.end) : 0;
+  if (!a) return 0;
+  const d = Math.hypot(p.pos.x - a.x, p.pos.z - a.z);
+  const h = a.line ? a.lift + ((a.end - a.lift) * d) / a.reach : shotLift(a.lift, d, a.reach, a.end);
+  // (the height pilot: over hills the shot runs straight from the ground it was fired from to the ground it was
+  // aimed at, so its height over the land right under it rises and falls with the land)
+  const g = p.ground;
+  return g ? h + g.g0 + ((g.g1 - g.g0) * d) / a.reach - g.here : h;
+}
+
+/** The height pilot: where a shot's way through the air starts and ends on the land (once), and the ground under it now. */
+export function groundShot(m: FloorMap, p: Projectile): void {
+  const a = p.arc;
+  if (!m.terrain || !a) return;
+  if (!p.ground) {
+    const sp = Math.hypot(p.vel.x, p.vel.z) || 1;
+    p.ground = { g0: groundAt(m, a.x, a.z), g1: groundAt(m, a.x + (p.vel.x / sp) * a.reach, a.z + (p.vel.z / sp) * a.reach), here: 0 };
+  }
+  p.ground.here = groundAt(m, p.pos.x, p.pos.z);
 }
 
 /** Whether a shot is at the height of this player: up in the air with a flyer, down on the floor with the others. */

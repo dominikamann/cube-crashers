@@ -106,6 +106,8 @@ export interface Fx {
   setEyes(ids: number[]): void;
   /** the players this screen shows the game of */
   setViewers(ids: number[]): void;
+  /** where a player's shots come out, in the world without the land under it (their weapon), or null */
+  setMuzzles(at: (id: number) => THREE.Vector3 | null): void;
   /** fewer particles on low graphics settings */
   setParticleScale(k: number): void;
   /** the coloured light a Disco Ball throws on what is around it right now (`k` 0: none) */
@@ -1218,6 +1220,7 @@ export function createFx(scene: THREE.Scene): Fx {
       shots.setEyes(ids);
     },
     setViewers: ids => shots.setViewers(ids),
+    setMuzzles: at => shots.setMuzzles(at),
     discoLight: () => disco.light(),
   };
 }

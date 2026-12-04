@@ -4,7 +4,8 @@ import type { Player, Vec2 } from '../sim/types';
 export const EYE_HEIGHT = 1.3;
 /** the aim point when looking level or up, and the most the view tilts up and down (radians) */
 export const FP_MAX_AIM = 14;
-export const PITCH_UP = 0.35;
+/** (the height pilot: up to about 50 degrees, to look up a hill) */
+export const PITCH_UP = 0.9;
 export const PITCH_DOWN = -0.75;
 /** the view tilts a little down at first, so the aim point lands about 8 tiles ahead */
 export const PITCH_START = -Math.atan(EYE_HEIGHT / 8);

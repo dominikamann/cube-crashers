@@ -11,6 +11,8 @@ import { box, glowMat, lambert } from './pool';
 export interface ViewModel {
   update(s: SimState, playerId: number, time: number, frameDt: number): void;
   render(renderer: THREE.WebGLRenderer, aspect: number): void;
+  /** where the muzzle of the weapon in hand is on the screen (-1 to 1 both ways), or null when none is shown */
+  muzzleOnScreen(): THREE.Vector3 | null;
 }
 
 /** a weapon to show in a hand: one of the weapons, or the rare one a player carries (`rare`: a rare one, whichever) */
@@ -305,6 +307,11 @@ export function createViewModel(): ViewModel {
         pos.setXYZ(1, 0, 0, -8);
         pos.needsUpdate = true;
       }
+    },
+    muzzleOnScreen() {
+      if (!hand.visible || !shown) return null;
+      hand.updateMatrixWorld();
+      return new THREE.Vector3(0, 0.02, -0.6).applyMatrix4(hand.matrixWorld).project(camera);
     },
     render(renderer, aspect) {
       if (!hand.visible || !shown) return;

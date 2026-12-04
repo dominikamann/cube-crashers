@@ -4,7 +4,7 @@ import { ALARM_SPEED_STEP, BOMBER, BROOM, CROC, SPIDERLING, CROWD_CONTACT_SHARE,
 import { ELITE, ENEMIES } from '../config/enemies';
 import { RARE } from '../config/rare';
 import { buildFlowField, flowDir } from '../map/flowfield';
-import { BLOCKS_ENEMY, hasLos, moveCircle, nearestFree } from '../map/tilemap';
+import { BLOCKS_ENEMY, hasLos, moveCircle, nearestFree, slopeFactor } from '../map/tilemap';
 import { DT, type Enemy, type EnemyKind, type Horde, type Player, type SimState, type Tower, type Vec2 } from '../types';
 import { dist, allBosses } from '../util';
 import { damageEnemy, explode, isBossBody, solidEdge } from './combat';
@@ -603,7 +603,9 @@ export function updateEnemies(s: SimState): void {
         if (free(e.pos.x, e.pos.z + vz * DT)) e.pos.z += vz * DT;
         continue;
       }
-      const hit = moveCircle(s.map, e.pos, vx * DT, vz * DT, e.radius, BLOCKS_ENEMY);
+      // (the height pilot: up a hill slower, down it a little faster)
+      const sv = Math.hypot(vx, vz), hill = sv > 0 && s.map.terrain ? slopeFactor(s.map, e.pos, { x: vx / sv, z: vz / sv }) : 1;
+      const hit = moveCircle(s.map, e.pos, vx * hill * DT, vz * hill * DT, e.radius, BLOCKS_ENEMY);
       // (a wall ends a flight)
       if (e.flung && (hit.hitX || hit.hitZ)) e.flung = undefined;
       // a boss too wide for the way ahead squeezes through instead of standing still: the maps are built for

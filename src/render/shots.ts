@@ -350,6 +350,8 @@ export interface Shots {
   setLow(low: boolean): void;
   /** the players whose eyes a view looks through (first person) */
   setEyes(ids: number[]): void;
+  /** where a player's shots come out (their weapon), in the world without the land under it */
+  setMuzzles(at: (id: number) => THREE.Vector3 | null): void;
   /** the players this screen shows the game of (what only they should know is drawn for them alone) */
   setViewers(ids: number[]): void;
   /** how many bits of light are in the air (for tests) */
@@ -634,6 +636,32 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
     }
   }
 
+  /**
+   * In first person a shot of one's own is drawn coming out of the weapon, which is held at the right, and
+   * running into its line through the middle of the view over the first tiles (where it is for the rules is
+   * the line itself: this is only how it looks).
+   */
+  /** where a player's shots come out (see setMuzzles) */
+  let muzzleOf: (id: number) => THREE.Vector3 | null = () => null;
+  /** how much of the way from the weapon a shot still has to go: 1 at the muzzle, 0 after a few tiles */
+  const nearGun = (p: Projectile): number => {
+    if (p.behavior === 'lob' || p.behavior === 'saw' || p.behavior === 'missile') return 0;
+    const o = p.arc ?? p.from;
+    return o ? Math.max(0, 1 - Math.hypot(p.pos.x - o.x, p.pos.z - o.z) / 3) : 0;
+  };
+  /**
+   * A shot is drawn coming out of the muzzle of the weapon that fired it (in first person the one in hand on the
+   * screen, else the one the figure holds), and running into its line over the first tiles: where it is for
+   * the rules is the line itself, this is only how it looks.
+   */
+  const fromTheGun = (p: Projectile): { p: Projectile; k: number; y: number } => {
+    const k = nearGun(p);
+    const m = k > 0 ? muzzleOf(p.ownerId) : null;
+    if (!m) return { p, k: 0, y: 0 };
+    const e = k * k;
+    return { p: { ...p, pos: { x: p.pos.x + (m.x - p.pos.x) * e, z: p.pos.z + (m.z - p.pos.z) * e } }, k: e, y: m.y };
+  };
+
   return {
     explode(pos, radius) {
       let what: DamageSource | 'mine' | undefined;
@@ -741,20 +769,24 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
 
       // what flies
       const now = new Map<number, SeenShot>();
-      for (const p of s.projectiles) {
+      for (const shot of s.projectiles) {
         // (a monster's shot is drawn with the monsters; a missile has its own look, see lock-on.ts)
-        if (p.hostile || p.behavior === 'missile') continue;
+        if (shot.hostile || shot.behavior === 'missile') continue;
+        const gun = fromTheGun(shot);
+        const p = gun.p;
         // (fired from a roof: the rules count every roof as high as `perch`, the buildings are drawn as high as they
         // are; so the shot is drawn from the roof the shooter stands on, coming down as the rules say it does)
         const arc = p.arc;
         const roof = arc && arc.lift === SHOT_HEIGHT.perch ? wallTop(s.map, arc.x, arc.z) / SHOT_HEIGHT.perch : 1;
         const up = shotHeight(p) * roof;
         const yaw = Math.atan2(p.vel.x, p.vel.z);
-        let y = 0.6 + up, tint = 0xffffff;
+        // (near the weapon it comes out of the muzzle, see fromTheGun)
+        let y = 0.6 + up + (gun.y - 0.6 - up) * gun.k, tint = 0xffffff;
         // (a shot grows out of the hand that fired it: it starts where its owner stands, which in first person
         // is right under the eyes)
         const owner = s.players.find(pl => pl.id === p.ownerId);
-        const out = owner ? Math.max(0, Math.min(1, (Math.hypot(p.pos.x - owner.pos.x, p.pos.z - owner.pos.z) - 0.5) / 0.8)) : 1;
+        // (one that comes out of a muzzle is there at its full size from the start)
+        const out = gun.k > 0 || !owner ? 1 : Math.max(0, Math.min(1, (Math.hypot(p.pos.x - owner.pos.x, p.pos.z - owner.pos.z) - 0.5) / 0.8));
         if (p.behavior === 'lob') {
           const t = Math.min(1, (s.tick - p.launchedAt!) / (p.until - p.launchedAt!));
           y = 0.6 + up + 4 * 2.5 * t * (1 - t);
@@ -1100,6 +1132,9 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
     },
     setViewers(ids) {
       viewers = new Set(ids);
+    },
+    setMuzzles(at) {
+      muzzleOf = at;
     },
     pixels: () => pixels.length,
   };

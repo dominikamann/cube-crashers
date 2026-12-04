@@ -1,5 +1,6 @@
 import { isLaneMap } from '../sim/config/floor-lane';
 import * as THREE from 'three';
+import { plinthY, terrainY } from './terrain';
 import { HOLD_TICKS } from '../sim/config/balance';
 import { conquestHold, conquestLead, cubeHome, jumpLift, kingZone } from '../sim/systems/versus';
 import { wallTop } from './world';
@@ -34,6 +35,8 @@ export interface Actors {
   playerPos(i?: number): THREE.Vector3;
   /** the model of player `id` (first person hides it for that view) */
   playerModel(id: number): THREE.Object3D | undefined;
+  /** where player `id` holds their weapon, in the world (without the land under it): where their shots come out */
+  handOf(id: number): THREE.Vector3 | null;
   /** the model of a vehicle, by its id (a first-person driver does not see their own: they look out of it) */
   vehicleModel(id: number): THREE.Object3D | undefined;
   /** the ground crosshair of view `i` (first person has one in the middle of the screen instead) */
@@ -997,7 +1000,8 @@ export function createActors(scene: THREE.Scene, map: FloorMap): Actors {
         let v = towers.get(t.id);
         if (!v) {
           v = { ...makeTower(t.kind), built: time };
-          v.root.position.set(t.pos.x, 0.12, t.pos.z);
+          // (the height pilot: on the plinth of its pad; the graphics card adds the ground under it, see terrain.ts)
+          v.root.position.set(t.pos.x, 0.12 + plinthY(t.pos.x, t.pos.z, 1.0).top - terrainY(t.pos.x, t.pos.z), t.pos.z);
           scene.add(v.root);
           towers.set(t.id, v);
         }
@@ -1150,6 +1154,11 @@ export function createActors(scene: THREE.Scene, map: FloorMap): Actors {
     },
     playerPos: (i = 0) => foci[i],
     playerModel: id => players.get(id)?.root,
+    handOf: id => {
+      const v = players.get(id);
+      if (!v || !v.root.visible) return null;
+      return v.held.getWorldPosition(new THREE.Vector3());
+    },
     vehicleModel: id => karts.get(id)?.root,
     reticle: i => reticles[i]?.group,
     setMap(m) {

@@ -16,6 +16,7 @@ import { floorServers } from './floor-servers';
 import { floorWaldsee } from './floor-waldsee';
 import { floorUnderwater } from './floor-underwater';
 import { floorUplink } from './floor-uplink';
+import { floorHills } from './floor-hills';
 
 export interface FloorDef {
   map: FloorMap;
@@ -42,6 +43,8 @@ export const FLOORS: Record<string, FloorDef> = {
   [floorUplink.id]: { map: floorUplink, theme: 'uplink', kind: 'boss', boss: 'dominik', name: 'floor.uplink', eliteBonus: 0 },
   [floorJungle.id]: { map: floorJungle, theme: 'jungle', kind: 'nests', name: 'floor.jungle', eliteBonus: 0.05 },
   [floorServers.id]: { map: floorServers, theme: 'servers', kind: 'nests', name: 'floor.servers', eliteBonus: 0.15 },
+  // (the height pilot: a map with hills)
+  [floorHills.id]: { map: floorHills, theme: 'jungle', kind: 'nests', name: 'floor.hills', eliteBonus: 0 },
   // the Town is not a floor of the run: it is one of the games between the floors (see run.ts), a boss fight with
   // the Schrättele at her fire beside the fountain (elsewhere she lights a fire of her own, see witch.ts)
   [floorWaldsee.id]: { map: floorWaldsee, theme: 'waldsee', kind: 'boss', boss: 'witch', name: 'floor.waldsee', eliteBonus: 0.05 },

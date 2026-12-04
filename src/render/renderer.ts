@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { installTerrain, terrainY, withoutTerrain } from './terrain';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -112,6 +113,9 @@ function makeSky(): { mesh: THREE.Mesh; material: THREE.ShaderMaterial } {
 }
 
 export function createRenderer(canvas: HTMLCanvasElement, map: FloorMap): GameRenderer {
+  installTerrain();
+  /** first person: where the muzzle of the weapon in hand is in the world, per player (see fx.setMuzzles) */
+  const fpMuzzle = new Map<number, THREE.Vector3>();
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   // the shadows are drawn when a frame asks for them (see render), not again with every drawing of the scene
@@ -346,6 +350,16 @@ export function createRenderer(canvas: HTMLCanvasElement, map: FloorMap): GameRe
       pickups.update(s, theme, time);
       fx.setEyes(views.filter(v => v.fp !== null).map(v => v.id));
       fx.setViewers(views.map(v => v.id));
+      // where shots come out: in first person the muzzle of the weapon in hand (from the frame before), else
+      // the weapon in the figure's hand, a little ahead of it along the aim
+      fx.setMuzzles(id => {
+        const fp = views.find(v => v.id === id && v.fp !== null);
+        if (fp) return fpMuzzle.get(id) ?? null;
+        const hand = actors.handOf(id);
+        const p = s.players.find(x => x.id === id);
+        if (!hand || !p) return null;
+        return hand.add(new THREE.Vector3(p.aim.x * 0.45, 0, p.aim.z * 0.45));
+      });
       fx.update(s, events, theme, frameDt, time);
       lockOn.update(s, views.map(v => v.id), time, frameDt);
       marks.update(s, time);
@@ -415,7 +429,8 @@ export function createRenderer(canvas: HTMLCanvasElement, map: FloorMap): GameRe
           // first person: the eyes sit in the head, looking along the view, no lag
           const model = actors.playerModel(v.id);
           // (a vehicle that flies off a ramp takes the eyes up with it)
-          let eyeY = (model?.position.y ?? 0) + EYE_HEIGHT + ride.lift;
+          // (the height pilot: on a hill the eyes are as much higher as the ground under them)
+          let eyeY = (model?.position.y ?? 0) + EYE_HEIGHT + ride.lift + terrainY(p.x, p.z);
           const c = Math.cos(v.fp.pitch);
           const fx = -Math.sin(v.fp.yaw) * c, fz = -Math.cos(v.fp.yaw) * c;
           // knocked over (the Rhino, a vehicle): the view rolls over and tips up as the body is thrown, lies on its
@@ -441,7 +456,8 @@ export function createRenderer(canvas: HTMLCanvasElement, map: FloorMap): GameRe
           return;
         }
         wantPos.set(p.x + ox, 15 * v.zoom, p.z + oz + 11 * v.zoom);
-        wantLook.set(p.x + ox, 0, p.z + oz - 2);
+        wantLook.set(p.x + ox, terrainY(p.x, p.z), p.z + oz - 2);
+        wantPos.y += terrainY(p.x, p.z);
         v.camPos.lerp(wantPos, k);
         v.camLook.lerp(wantLook, k);
         v.camera.position.copy(v.camPos).add(shake);
@@ -493,8 +509,19 @@ export function createRenderer(canvas: HTMLCanvasElement, map: FloorMap): GameRe
         // first person: the weapon in your hand on top of everything, or the cockpit of what you drive
         if (v.fp !== null) {
           viewModel.update(s, v.id, time, frameDt);
-          viewModel.render(renderer, v.camera.aspect);
-          if (v.riding !== null) cockpit.render(renderer, v.id, v.camera.fov, v.camera.aspect);
+          // (where the muzzle of the weapon in hand is, in the world: a little way out along the line of sight
+          // through its spot on the screen, without the land under it, as the shots are drawn)
+          const ndc = viewModel.muzzleOnScreen();
+          if (ndc) {
+            const at = ndc.clone().setZ(0.5).unproject(v.camera).sub(v.camera.position).normalize().multiplyScalar(0.9).add(v.camera.position);
+            at.y -= terrainY(at.x, at.z);
+            fpMuzzle.set(v.id, at);
+          } else fpMuzzle.delete(v.id);
+          // (the weapon in hand and the cockpit are drawn in scenes of their own, round the eyes: no land under them)
+          withoutTerrain(() => {
+            viewModel.render(renderer, v.camera.aspect);
+            if (v.riding !== null) cockpit.render(renderer, v.id, v.camera.fov, v.camera.aspect);
+          });
         }
         renderer.autoClear = true;
       });
@@ -558,7 +585,14 @@ export function createRenderer(canvas: HTMLCanvasElement, map: FloorMap): GameRe
       const vw = rect.width / views.length;
       ndc.set(((clientX - rect.left) / vw) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
       raycaster.setFromCamera(ndc, views[0].camera);
-      const hit = raycaster.ray.intersectPlane(ground, hitPoint);
+      // (the height pilot: on hills the pointer meets the ground where it lies, found in a few steps)
+      ground.constant = 0;
+      let hit = raycaster.ray.intersectPlane(ground, hitPoint);
+      for (let i = 0; i < 4 && hit; i++) {
+        ground.constant = -terrainY(hit.x, hit.z);
+        hit = raycaster.ray.intersectPlane(ground, hitPoint);
+      }
+      ground.constant = 0;
       return hit ? { x: hit.x, z: hit.z } : null;
     },
     dispose() {

@@ -5,7 +5,7 @@ import { ELITE, ENEMIES } from '../config/enemies';
 import { FROZEN_DAMAGE, RARE } from '../config/rare';
 import { DIFFICULTY } from '../config/difficulty';
 import { BUBBLE_WAND, falloff, HOTDOG, MINE } from '../config/weapons';
-import { BLOCKS_ENEMY, nearestFree, Tile, tileAt } from '../map/tilemap';
+import { BLOCKS_ENEMY, groundAt, nearestFree, Tile, tileAt } from '../map/tilemap';
 import { jumpLift, pvpDamage, rivals } from './versus';
 import { DT, type DamageSource, type Enemy, type Player, type Projectile, type SimState, type Vec2 } from '../types';
 import { dist, targets, allBosses } from '../util';
@@ -14,7 +14,7 @@ import { damagePlayer, holdInBubble } from './player';
 import { airborne, makeBubble } from './rare';
 import { stepMissile } from './missile';
 import { quadOf } from './bounty';
-import { aimShot, atHeightOf, shotHeight, shotLift, SHOT_HEIGHT, upInTheAir } from './shot-height';
+import { aimShot, atHeightOf, groundShot, shotHeight, shotLift, SHOT_HEIGHT, upInTheAir } from './shot-height';
 import { countHit, killCategory } from './stats';
 import { witchAloft, witchHit } from './witch';
 
@@ -43,6 +43,11 @@ function wallOnFlight(s: SimState, p: Projectile): boolean {
   const steps = Math.max(1, Math.ceil(Math.hypot(p.pos.x - ax, p.pos.z - az) / 0.2));
   for (let i = 1; i <= steps; i++) {
     const x = ax + ((p.pos.x - ax) * i) / steps, z = az + ((p.pos.z - az) * i) / steps;
+    // (the height pilot: a hill in the way stops it, see intoHill)
+    if (s.map.terrain && intoHill(s, p, x, z)) {
+      p.pos = { x, z };
+      return true;
+    }
     if (tileAt(s.map, x, z) !== Tile.Wall) continue;
     const a = p.arc;
     // (only a shot fired from up there: one from the floor stays below the roofs, wherever the view points)
@@ -51,6 +56,27 @@ function wallOnFlight(s: SimState, p: Projectile): boolean {
     return true;
   }
   return false;
+}
+
+/**
+ * The height pilot: a shot runs into a hill when the ground where it is stands higher than the line from where it
+ * was fired (shoulder high there) to a little way ahead of it (shoulder high there): so it follows a slope up to
+ * whoever stands on it, and it goes over a dip, but a crest between it and what lies beyond stops it.
+ */
+function intoHill(s: SimState, p: Projectile, x: number, z: number): boolean {
+  const m = s.map;
+  // a shot with a way through the air: it is in the hill where that way is below the ground
+  if (p.ground && p.arc) {
+    const g = p.ground, a = p.arc, d = Math.hypot(x - a.x, z - a.z);
+    const h = a.line ? a.lift + ((a.end - a.lift) * d) / a.reach : shotLift(a.lift, d, a.reach, a.end);
+    return h + g.g0 + ((g.g1 - g.g0) * d) / a.reach - groundAt(m, x, z) < -SHOT_HEIGHT.floor + 0.05;
+  }
+  p.firedAt ??= { ...(p.last ?? p.pos) };
+  const sp = Math.hypot(p.vel.x, p.vel.z) || 1;
+  const ax = x + (p.vel.x / sp) * 2.5, az = z + (p.vel.z / sp) * 2.5;
+  const d0 = Math.hypot(x - p.firedAt.x, z - p.firedAt.z), total = d0 + 2.5;
+  const from = groundAt(m, p.firedAt.x, p.firedAt.z) + 0.6, to = groundAt(m, ax, az) + 0.6;
+  return groundAt(m, x, z) > from + ((to - from) * d0) / total + 0.15;
 }
 
 /** where a shot came nearest to `at` on its way this tick (from `p.last`, where the tick began, to where it is) */
@@ -270,6 +296,7 @@ export function updateProjectiles(s: SimState): void {
   const keep = [];
   for (const p of s.projectiles) {
     aimShot(s, p);
+    groundShot(s.map, p);
     if (p.behavior === 'lob') {
       const t = Math.min(1, (s.tick - p.launchedAt!) / (p.until - p.launchedAt!));
       p.pos.x = p.from!.x + (p.target!.x - p.from!.x) * t;
@@ -341,6 +368,7 @@ export function updateProjectiles(s: SimState): void {
     p.last = { ...p.pos };
     p.pos.x += p.vel.x * DT;
     p.pos.z += p.vel.z * DT;
+    if (p.ground) p.ground.here = groundAt(s.map, p.pos.x, p.pos.z);
 
     if (p.kind === 'bubblegumBazooka') {
       const hitWall = tileAt(s.map, p.pos.x, p.pos.z) === Tile.Wall;
@@ -396,6 +424,8 @@ export function updateProjectiles(s: SimState): void {
     for (const e of targets(s)) {
       if (p.hitIds.includes(e.id)) continue;
       if (nearestOnFlight(p, e.pos) > e.radius + HIT_PADDING) continue;
+      // (the height pilot: a shot that goes over a monster down in a dip, or into the slope under it, misses it)
+      if (p.ground && (shotHeight(p) > 2.2 || shotHeight(p) < -0.6)) continue;
       // (the witch on her broom: a shot that went up to her hits her, one along the floor passes under her)
       const up = witchAloft(s, e);
       if (up && shotHeight(p) < SHOT_HEIGHT.split) continue;

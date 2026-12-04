@@ -319,9 +319,18 @@ export interface Projectile {
   tiers?: [number, number][];
   returning?: boolean;
   /** its way through the air: fired at (x, z) `lift` up, `end` up after `reach` (see shot-height.ts) */
-  arc?: { x: number; z: number; lift: number; end: number; reach: number };
+  /** (`line`: the height pilot's first-person shot, which goes on in its line past `reach` instead of staying at `end`) */
+  arc?: { x: number; z: number; lift: number; end: number; reach: number; line?: boolean };
   /** saw: wall bounces left */
   bounces?: number;
+  /** the height pilot: where it was fired from (a hill in its way stops it, see combat.ts) */
+  firedAt?: Vec2;
+  /**
+   * The height pilot: the ground where its way through the air starts (`g0`) and where it was aimed (`g1`, at
+   * `arc.reach`), and under it now (`here`). Its height then runs straight from the one to the other, whatever
+   * the land does under it (see shotHeight).
+   */
+  ground?: { g0: number; g1: number; here: number };
   /** missile: whom it follows (a rival's or a monster's id) */
   seek?: { id: number; rival: boolean };
 }

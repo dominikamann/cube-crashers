@@ -275,6 +275,7 @@ export const en = {
   'floor.highway': 'Neon Highway',
   'floor.race': 'Kart Rally',
   'floor.lane': 'Lane Defense',
+  'floor.hills': 'Rolling Hills',
   'floor.laneStraight': 'Neon Straight',
   'floor.laneZigzag': 'Candy Switchback',
   'floor.laneFork': 'Jungle Fork',
