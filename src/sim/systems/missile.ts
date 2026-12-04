@@ -37,6 +37,9 @@ function candidate(s: SimState, p: Player): Mark | null {
   return enemy ? { id: enemy.id, rival: false } : null;
 }
 
+/** how much nearer the crosshair another target has to be to take the place of the one being locked (degrees) */
+const STICKY_DEG = 8;
+
 /** whether this player's launcher has its target locked */
 export const locked = (p: Player): boolean => !!p.lock && p.lock.ticks >= RARE.missile.lockTicks;
 
@@ -47,7 +50,16 @@ export function updateLocks(s: SimState): void {
       if (p.lock) delete p.lock;
       continue;
     }
-    const to = candidate(s, p);
+    let to = candidate(s, p);
+    // (what is locked stays locked while it is in the cone and in sight: in a crowd the nearest to the crosshair
+    // changes all the time, and every change would start the lock over; another takes its place only when it is
+    // clearly nearer the crosshair)
+    if (p.lock && to && (p.lock.id !== to.id || p.lock.rival !== to.rival)) {
+      const was = sought(s, p.lock), now = to.rival ? s.players.find(x => x.id === to!.id) : s.enemies.find(e => e.id === to!.id);
+      const c = RARE.missile, cone = (c.halfConeDeg * Math.PI) / 180;
+      if (was && now && dist(was.pos, p.pos) <= c.range && offAim(p.pos, p.aim, was.pos) <= cone && hasLos(s.map, p.pos, was.pos) && offAim(p.pos, p.aim, was.pos) - offAim(p.pos, p.aim, now.pos) < (STICKY_DEG * Math.PI) / 180 && p.lock.rival >= to.rival)
+        to = { id: p.lock.id, rival: p.lock.rival };
+    }
     if (!to) delete p.lock;
     else if (p.lock && p.lock.id === to.id && p.lock.rival === to.rival) p.lock.ticks = Math.min(RARE.missile.lockTicks, p.lock.ticks + 1);
     else p.lock = { ...to, ticks: 1 };

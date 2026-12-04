@@ -98,3 +98,22 @@ describe('the Lock-On Launcher', () => {
     expect(s.projectiles.find(x => x.behavior === 'missile')?.seek).toBeUndefined();
   });
 });
+
+describe('the Lock-On Launcher in a crowd', () => {
+  it('keeps the target it is locking on while others crowd round it, and takes another only when that is clearly nearer the crosshair', () => {
+    const s = quietSim();
+    const p = armed(s);
+    const a = spawnEnemy(s, 'tank', { x: p.pos.x + 7, z: p.pos.z });
+    a.speed = 0;
+    const aim: Command = { type: 'aim', playerId: 0, point: { ...a.pos } };
+    run(s, 4, () => [aim]);
+    expect(p.lock).toMatchObject({ id: a.id });
+    // a monster turns up a hair nearer the crosshair: the lock stays on the first and goes on growing
+    const b = spawnEnemy(s, 'blob', { x: p.pos.x + 7, z: p.pos.z + 0.05 });
+    b.speed = 0;
+    a.pos = { x: p.pos.x + 7, z: p.pos.z + 0.3 };
+    run(s, M.lockTicks, () => [{ type: 'aim', playerId: 0, point: { ...b.pos } }]);
+    expect(p.lock).toMatchObject({ id: a.id });
+    expect(locked(p)).toBe(true);
+  });
+});
