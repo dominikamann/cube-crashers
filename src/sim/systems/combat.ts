@@ -11,7 +11,7 @@ import { DT, type DamageSource, type Enemy, type Player, type Projectile, type S
 import { dist, targets, allBosses, isBossBody } from '../util';
 import { spawnEnemy } from './enemies';
 import { damagePlayer, holdInBubble } from './player';
-import { airborne, makeBubble } from './rare';
+import { airborne, makeBubble, hammerFlight } from './rare';
 import { stepMissile } from './missile';
 import { quadOf } from './bounty';
 import { aimShot, atHeightOf, groundShot, monsterHead, shotHeight, shotLift, SHOT_HEIGHT, upInTheAir } from './shot-height';
@@ -408,6 +408,21 @@ export function updateProjectiles(s: SimState): void {
 
     if (p.behavior === 'boomerang') {
       const speed = Math.hypot(p.vel.x, p.vel.z);
+      // (the Thunder Hammer hits only once, on its way out, and comes back to the hand: see hammerFlight)
+      if (p.kind === 'thunderHammer') {
+        if (!p.returning) {
+          p.travelled! += speed * DT;
+          if (p.travelled! >= p.range! || tileAt(s.map, p.pos.x, p.pos.z) === Tile.Wall) p.returning = true;
+        }
+        if (!hammerFlight(s, p)) continue;
+        if (p.returning) {
+          const thrower = s.players.find(pl => pl.id === p.ownerId)!;
+          const dx = thrower.pos.x - p.pos.x, dz = thrower.pos.z - p.pos.z, d = Math.hypot(dx, dz) || 1;
+          p.vel = { x: (dx / d) * speed, z: (dz / d) * speed };
+        }
+        keep.push(p);
+        continue;
+      }
       if (!p.returning) {
         p.travelled! += speed * DT;
         if (p.travelled! >= p.range! || tileAt(s.map, p.pos.x, p.pos.z) === Tile.Wall) {

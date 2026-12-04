@@ -236,7 +236,8 @@ export function createViewModel(): ViewModel {
   return {
     update(s, playerId, time, frameDt) {
       const p = s.players.find(x => x.id === playerId);
-      hand.visible = !!p && p.downUntil === null && p.vehicleId === null;
+      // (the Thunder Hammer is not in the hand while it is thrown)
+      hand.visible = !!p && p.downUntil === null && p.vehicleId === null && !(p.rareSelected && s.projectiles.some(x => x.kind === 'thunderHammer' && x.ownerId === p.id));
       if (!p || !hand.visible) return;
       const w = p.weapons[p.selected];
       const rare = p.rare && p.rareSelected ? p.rare.kind : null;

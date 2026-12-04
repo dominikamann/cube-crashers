@@ -1,5 +1,5 @@
 import type { Enemy, Player, Projectile, SimState, Vec2 } from '../types';
-import { rivals } from './versus';
+import { jumpLift, rivals } from './versus';
 import { isBossBody } from '../util';
 import { groundAt, Tile, tileAt, type FloorMap } from '../map/tilemap';
 import { witchAloft } from './witch';
@@ -99,7 +99,8 @@ export function aimShot(s: SimState, p: Projectile): void {
   if (p.arc || p.hostile || p.ownerId < 0) return;
   const o = s.players.find(x => x.id === p.ownerId);
   const from = p.from ?? p.pos;
-  const lift = !o ? 0 : upInTheAir(o) ? SHOT_HEIGHT.fly : o.perched ? SHOT_HEIGHT.perch : 0;
+  // (from up a jump too: a shot fired in the air starts as high as the jump has carried its shooter)
+  const lift = !o ? 0 : upInTheAir(o) ? SHOT_HEIGHT.fly : (o.perched ? SHOT_HEIGHT.perch : 0) + jumpLift(s, o);
   const foes = rivals(s, p.ownerId);
   const dir = p.target ? { x: p.target.x - from.x, z: p.target.z - from.z } : p.vel;
   // (what is thrown comes down where it lands)

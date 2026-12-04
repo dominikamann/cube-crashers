@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { updateProjectiles } from '../../src/sim/systems/combat';
+import { spawnEnemy } from '../../src/sim/systems/enemies';
 import { RARE } from '../../src/sim/config/rare';
 import { floor01 } from '../../src/sim/config/floor01';
 import { BLOCKS_WALKER, hasLos, isFree } from '../../src/sim/map/tilemap';
@@ -74,15 +76,21 @@ describe('the other weapons against rivals', () => {
   it('the Thunder Hammer smashes a rival in front, and its lightning jumps to one further off', () => {
     const s = duel('thunderHammer');
     const [a, b] = s.players;
-    b.pos = { x: a.pos.x + RARE.hammer.reach, z: a.pos.z };
+    b.pos = { x: a.pos.x + 3, z: a.pos.z };
     const hp = b.hp;
     fireRare(s, a);
+    for (let i = 0; i < 30; i++) updateProjectiles(s);
     expect(b.hp).toBeLessThan(hp);
     const t = duel('thunderHammer');
     const [c, d] = t.players;
-    d.pos = { x: c.pos.x + RARE.hammer.reach + RARE.hammer.radius + 1.5, z: c.pos.z };
+    // (a monster in its way to come down on, the rival further off for the lightning)
+    t.enemies = [];
+    const m = spawnEnemy(t, 'tank', { x: c.pos.x + 3, z: c.pos.z });
+    m.speed = 0;
+    d.pos = { x: c.pos.x + 3 + RARE.hammer.radius + 1.5, z: c.pos.z + 0.6 };
     const before = d.hp;
     fireRare(t, c);
+    for (let i = 0; i < 30; i++) updateProjectiles(t);
     expect(d.hp).toBeLessThan(before);
     expect(t.events).toContainEqual(expect.objectContaining({ type: 'teslaChain' }));
   });

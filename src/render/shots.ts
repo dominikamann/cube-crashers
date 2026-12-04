@@ -125,6 +125,14 @@ export const BANANA_MODEL: Voxel[] = [
   vox(0.06, 0.06, 0.05, 0.12, 0, -0.35, 0x3a2a12, { turn: 0.8 }),
   vox(0.17, 0.155, 0.07, -0.09, 0.005, 0, 0x2a2a35),
 ];
+/** the Thunder Hammer: a steel head on a short handle, lightning in its face */
+export const HAMMER_MODEL: Voxel[] = [
+  vox(0.06, 0.06, 0.5, 0, 0, 0.1, 0x4a3222),
+  vox(0.36, 0.22, 0.2, 0, 0, -0.22, 0x8a919e),
+  vox(0.05, 0.24, 0.22, -0.18, 0, -0.22, 0x5d6168),
+  vox(0.05, 0.24, 0.22, 0.18, 0, -0.22, 0x5d6168),
+  vox(0.24, 0.05, 0.21, 0, 0.04, -0.22, 0x7dfcff, { glow: true }),
+];
 /** a boomerang with a joystick's red knob at each end and a strip of light along its arms */
 export const BOOMERANG_MODEL: Voxel[] = [
   ...[-1, 1].flatMap(k => [
@@ -395,6 +403,7 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
   const hotdogs = model(HOTDOG_MODEL, 32, true);
   const bombs = model(BOMB_MODEL, 16, true);
   const bananas = model(BANANA_MODEL, 32, true);
+  const hammers = model(HAMMER_MODEL, 8, true);
   const boomerangs = model(BOOMERANG_MODEL, 16, true);
   const yoyos = model(YOYO_MODEL, 16, true);
   const pizzas = model(PIZZA_MODEL, 8, true);
@@ -889,6 +898,11 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
               from.set(hx, oy, hz);
               rods.addBeam(from, Math.atan2(dx, dz), -Math.asin(dy / len), len, 0xfffdf5, 0.035);
             }
+          } else if (p.kind === 'thunderHammer') {
+            // the Thunder Hammer turns end over end as it flies out and back, sparks crackling off it
+            y = 0.9 + up;
+            hammers.add(p.pos.x, y, p.pos.z, yaw, 1.7, undefined, time * 16 + p.id);
+            if (!low && Math.floor(time * 30) % 3 === 0) emit(p.pos.x, y, p.pos.z, (rand() - 0.5) * 3, rand() * 2, (rand() - 0.5) * 3, 0.18, 0.05, [0xffffff, 0x7dfcff, 0x2bf0ff], { fall: 0 });
           } else {
             // it whirls flat, the lights of its knobs drawn out into a ring behind them
             const spin = time * 20 + p.id;

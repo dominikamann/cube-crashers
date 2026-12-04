@@ -777,7 +777,7 @@ help standing next to).
 | **Bubblegum Bazooka** | Traps monsters in a huge gum bubble that pops after 3 seconds. |
 | **Leaf Blower 3000** | Blows hordes away and slams them into walls. Blows coins toward you. |
 | **Pizza Cutter** | A spinning saw that bounces off walls and cuts through everything. |
-| **Thunder Hammer** | From Angry Dominik's crate, and rarely a golden card: a smash in front of you, and lightning that jumps on to the nearest monsters. |
+| **Thunder Hammer** | From Angry Dominik's crate, and rarely a golden card: thrown, it whirls end over end up to 7 tiles toward the crosshair and comes down on the first monster (or rival) in its way: a smash, and lightning that jumps on to the nearest monsters. Hit or not, it flies back to your hand, and only then can you throw it again. |
 | **Lock-On Launcher** | Rare even among the rare: now and then a golden card, now and then a crate that hides it (in a versus match, from a fallen elite, from a wild boss, and often from the Maltecopter). Keep a target near the crosshair until the box round it turns red, then fire: the missile follows that target and blows up on it. Without a lock it does not fire. A rival it reaches is out; a quick step round a corner shakes it off. |
 
 ### Ladders
