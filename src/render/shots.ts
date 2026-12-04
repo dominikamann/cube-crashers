@@ -306,7 +306,8 @@ interface Scorch { x: number; y: number; z: number; along: number; long: number;
 /** a crackle where the blade met something */
 interface Crackle { x: number; y: number; z: number; age: number }
 interface Swat { x: number; z: number; yaw: number; size: number; age: number }
-interface Rail { x: number; z: number; yaw: number; len: number; age: number }
+/** a rail's beam: from (x, y, z) along `yaw`, tilted by `pitch` (down is positive), `len` long */
+interface Rail { x: number; y: number; z: number; yaw: number; pitch: number; len: number; age: number }
 interface Pull { id: number; x: number; z: number; tx: number; tz: number; age: number }
 interface Cut { x: number; y: number; z: number; yaw: number; age: number; color: number }
 
@@ -757,7 +758,13 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
           // a beam along the line: a flash where it leaves, a burn and sparks where it stops, a spark on all it went through
           const dx = e.to.x - e.from.x, dz = e.to.z - e.from.z, len = Math.hypot(dx, dz) || 0.001;
           const ax = dx / len, az = dz / len, start = Math.min(1, len);
-          rails.push({ x: e.from.x + ax * start, z: e.from.z + az * start, yaw: Math.atan2(ax, az), len: len - start, age: 0 });
+          // (out of the barrel: from the muzzle of the rail in hand, straight to where it stops, so it runs at a slant
+          // to the crosshair; without a weapon in sight, from a little in front of the shooter at hand height)
+          const muzzle = muzzleOf(shooter(s, e.from, e.playerId)?.id ?? -1);
+          if (muzzle) {
+            const bx = e.to.x - muzzle.x, by = HAND - muzzle.y, bz = e.to.z - muzzle.z, blen = Math.hypot(bx, by, bz) || 0.001;
+            rails.push({ x: muzzle.x, y: muzzle.y, z: muzzle.z, yaw: Math.atan2(bx, bz), pitch: -Math.asin(by / blen), len: blen, age: 0 });
+          } else rails.push({ x: e.from.x + ax * start, y: HAND, z: e.from.z + az * start, yaw: Math.atan2(ax, az), pitch: 0, len: len - start, age: 0 });
           if (!eyes.has(shooter(s, e.from, e.playerId)?.id ?? -1)) fx.flash(e.from.x + ax * (start + 0.5), HAND, e.from.z + az * (start + 0.5), 1.1, 0x9ff8ff, 0.12, false);
           fx.flash(e.to.x, HAND, e.to.z, 1.7, 0xffffff, 0.16, false);
           fx.flash(e.to.x, 0.07, e.to.z, 2.2, 0x9ff8ff, 0.3, true);
@@ -1106,16 +1113,17 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
         }
         const t = r.age / RAIL_SECONDS, thin = (1 - t) ** 1.6;
         const sin = Math.sin(r.yaw), cos = Math.cos(r.yaw);
-        from.set(r.x, HAND, r.z);
-        rods.addBeam(from, r.yaw, 0, r.len, 0xffffff, 0.15 * thin + 0.01);
-        rods.addBeam(from, r.yaw, 0, r.len, t < 0.2 ? 0x9ff8ff : 0x3ad0ff, 0.34 * thin * thin);
-        if (!low) hazes.addBeam(from, r.yaw, 0, r.len, dim(0x2ab8ff, 0.4 * thin), 0.5);
+        from.set(r.x, r.y, r.z);
+        rods.addBeam(from, r.yaw, r.pitch, r.len, 0xffffff, 0.15 * thin + 0.01);
+        rods.addBeam(from, r.yaw, r.pitch, r.len, t < 0.2 ? 0x9ff8ff : 0x3ad0ff, 0.34 * thin * thin);
+        if (!low) hazes.addBeam(from, r.yaw, r.pitch, r.len, dim(0x2ab8ff, 0.4 * thin), 0.5);
         for (let d = 0.4, k = 0; d < r.len; d += low ? 2.2 : 1.1, k++) {
           // (each ring starts as the beam's front passes it, spins, widens and is gone)
           const local = (r.age - d * 0.006) / 0.26;
           if (local <= 0 || local >= 1) continue;
           const size = 0.3 + 0.55 * local;
-          frames.addScaled(r.x + sin * d, HAND, r.z + cos * d, r.yaw, size, size, 1 - local, RAIL_RAMP[Math.min(RAIL_RAMP.length - 1, Math.floor(local * RAIL_RAMP.length))], 0, (k % 2 ? 1 : -1) * (local * 2.2 + k));
+          const flat = Math.cos(r.pitch);
+          frames.addScaled(r.x + sin * d * flat, r.y - Math.sin(r.pitch) * d, r.z + cos * d * flat, r.yaw, size, size, 1 - local, RAIL_RAMP[Math.min(RAIL_RAMP.length - 1, Math.floor(local * RAIL_RAMP.length))], 0, (k % 2 ? 1 : -1) * (local * 2.2 + k));
         }
       }
       // the magnet's pull: a red and a blue line from the glove to the spot, flickering
