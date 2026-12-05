@@ -3,6 +3,7 @@ import { terrainY } from './terrain';
 import { CANDY, falloff, MAGNET, MINE, SWATTER, SWORD } from '../sim/config/weapons';
 import { Tile, tileAt } from '../sim/map/tilemap';
 import { shotHeight, SHOT_HEIGHT } from '../sim/systems/shot-height';
+import { jumpLift } from '../sim/systems/versus';
 import { wallTop } from './world';
 import { TICK_RATE, type DamageSource, type Player, type Projectile, type SimEvent, type SimState, type Vec2 } from '../sim/types';
 import { BLADE_COLORS, bladeFlicker, bladeReach, bladeStep } from './blade';
@@ -33,6 +34,15 @@ const SWEEP = 0.7;
 const BLADE_ROOT = 0.45;
 /** how high above the floor a hand is: where shots leave from, where blades cut */
 const HAND = 0.9;
+
+/**
+ * How far above the floor under them a player is drawn: up on a jetpack (or sinking down from it), on top of the
+ * roof they stand on, or up in a jump. What they swing, pull or fire from the hand is that much higher too.
+ */
+export function bodyLift(s: SimState, p: Player): number {
+  if (p.flying || (p.descent ?? 0) > 0) return SHOT_HEIGHT.fly;
+  return (p.perched ? wallTop(s.map, p.pos.x, p.pos.z) : 0) + jumpLift(s, p);
+}
 
 /** a box of a model: its size, its middle, its colour; `glow`: unlit and bright; `tint`: takes the colour of the instance; `turn`: turned about the upright axis */
 export interface Voxel {
@@ -306,7 +316,7 @@ interface Slash { id: number; x: number; z: number; ax: number; az: number; radi
 interface Scorch { x: number; y: number; z: number; along: number; long: number; age: number; nx: number; nz: number }
 /** a crackle where the blade met something */
 interface Crackle { x: number; y: number; z: number; age: number }
-interface Swat { x: number; z: number; yaw: number; size: number; age: number }
+interface Swat { x: number; y: number; z: number; yaw: number; size: number; age: number }
 /** a rail's beam: from (x, y, z) along `yaw`, tilted by `pitch` (down is positive), `len` long */
 interface Rail { x: number; y: number; z: number; yaw: number; pitch: number; len: number; age: number }
 interface Pull { id: number; x: number; z: number; tx: number; tz: number; age: number }
@@ -579,8 +589,9 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
     const who = shooter(s, e.pos, e.playerId);
     if (!who) return;
     const ax = who.aim.x, az = who.aim.z;
-    // (from where they are: up on a jetpack, or on top of the roof they stand on)
-    let y = HAND + (who.flying ? 2.5 : who.perched ? wallTop(s.map, who.pos.x, who.pos.z) : 0);
+    // (from where they are: up on a jetpack, on top of the roof they stand on, or up in a jump)
+    let y = HAND + bodyLift(s, who);
+    const body = y;
     // (a little way in front: in first person the eyes are where the shooter stands; seen from outside, at the
     // muzzle of the weapon in the figure's hand)
     let mx = e.pos.x + ax * 1.05, mz = e.pos.z + az * 1.05;
@@ -593,6 +604,10 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
     const level = who.weapons[who.selected]?.level ?? 1;
     // (whoever is looked through sees the flash on the weapon in their own hand: one in the air in front of the eyes would fill the view)
     const far = !eyes.has(who.id);
+    // (what sprays out of it comes out of the weapon in hand in first person as well: the one on the screen, as
+    // the shots do, not out of the floor in front of the feet)
+    const fp = far ? null : muzzleOf(who.id);
+    const out = (below: number) => (fp ? { x: fp.x, y: fp.y, z: fp.z } : { x: mx, y: y - below, z: mz });
     switch (e.weapon) {
       case 'pixelBlaster': {
         const tint = palette().playerShot;
@@ -600,20 +615,24 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
         if (far) spray(mx, y - 0.3, mz, ax, az, 0.9, some(3), 9, 0.08, 0.05, [0xffffff, tint], { long: 4, fall: 0 });
         break;
       }
-      case 'candyCannon':
+      case 'candyCannon': {
         // a puff of sugar and a spray of sprinkles
         for (let i = 0; far && i < some(4); i++) emit(mx, y - 0.3, mz, ax * (1 + rand() * 2) + (rand() - 0.5), 0.4 + rand(), az * (1 + rand() * 2) + (rand() - 0.5), 0.3 + rand() * 0.15, 0.1, [0xffffff, 0xffd9f0, 0xffb3df], { fall: -0.5, drag: 3, grow: 1.8 });
-        spray(mx, y - 0.3, mz, ax, az, (CANDY.spreadDeg * Math.PI) / 180, some(10), 7, 0.22, 0.05, CANDY_COLORS);
+        const o = out(0.3);
+        spray(o.x, o.y, o.z, ax, az, (CANDY.spreadDeg * Math.PI) / 180, some(10), 7, 0.22, 0.05, CANDY_COLORS);
         break;
+      }
       case 'hotdogSlinger':
         if (far) spray(mx, y, mz, ax, az, 1.2, some(5), 3, 0.3, 0.07, MUSTARD);
         break;
-      case 'bubbleWand':
-        spray(mx, y - 0.2, mz, ax, az, 1.6, some(5), 2.2, 0.5, 0.08, [0xffffff, 0xbfefff], { fall: -1, drag: 2 });
+      case 'bubbleWand': {
+        const o = out(0.2);
+        spray(o.x, o.y, o.z, ax, az, 1.6, some(5), 2.2, 0.5, 0.08, [0xffffff, 0xbfefff], { fall: -1, drag: 2 });
         break;
+      }
       case 'bananaMine':
-        // (it is thrown: a few bits of peel fly off the hand)
-        fx.burst({ x: mx, z: mz }, 0.6, 3, [0xffe135, 0xfff2a0], 1.2, 0.05, 0.3);
+        // (it is thrown: a few bits of peel fly off the hand, as high as the hand is)
+        fx.burst({ x: mx, z: mz }, y - 0.3, 3, [0xffe135, 0xfff2a0], 1.2, 0.05, 0.3);
         break;
       case 'laserSword': {
         const radius = SWORD.radius + SWORD.radiusPerLevel * (level - 1);
@@ -646,9 +665,11 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
         // KLATSCH: the print of the paddle in the air in front, green bits off its edges, and a jolt
         const reach = SWATTER.radius + SWATTER.radiusPerLevel * (level - 1);
         const at = { x: e.pos.x + ax * reach * 0.8, z: e.pos.z + az * reach * 0.8 };
-        swats.push({ x: at.x, z: at.z, yaw: Math.atan2(ax, az), size: reach * 0.95, age: 0 });
-        for (const k of [-0.8, 0, 0.8]) fx.burst({ x: at.x - az * k, z: at.z + ax * k }, 0.85, 4, [0x3bd16f, 0xb8ffcf, 0xffffff], 3, 0.09, 0.3);
-        spray(at.x, 0.6, at.z, ax, az, 6.3, some(10), 6, 0.18, 0.06, [0xffffff, 0xb8ffcf], { long: 3, fall: 2 });
+        // (as high as whoever slaps stands: up on a roof, on a jetpack or in a jump the paddle comes down up there)
+        const lift = body - HAND;
+        swats.push({ x: at.x, y: 0.75 + lift, z: at.z, yaw: Math.atan2(ax, az), size: reach * 0.95, age: 0 });
+        for (const k of [-0.8, 0, 0.8]) fx.burst({ x: at.x - az * k, z: at.z + ax * k }, 0.85 + lift, 4, [0x3bd16f, 0xb8ffcf, 0xffffff], 3, 0.09, 0.3);
+        spray(at.x, 0.6 + lift, at.z, ax, az, 6.3, some(10), 6, 0.18, 0.06, [0xffffff, 0xb8ffcf], { long: 3, fall: 2 });
         fx.shake(0.12);
         break;
       }
@@ -673,6 +694,12 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
    */
   interface FromGun { mx: number; my: number; mz: number; ox: number; oz: number; dx: number; dz: number; run: number }
   const guns = new Map<number, FromGun | null>();
+  /**
+   * What is thrown in an arc (a hot dog, a bomb, a banana) leaves the hand: how far the hand was from where the
+   * rules let it start (the middle of the thrower, at the height shots have), taken once, when it is first seen.
+   * It is drawn that far off its way at first, less and less as it flies, and right on it where it comes down.
+   */
+  const throws = new Map<number, { dx: number; dy: number; dz: number } | null>();
   let lastGuns = 0;
   let lastState: SimState | null = null;
   const gunOf = (p: Projectile): FromGun | null => {
@@ -701,6 +728,17 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
     if (d >= g.run) return { p, k: 0, y: 0, size };
     const t = d / g.run, cx = g.ox + g.dx * g.run, cz = g.oz + g.dz * g.run;
     return { p: { ...p, pos: { x: g.mx + (cx - g.mx) * t, z: g.mz + (cz - g.mz) * t } }, k: 1 - t, y: g.my, size };
+  };
+
+  /**
+   * How big a bubble is drawn (0 to 1): seen from outside it is blown out of the muzzle, small at first and full
+   * size a tile and a half out, so it is seen leaving the weapon; through the eyes of whoever fired it, it shows
+   * as the shots do (`shown`, see fromTheGun), so it does not fill the view in front of the weapon.
+   */
+  const blown = (p: Projectile, shown: number): number => {
+    const o = p.arc ?? p.from;
+    if (eyes.has(p.ownerId) || !o || !gunOf(p)) return shown;
+    return Math.min(1, 0.3 + Math.hypot(p.pos.x - o.x, p.pos.z - o.z) / 1.5);
   };
 
   return {
@@ -740,6 +778,7 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
         seen.clear();
         mines.clear();
         guns.clear();
+        throws.clear();
         pixels.length = hoopList.length = slashes.length = swats.length = rails.length = pulls.length = cuts.length = scorches.length = crackles.length = 0;
         pace.clear();
       }
@@ -765,6 +804,8 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
           // to the crosshair; without a weapon in sight, from a little in front of the shooter at hand height)
           const who = shooter(s, e.from, e.playerId);
           const muzzle = muzzleOf(who?.id ?? -1);
+          // (how high its end is: where it stops, the burn and the sparks are there)
+          let endY = HAND;
           if (muzzle) {
             // (in first person it ends where the view's line is at its end: up in the sky, or down on the floor)
             const lift = who ? (who.flying ? 2.5 : who.perched ? wallTop(s.map, who.pos.x, who.pos.z) : 0) : 0;
@@ -773,16 +814,19 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
             const start = g0 + SHOT_HEIGHT.floor + lift;
             const toAim = who ? Math.max(1, Math.hypot(who.aimPoint.x - who.pos.x, who.aimPoint.z - who.pos.z)) : 1;
             const endAbs = who?.aimPitch !== undefined ? g0 + SHOT_HEIGHT.eye + lift + Math.tan(who.aimPitch) * len : who ? start + ((terrainY(who.aimPoint.x, who.aimPoint.z) + SHOT_HEIGHT.floor - start) / toAim) * len : HAND;
-            const endY = Math.max(0.05, endAbs - terrainY(e.to.x, e.to.z));
+            endY = Math.max(0.05, endAbs - terrainY(e.to.x, e.to.z));
             const bx = e.to.x - muzzle.x, by = endY - muzzle.y, bz = e.to.z - muzzle.z, blen = Math.hypot(bx, by, bz) || 0.001;
             rails.push({ x: muzzle.x, y: muzzle.y, z: muzzle.z, yaw: Math.atan2(bx, bz), pitch: -Math.asin(by / blen), len: blen, age: 0 });
           } else rails.push({ x: e.from.x + ax * start, y: HAND, z: e.from.z + az * start, yaw: Math.atan2(ax, az), pitch: 0, len: len - start, age: 0 });
-          if (!eyes.has(shooter(s, e.from, e.playerId)?.id ?? -1)) fx.flash(e.from.x + ax * (start + 0.5), HAND, e.from.z + az * (start + 0.5), 1.1, 0x9ff8ff, 0.12, false);
-          fx.flash(e.to.x, HAND, e.to.z, 1.7, 0xffffff, 0.16, false);
+          // (the beam as it is drawn: the flash at its muzzle and the sparks along it go with it, up from a jetpack
+          // or a roof and down to where it ends)
+          const beam = rails[rails.length - 1], flat = Math.cos(beam.pitch), bsx = Math.sin(beam.yaw) * flat, bsz = Math.cos(beam.yaw) * flat, bsy = -Math.sin(beam.pitch);
+          if (!eyes.has(who?.id ?? -1)) fx.flash(beam.x + bsx * 0.5, beam.y + bsy * 0.5, beam.z + bsz * 0.5, 1.1, 0x9ff8ff, 0.12, false);
+          fx.flash(e.to.x, endY, e.to.z, 1.7, 0xffffff, 0.16, false);
           fx.flash(e.to.x, 0.07, e.to.z, 2.2, 0x9ff8ff, 0.3, true);
           fx.stain(e.to.x, e.to.z, 0.7, 0x1c2a33, 2.5);
-          spray(e.to.x, HAND, e.to.z, -ax, -az, 2.8, some(10), 8, 0.26, 0.06, RAIL_RAMP, { long: 4, fall: 7 });
-          for (let d = 0.5; d < len - start; d += low ? 1.6 : 0.8) emit(e.from.x + ax * (start + d), HAND + (rand() - 0.5) * 0.2, e.from.z + az * (start + d), (rand() - 0.5) * 0.8, 0.3 + rand() * 0.8, (rand() - 0.5) * 0.8, 0.35 + rand() * 0.3, 0.07, RAIL_RAMP, { fall: -1 });
+          spray(e.to.x, endY, e.to.z, -ax, -az, 2.8, some(10), 8, 0.26, 0.06, RAIL_RAMP, { long: 4, fall: 7 });
+          for (let d = 0.5; d < beam.len; d += low ? 1.6 : 0.8) emit(beam.x + bsx * d, beam.y + bsy * d + (rand() - 0.5) * 0.2, beam.z + bsz * d, (rand() - 0.5) * 0.8, 0.3 + rand() * 0.8, (rand() - 0.5) * 0.8, 0.35 + rand() * 0.3, 0.07, RAIL_RAMP, { fall: -1 });
           for (const h of events) {
             if (h.type !== 'enemyHit') continue;
             const qx = h.pos.x - e.from.x, qz = h.pos.z - e.from.z, along = qx * ax + qz * az;
@@ -809,7 +853,7 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
           if (!p) continue;
           // (out of the nozzle: in first person the weapon in hand, from outside the one the figure holds)
           const nozzle = muzzleOf(p.id);
-          const x = nozzle?.x ?? p.pos.x + p.aim.x * 0.8, z = nozzle?.z ?? p.pos.z + p.aim.z * 0.8, hy = nozzle?.y ?? HAND;
+          const x = nozzle?.x ?? p.pos.x + p.aim.x * 0.8, z = nozzle?.z ?? p.pos.z + p.aim.z * 0.8, hy = nozzle?.y ?? HAND + bodyLift(s, p);
           // (a stream runs on with whoever fires it, as water from a hose does, so it stays in front of them while they run)
           const run = pace.get(p.id) ?? { vx: 0, vz: 0 }, n = pixels.length;
           if (e.kind === 'slushMachine') {
@@ -820,6 +864,9 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
             // a gust: streaks of wind, and leaves tumbling in it
             spray(x, hy, z, p.aim.x, p.aim.z, 0.8, some(6), 16, 0.3, 0.04, [0xffffff, 0xe8fff0], { long: 9, fall: 0 });
             spray(x, hy, z, p.aim.x, p.aim.z, 0.9, some(7), 11, 0.5, 0.1, [0x7cc56a, 0xb8e986, 0x4f9a3f, 0xd9a43a], { fall: 2 });
+          } else if (e.kind === 'bubblegumBazooka' && !eyes.has(p.id)) {
+            // a pink puff out of the barrel as the ball leaves it (in first person the weapon in hand flashes)
+            spray(x, hy, z, p.aim.x, p.aim.z, 1.4, some(7), 4, 0.3, 0.09, [0xff7fc8, 0xffb3df, 0xffffff], { fall: -0.5, drag: 4, grow: 1.6 });
           }
           if (e.kind === 'slushMachine' || e.kind === 'leafBlower') for (let i = n; i < pixels.length; i++) ((pixels[i].vx += run.vx), (pixels[i].vz += run.vz));
         }
@@ -835,6 +882,7 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
         lastGuns = s.tick;
         const live = new Set(s.projectiles.map(x => x.id));
         for (const id of guns.keys()) if (!live.has(id)) guns.delete(id);
+        for (const id of throws.keys()) if (!live.has(id)) throws.delete(id);
       }
       for (const shot of s.projectiles) {
         // (a monster's shot is drawn with the monsters; a missile has its own look, see lock-on.ts)
@@ -851,22 +899,33 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
         const owner = s.players.find(pl => pl.id === p.ownerId);
         // (one that comes out of a muzzle is not seen for its first tile and grows out of nothing over the next one
         // and a half, so it never covers the weapon or starts inside it)
-        const out = gun.size >= 0 ? gun.size : !owner ? 1 : Math.max(0, Math.min(1, (Math.hypot(p.pos.x - owner.pos.x, p.pos.z - owner.pos.z) - 0.5) / 0.8));
+        let out = gun.size >= 0 ? gun.size : !owner ? 1 : Math.max(0, Math.min(1, (Math.hypot(p.pos.x - owner.pos.x, p.pos.z - owner.pos.z) - 0.5) / 0.8));
         if (p.behavior === 'lob') {
           const t = Math.min(1, (s.tick - p.launchedAt!) / (p.until - p.launchedAt!));
           y = 0.6 + up + 4 * 2.5 * t * (1 - t);
+          // (out of the hand that throws it, see throws; a popcorn tower has no hand)
+          let hand = throws.get(p.id);
+          if (hand === undefined) {
+            // (seen a tick or two late it is already on its way: what is left of the way off is drawn from here)
+            const m = p.kind === 'popcorn' ? null : muzzleOf(p.ownerId), k = Math.max(0.2, 1 - t);
+            hand = m ? { dx: (m.x - p.pos.x) / k, dy: (m.y - y) / k, dz: (m.z - p.pos.z) / k } : null;
+            throws.set(p.id, hand);
+          }
+          const off = hand ? 1 - t : 0;
+          const lx = p.pos.x + (hand?.dx ?? 0) * off, lz = p.pos.z + (hand?.dz ?? 0) * off;
+          y += (hand?.dy ?? 0) * off;
           const dir = Math.atan2(p.target!.x - p.from!.x, p.target!.z - p.from!.z);
-          shades.add(p.pos.x, 0.045, p.pos.z, 0, 0.5 + 0.06 * y);
-          if (p.kind === 'popcorn') popcorns.add(p.pos.x, y, p.pos.z, time * 6 + p.id, 1, undefined, time * 5);
+          shades.add(lx, 0.045, lz, 0, 0.5 + 0.06 * y);
+          if (p.kind === 'popcorn') popcorns.add(lx, y, lz, time * 6 + p.id, 1, undefined, time * 5);
           else if (p.kind === 'bananaMine') {
             // the banana turns over in the air, and a small ring on the floor shows where it will lie
-            bananas.add(p.pos.x, y, p.pos.z, dir, 1.4, undefined, time * 10 + p.id);
+            bananas.add(lx, y, lz, dir, 1.4, undefined, time * 10 + p.id);
             if (ringFor(s, p.ownerId, viewers)) hoops.add(p.target!.x, 0.06, p.target!.z, 0, 1.6 * (1 - 0.6 * t), 0xffe135);
           }
           else if (p.kind === 'bomb') {
             // it tumbles, its fuse spits sparks, and a ring on the floor closes on the spot where it will come down
-            bombs.add(p.pos.x, y, p.pos.z, dir, 1, Math.floor(time * 30) % 2 ? 0xffffff : 0xffb020, time * 9 + p.id);
-            if (t > 0.12 && Math.floor(time * 60) % 2 === 0) emit(p.pos.x, y + 0.2, p.pos.z, (rand() - 0.5) * 2, 1 + rand() * 2, (rand() - 0.5) * 2, 0.2 + rand() * 0.15, 0.05, [0xffffff, 0xffe14a, 0xff8c42], { fall: 5 });
+            bombs.add(lx, y, lz, dir, 1, Math.floor(time * 30) % 2 ? 0xffffff : 0xffb020, time * 9 + p.id);
+            if (t > 0.12 && Math.floor(time * 60) % 2 === 0) emit(lx, y + 0.2, lz, (rand() - 0.5) * 2, 1 + rand() * 2, (rand() - 0.5) * 2, 0.2 + rand() * 0.15, 0.05, [0xffffff, 0xffe14a, 0xff8c42], { fall: 5 });
             // (in a versus match only whoever threw it and their team see where: a rival is not warned)
             if (ringFor(s, p.ownerId, viewers)) {
               const r = p.land?.radius ?? 3;
@@ -874,24 +933,31 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
               hoops.add(p.target!.x, 0.07, p.target!.z, time * 3, r * 2 * (1 - 0.85 * t), Math.floor(time * (6 + 14 * t)) % 2 ? 0xffe14a : 0xff3b3b);
             }
             // (it glows red, faster and faster, the closer it is to the floor)
-            if (!low) auras.add(p.pos.x, y, p.pos.z, 0, 0.9, Math.sin(time * (14 + 40 * t)) > 0 ? 0x7a1a0a : 0x1a0502);
+            if (!low) auras.add(lx, y, lz, 0, 0.9, Math.sin(time * (14 + 40 * t)) > 0 ? 0x7a1a0a : 0x1a0502);
           } else {
             // the hot dog turns end over end and drips
-            hotdogs.add(p.pos.x, y, p.pos.z, dir, 1, undefined, time * 11 + p.id);
+            hotdogs.add(lx, y, lz, dir, 1, undefined, time * 11 + p.id);
             // (not before it is well out of the hand: the first drops would fall in front of the thrower's eyes)
-            if (t > 0.2 && Math.floor(time * 60) % 4 === 0) emit(p.pos.x, y, p.pos.z, (rand() - 0.5) * 0.8, 0, (rand() - 0.5) * 0.8, 0.4, 0.06, rand() < 0.5 ? KETCHUP : MUSTARD, { fall: 12 });
+            if (t > 0.2 && Math.floor(time * 60) % 4 === 0) emit(lx, y, lz, (rand() - 0.5) * 0.8, 0, (rand() - 0.5) * 0.8, 0.4, 0.06, rand() < 0.5 ? KETCHUP : MUSTARD, { fall: 12 });
           }
         } else if (p.behavior === 'saw') {
           pizzas.add(p.pos.x, 0.5 + up, p.pos.z, time * 25, 1);
           y = 0.5 + up;
           if (Math.floor(time * 60) % 2 === 0) emit(p.pos.x, y, p.pos.z, -p.vel.x * 0.15 + (rand() - 0.5) * 2, 0.5 + rand(), -p.vel.z * 0.15 + (rand() - 0.5) * 2, 0.25, 0.06, [0xfff6c8, 0xf2c14e, 0xd9953a], { fall: 4 });
         } else if (p.kind === 'bubblegumBazooka') {
-          gum.addScaled(p.pos.x, 0.7 + up, p.pos.z, yaw, 0.32 * out, 0.32 * out, 0.4 * out);
-          pix.add(p.pos.x - 0.1, 0.92 + up, p.pos.z - 0.08, 0, 0.07 * out, 0xffffff);
-          y = 0.7 + up;
+          // a big ball of gum: it comes out of the barrel at the muzzle's height, wobbles as it flies, has a glint
+          // on top and loses strings of gum behind it
+          y = 0.7 + up + (gun.y - 0.7 - up) * gun.k;
+          const r = 0.42 * blown(shot, out), wob = 0.07 * Math.sin(time * 15 + p.id);
+          const sp = Math.hypot(p.vel.x, p.vel.z) || 1, bx = p.vel.x / sp, bz = p.vel.z / sp;
+          gum.addScaled(p.pos.x, y, p.pos.z, yaw, r * (1 + wob), r * (1 - wob), r * (1.15 - wob));
+          pix.add(p.pos.x - 0.3 * r, y + 0.55 * r, p.pos.z - 0.25 * r, 0, 0.18 * r, 0xffffff);
+          if (!low && r > 0.2 && Math.floor(time * 60) % 2 === 0) emit(p.pos.x - bx * r, y + (rand() - 0.5) * r, p.pos.z - bz * r, -bx * 2 + (rand() - 0.5), 0.3, -bz * 2 + (rand() - 0.5), 0.22, 0.07, [0xff7fc8, 0xffb3df, 0xff4fa8], { fall: 4, drag: 3 });
         } else if (p.kind === 'bubbleWand') {
-          // a soap bubble: it wobbles as it floats, a glint on it, small ones in its wake
-          y = 0.75 + up + 0.05 * Math.sin(time * 5 + p.id);
+          // a soap bubble: it wobbles as it floats, a glint on it, small ones in its wake (out of the wand at
+          // the muzzle's height, see fromTheGun)
+          y = 0.75 + up + (gun.y - 0.75 - up) * gun.k + 0.05 * Math.sin(time * 5 + p.id);
+          out = blown(shot, out);
           const wob = 0.05 * Math.sin(time * 13 + p.id);
           soap.addScaled(p.pos.x, y, p.pos.z, yaw, 0.3 * (1 + wob) * out, 0.3 * (1 - wob) * out, 0.3 * (1 + wob) * out);
           pix.add(p.pos.x - 0.1, y + 0.14, p.pos.z - 0.06, 0, 0.07 * out, 0xffffff);
@@ -908,8 +974,11 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
             yoyos.add(p.pos.x, y, p.pos.z, yaw, 1.3, undefined, time * 30 * (p.returning ? -1 : 1));
             const owner = s.players.find(pl => pl.id === p.ownerId);
             if (owner) {
-              const oy = HAND + (owner.flying ? 2.5 : 0);
-              const hx = owner.pos.x + owner.aim.x * 0.5, hz = owner.pos.z + owner.aim.z * 0.5;
+              // (from the launcher in hand: the one on the screen in first person, else the one the figure holds,
+              // wherever that is now, up on a roof, a jetpack or in a jump; without one in sight, a little in front)
+              const hand = muzzleOf(owner.id);
+              const oy = hand?.y ?? HAND + bodyLift(s, owner);
+              const hx = hand?.x ?? owner.pos.x + owner.aim.x * 0.5, hz = hand?.z ?? owner.pos.z + owner.aim.z * 0.5;
               const dx = p.pos.x - hx, dy = y - oy, dz = p.pos.z - hz, len = Math.hypot(dx, dy, dz) || 0.001;
               from.set(hx, oy, hz);
               rods.addBeam(from, Math.atan2(dx, dz), -Math.asin(dy / len), len, 0xfffdf5, 0.035);
@@ -1003,7 +1072,8 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
           sl.x = who.pos.x;
           sl.z = who.pos.z;
         }
-        const y = HAND - 0.05 + (who?.flying ? 2.5 : 0);
+        // (as high as the hand: up on a jetpack, on a roof, in a jump, and with them as they rise and fall)
+        const y = HAND - 0.05 + (who ? bodyLift(s, who) : 0);
         const t = sl.age / SLASH_SECONDS, half = (SWORD.halfArcDeg * Math.PI) / 180;
         const lead = slashSweep(t / SWEEP) * half, fade = t < 0.6 ? 1 : 1 - (t - 0.6) / 0.4;
         // (an angle of the arc as a direction: 0 is the aim, positive to the right of it)
@@ -1108,8 +1178,8 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
         for (let k = -2; k <= 2; k++) {
           const o = (k / 2) * size * 0.5;
           // (bars across and bars along, in the frame of the swing)
-          pix.addScaled(w.x + sin * o, 0.75, w.z + cos * o, w.yaw, size, thick, thick, color);
-          pix.addScaled(w.x + cos * o, 0.75, w.z - sin * o, w.yaw, thick, thick, size, color);
+          pix.addScaled(w.x + sin * o, w.y, w.z + cos * o, w.yaw, size, thick, thick, color);
+          pix.addScaled(w.x + cos * o, w.y, w.z - sin * o, w.yaw, thick, thick, size, color);
         }
       }
       // the rail's beam: a white core in a blue glow that thins away, square rings that run out along it
@@ -1150,13 +1220,19 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
         }
         const dx = m.tx - m.x, dz = m.tz - m.z, flat = Math.hypot(dx, dz) || 0.001;
         const t = m.age / MAGNET_SECONDS, wide = 0.07 * (1 - t) * (0.7 + 0.3 * Math.sin(time * 80));
+        // (out of the glove: the one in hand on the screen in first person, else the one the figure holds, so
+        // from up on a jetpack, a roof or a jump the lines come down to the spot; without a glove in sight, from
+        // a little in front of the hand)
+        const glove = who ? muzzleOf(who.id) : null;
+        const gx = glove?.x ?? m.x + (dx / flat) * 0.6, gz = glove?.z ?? m.z + (dz / flat) * 0.6;
+        const gy = glove?.y ?? HAND + (who ? bodyLift(s, who) : 0);
         for (const side of [-1, 1]) {
-          // (they leave the two poles of the glove and meet at the spot)
-          const sx = m.x + (dx / flat) * 0.6 - (dz / flat) * side * 0.16, sz = m.z + (dz / flat) * 0.6 + (dx / flat) * side * 0.16;
-          const ex = m.tx - sx, ez = m.tz - sz, len = Math.hypot(ex, ez, 0.3) || 0.001;
-          from.set(sx, HAND, sz);
-          rods.addBeam(from, Math.atan2(ex, ez), Math.asin(0.3 / len), len, side < 0 ? 0xff3b3b : 0x5f9bff, wide);
-          if (!low) hazes.addBeam(from, Math.atan2(ex, ez), Math.asin(0.3 / len), len, side < 0 ? 0x661010 : 0x102a66, wide * 5);
+          // (they leave the two poles of the glove and meet at the spot, on the floor where the monsters are pulled to)
+          const sx = gx - (dz / flat) * side * 0.16, sz = gz + (dx / flat) * side * 0.16;
+          const ex = m.tx - sx, ey = HAND - 0.3 - gy, ez = m.tz - sz, len = Math.hypot(ex, ey, ez) || 0.001;
+          from.set(sx, gy, sz);
+          rods.addBeam(from, Math.atan2(ex, ez), -Math.asin(ey / len), len, side < 0 ? 0xff3b3b : 0x5f9bff, wide);
+          if (!low) hazes.addBeam(from, Math.atan2(ex, ez), -Math.asin(ey / len), len, side < 0 ? 0x661010 : 0x102a66, wide * 5);
         }
       }
 

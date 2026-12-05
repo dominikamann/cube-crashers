@@ -4,6 +4,7 @@ import { createSim } from '../../src/sim/sim';
 import { spawnEnemy } from '../../src/sim/systems/enemies';
 import { updateWeapons } from '../../src/sim/systems/weapons';
 import { Tile } from '../../src/sim/map/tilemap';
+import { isBoundary } from '../../src/sim/map/heights';
 describe('the Pixel Rail fired from a roof', () => {
   it('leaves the roof under one\'s feet and hits a monster below', () => {
     const s = createSim(FLOORS.floor01.map, 3);
@@ -11,7 +12,8 @@ describe('the Pixel Rail fired from a roof', () => {
     const m = s.map;
     let at: { x: number; z: number } | null = null;
     for (let z = 2; z < m.h - 2 && !at; z++) for (let x = 2; x < m.w - 12 && !at; x++) {
-      if (m.tiles[z * m.w + x] !== Tile.Wall) continue;
+      // (a block inside the arena: nobody stands on the wall round the map)
+      if (m.tiles[z * m.w + x] !== Tile.Wall || isBoundary(m, x + 0.5, z + 0.5)) continue;
       let ok = true;
       for (let k = 1; k <= 10; k++) if (m.tiles[z * m.w + x + k] !== Tile.Floor) ok = false;
       if (ok) at = { x: x + 0.5, z: z + 0.5 };
@@ -44,7 +46,8 @@ describe('thrown from a roof', () => {
       const m = s.map;
       let at: { x: number; z: number } | null = null;
       for (let z = 2; z < m.h - 2 && !at; z++) for (let x = 2; x < m.w - 12 && !at; x++) {
-        if (m.tiles[z * m.w + x] !== Tile.Wall) continue;
+        // (a block inside the arena: nobody stands on the wall round the map)
+      if (m.tiles[z * m.w + x] !== Tile.Wall || isBoundary(m, x + 0.5, z + 0.5)) continue;
         let ok = true;
         for (let k = 1; k <= 10; k++) if (m.tiles[z * m.w + x + k] !== Tile.Floor) ok = false;
         if (ok) at = { x: x + 0.5, z: z + 0.5 };

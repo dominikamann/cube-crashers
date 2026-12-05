@@ -320,3 +320,24 @@ describe('the Laser Sword', () => {
     expect(lights(true)).toBe(0);
   });
 });
+
+describe('how high a player is drawn (what they swing, pull and throw goes with it)', () => {
+  it('is 0 on the floor, up on a jetpack, on a roof as high as the roof is drawn, and up in a jump', async () => {
+    const { bodyLift } = await import('../../src/render/shots');
+    const { SHOT_HEIGHT } = await import('../../src/sim/systems/shot-height');
+    const s = createSim(floor01, 1);
+    const p = s.players[0];
+    expect(bodyLift(s, p)).toBe(0);
+    p.flying = true;
+    expect(bodyLift(s, p)).toBe(SHOT_HEIGHT.fly);
+    p.flying = false;
+    p.air = 10;
+    expect(bodyLift(s, p)).toBeGreaterThan(0);
+    p.air = 0;
+    const m = s.map;
+    const wall = m.tiles.findIndex(t => t === Tile.Wall);
+    p.pos = { x: (wall % m.w) + 0.5, z: Math.floor(wall / m.w) + 0.5 };
+    p.perched = true;
+    expect(bodyLift(s, p)).toBeGreaterThan(0.5);
+  });
+});

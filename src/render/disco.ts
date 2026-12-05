@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { DISCO } from '../sim/config/weapons';
 import type { SimEvent, SimState, Vec2 } from '../sim/types';
 import { ENEMY_LOOK } from './entities';
-import { jumpLift } from '../sim/systems/versus';
 import { InstancedPool } from './pool';
+import { bodyLift } from './shots';
 
 /** the colours of its light */
 export const DISCO_COLORS = [0xff3df0, 0x3df0ff, 0xffe53d, 0x5dff6a, 0xff8a3d, 0x9a6bff];
@@ -20,9 +20,6 @@ const CUT_TICKS = 30;
 /** how far in front of whoever threw it the ball hangs, and how high */
 const AHEAD = 2.8, HEIGHT = 2.1;
 const RADIUS = 0.4;
-/** how much higher it hangs while its thrower is up on a jetpack (as their shots leave from up there) */
-const FLY_LIFT = 2.5;
-const airUp = (p: { flying: boolean; descent?: number }) => p.flying || (p.descent ?? 0) > 0;
 
 /** Which part of the line from the ball (0) to the target (1) a beam of this age covers; null before it leaves and once it is gone. */
 export function zapSpan(age: number): { from: number; to: number } | null {
@@ -51,8 +48,10 @@ interface Ball {
   /** seconds until it bursts */
   left: number;
   glitter: number;
-  /** how far up it rides with whoever threw it (a jetpack takes it along) */
+  /** how far up it rides with whoever threw it (a jetpack, a roof and a jump take it along) */
   lift: number;
+  /** how high over that it was when it left the hand: it rises from there */
+  hand: number;
   zaps: Zap[];
 }
 
@@ -68,6 +67,8 @@ export interface DiscoShow {
   setLow(low: boolean): void;
   /** the light it throws on what is around it right now: where, in which colour and how strongly (0 with no ball up) */
   light(): { x: number; z: number; color: number; k: number };
+  /** where a player's weapon is (see Shots.setMuzzles): the ball goes up out of that hand */
+  setMuzzles(at: (id: number) => THREE.Vector3 | null): void;
 }
 
 /** a darker tone of a colour: light that is added to the picture is fainter the darker it is */
@@ -118,6 +119,7 @@ export function createDisco(scene: THREE.Scene, fx: DiscoFx): DiscoShow {
   const list: Ball[] = [];
   const from = new THREE.Vector3();
   const glow = { x: 0, z: 0, color: 0xffffff, k: 0 };
+  let muzzleOf: (id: number) => THREE.Vector3 | null = () => null;
   let low = false;
   let lastTick = 0;
 
@@ -130,12 +132,15 @@ export function createDisco(scene: THREE.Scene, fx: DiscoFx): DiscoShow {
         if (e.type !== 'discoZap') continue;
         const who = s.players.find(p => p.id === e.playerId);
         const front = who ? { x: e.pos.x + who.aim.x * 1.4, z: e.pos.z + who.aim.z * 1.4 } : e.pos;
+        const lift = who ? bodyLift(s, who) : 0;
         // a glittering flash just in front of the shooter when it is thrown: seen from above and in first person alike
-        if (!e.pulse) fx.burst(front, 1.3, 14, DISCO_COLORS, 3.5, 0.08, 0.35);
+        if (!e.pulse) fx.burst(front, 1.3 + lift, 14, DISCO_COLORS, 3.5, 0.08, 0.35);
         // one ball for each player: thrown again while it is still up, it stays and lets new beams go
         let ball = list.find(b => b.ownerId === e.playerId);
         if (!ball) {
-          ball = { ownerId: e.playerId, x: front.x, z: front.z, age: 0, left: 0, glitter: 0, lift: who && airUp(who) ? FLY_LIFT : 0, zaps: [] };
+          // (it leaves the hand that throws it, and floats out to where it hangs as it rises)
+          const hand = muzzleOf(e.playerId);
+          ball = { ownerId: e.playerId, x: hand?.x ?? front.x, z: hand?.z ?? front.z, age: 0, left: 0, glitter: 0, lift, hand: hand ? Math.min(HEIGHT, hand.y - lift) : 1.1, zaps: [] };
           list.push(ball);
         }
         // (thrown anew: it hangs on for the whole show again; a later burst of the same ball changes nothing)
@@ -163,11 +168,11 @@ export function createDisco(scene: THREE.Scene, fx: DiscoFx): DiscoShow {
           b.x += (owner.pos.x + owner.aim.x * AHEAD - b.x) * k;
           b.z += (owner.pos.z + owner.aim.z * AHEAD - b.z) * k;
           // (up on a jetpack it goes up with them, and shoots its beams and its light down from there)
-          // (and a jump lifts it too: it rises and falls with them, a little behind)
-          b.lift += ((airUp(owner) ? FLY_LIFT : jumpLift(s, owner)) - b.lift) * (1 - Math.exp(-dt * 8));
+          // (and a roof and a jump lift it too: it rises and falls with them, a little behind)
+          b.lift += (bodyLift(s, owner) - b.lift) * (1 - Math.exp(-dt * 8));
         }
         const rise = Math.min(1, b.age / RISE);
-        const y = b.lift + 1.1 + (HEIGHT - 1.1) * (1 - (1 - rise) ** 2) + 0.07 * Math.sin(b.age * 4);
+        const y = b.lift + b.hand + (HEIGHT - b.hand) * (1 - (1 - rise) ** 2) + 0.07 * Math.sin(b.age * 4);
         if (b.left <= 0) {
           // it bursts into glitter
           fx.burst({ x: b.x, z: b.z }, y, 22, [...DISCO_COLORS, 0xffffff], 4.5, 0.1, 0.6);
@@ -237,8 +242,9 @@ export function createDisco(scene: THREE.Scene, fx: DiscoFx): DiscoShow {
           if (at) {
             zap.x = at.pos.x;
             zap.z = at.pos.z;
-            // (into the middle of the body, a big boss's too: its size goes by how wide it stands, not by its kind's look)
-            zap.y = rival ? (airUp(rival) ? 3.3 : 0.9) : Math.max(ENEMY_LOOK[enemy!.kind].h * 0.55, enemy!.radius * 1.3);
+            // (into the middle of the body, a big boss's too: its size goes by how wide it stands, not by its kind's look;
+            // a rival's as high as they are, up on a jetpack, a roof or in a jump)
+            zap.y = rival ? 0.9 + bodyLift(s, rival) : Math.max(ENEMY_LOOK[enemy!.kind].h * 0.55, enemy!.radius * 1.3);
           }
           const tint = DISCO_COLORS[(zap.tint + beat) % DISCO_COLORS.length];
           if (!zap.landed && span.to >= 1) {
@@ -268,5 +274,8 @@ export function createDisco(scene: THREE.Scene, fx: DiscoFx): DiscoShow {
       low = v;
     },
     light: () => glow,
+    setMuzzles(at) {
+      muzzleOf = at;
+    },
   };
 }
