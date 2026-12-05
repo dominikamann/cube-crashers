@@ -4,6 +4,7 @@ import { ALL_PERKS, PERK_MAX } from '../config/perks';
 import { ALL_RARE, RARE } from '../config/rare';
 import { ALL_WEAPONS, MAX_WEAPON_LEVEL, MAX_WEAPONS } from '../config/weapons';
 import { BLOCKS_WALKER, isFree, nearestFree } from '../map/tilemap';
+import { fightSpots } from '../map/fight-spots';
 import type { Card, Crate, Player, RareKind, SimState, Vec2, WeaponKind } from '../types';
 import { dist } from '../util';
 
@@ -132,7 +133,7 @@ export function takeCard(s: SimState, p: Player, card: Card): void {
 }
 
 export function placeStartCrates(s: SimState, count = START_CRATES): void {
-  const spots = [...s.map.crateSpots];
+  const spots = [...fightSpots(s).crates];
   for (let i = 0; i < count && spots.length > 0; i++) {
     const [pos] = spots.splice(Math.floor(s.rng.next() * spots.length), 1);
     s.crates.push({ id: s.nextId++, pos: { ...clearSpot(s, pos) } });

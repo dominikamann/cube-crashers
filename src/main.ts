@@ -61,7 +61,7 @@ import { createGraphicsTest, type GraphicsTest } from './graphics-test';
 import { createSmoother } from './render/smooth';
 import { createScoreboard } from './ui/scoreboard';
 import { createScreens, loadSettings, recordScore, saveSettings, withDefaults, type JoinEntry, type RunSummary } from './ui/screens';
-import { MAP_ROTATION, brawlMapFor, laneMapFor, rushMapsFor, versusMapFor } from './maps';
+import { MAP_ROTATION, brawlMapFor, laneMapFor, rushMapsFor, versusMapFor, versusMapName } from './maps';
 
 document.title = t('title');
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -1164,7 +1164,7 @@ function startGame() {
   /** where the discovery rotation is (alone and on the LAN) */
   let discoveryStep = 0;
   const describe = (o: { mode: string; rule: string; map: string }) =>
-    `${t(`versus.${o.rule}` as 'versus.score')} · ${t(o.mode === 'team' ? 'versus.team' : 'versus.ffa')} · ${t(FLOORS[o.map].name as 'floor.plaza')}`;
+    `${t(`versus.${o.rule}` as 'versus.score')} · ${t(o.mode === 'team' ? 'versus.team' : 'versus.ffa')} · ${t(versusMapName(o.map) as 'floor.plaza')}`;
   /** LAN: the host runs a discovery rotation */
   let lanDiscovery = false;
 

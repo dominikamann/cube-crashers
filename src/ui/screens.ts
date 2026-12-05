@@ -9,7 +9,7 @@ import { GRAPHICS_QUALITIES, type GraphicsQuality } from '../render/renderer';
 import { DIFFICULTIES } from '../sim/config/difficulty';
 import { EVERY_RARE } from '../sim/config/rare';
 import { FLOORS } from '../sim/config/floors';
-import { BRAWL_MAPS, LANE_MAPS, MAP_ROTATION, QUICK_MAPS, RUSH_OWN, VERSUS_MAPS, versusMapFor, withoutTown } from '../maps';
+import { BRAWL_MAPS, LANE_MAPS, MAP_ROTATION, QUICK_MAPS, RUSH_OWN, VERSUS_MAPS, versusMapFor, versusMapName, withoutTown } from '../maps';
 import { TOWERS } from '../sim/config/towers';
 import { WEAPONS } from '../sim/config/weapons';
 import { MAX_PLAYERS } from '../sim/config/balance';
@@ -1264,7 +1264,7 @@ export function createScreens(root: HTMLElement, actions: ScreenActions, setting
         const vsMaps = withoutTown(VERSUS_MAPS, lan?.viewMode() === 'top');
         if (!vsMaps.includes(settings.versusMap) && settings.versusMap !== MAP_ROTATION) settings.versusMap = vsMaps[0];
         // "Rotation": a random arena, and a new one after every match
-        choose(t('setup.map'), [{ label: t('setup.rotation'), value: MAP_ROTATION }, ...vsMaps.map(id => ({ label: t(FLOORS[id].name as 'floor.plaza'), value: id }))], settings.versusMap, v => (settings.versusMap = v), true);
+        choose(t('setup.map'), [{ label: t('setup.rotation'), value: MAP_ROTATION }, ...vsMaps.map(id => ({ label: t(versusMapName(id) as 'floor.plaza'), value: id }))], settings.versusMap, v => (settings.versusMap = v), true);
       }
       if (mode === 'versus') {
         if (!lan) {
@@ -1521,7 +1521,7 @@ export function createScreens(root: HTMLElement, actions: ScreenActions, setting
             const mine = vote.votes[me] === i;
             const c = document.createElement('button');
             c.className = `vote-card${mine ? ' on' : ''}`;
-            c.innerHTML = `<div class="key">${i + 1}</div><div class="name">${t(o.mode === 'ffa' ? 'versus.ffa' : 'versus.team')}</div><div>${t(`versus.${o.rule}` as 'versus.score')}</div><div class="map">${t(FLOORS[o.map].name as 'floor.plaza')}</div>${o.chaos ? `<div class="chaos">${t(o.boss ? 'versus.chaosBossCard' : 'versus.chaosCard')}</div>` : ''}<div class="count">${'●'.repeat(n) || '–'}</div>`;
+            c.innerHTML = `<div class="key">${i + 1}</div><div class="name">${t(o.mode === 'ffa' ? 'versus.ffa' : 'versus.team')}</div><div>${t(`versus.${o.rule}` as 'versus.score')}</div><div class="map">${t(versusMapName(o.map) as 'floor.plaza')}</div>${o.chaos ? `<div class="chaos">${t(o.boss ? 'versus.chaosBossCard' : 'versus.chaosCard')}</div>` : ''}<div class="count">${'●'.repeat(n) || '–'}</div>`;
             c.addEventListener('click', () => {
               actions.click();
               lan.vote(i as 0 | 1);
@@ -1598,7 +1598,7 @@ export function createScreens(root: HTMLElement, actions: ScreenActions, setting
             const vs = rowOf(t('lobby.matchRow'));
             // the match Start will begin, and the page that changes it (rule, map, or a vote)
             const o = versusOption(lan);
-            const what = settings.versusDiscovery ? t('versus.discovery') : `${t(`versus.${o.rule}` as 'versus.score')} · ${settings.versusMap === MAP_ROTATION ? t('setup.rotation') : t(FLOORS[o.map].name as 'floor.plaza')}`;
+            const what = settings.versusDiscovery ? t('versus.discovery') : `${t(`versus.${o.rule}` as 'versus.score')} · ${settings.versusMap === MAP_ROTATION ? t('setup.rotation') : t(versusMapName(o.map) as 'floor.plaza')}`;
             text(vs, 'span', 'lobby-note', what);
             if (!vote) chip(vs, t('lobby.versus'), false, () => setupScreen('versus', lan));
             else text(vs, 'span', 'lobby-note', t('lobby.voteRunning'));

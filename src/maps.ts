@@ -5,8 +5,19 @@ import { FLOORS, RUN_FLOORS } from './sim/config/floors';
  * dedicated server alike (no screen needed here, so the server can read it).
  */
 
-/** arenas for versus: every floor with room to fight, the boss floors and the Town too */
-export const VERSUS_MAPS = ['neon', 'highway', 'floor01', 'candy', 'arena', 'rooftop', 'helipad', 'uplink', 'jungle', 'servers', 'underwater', 'waldsee', 'hills'];
+/**
+ * arenas for versus: every floor with room to fight, the boss floors and the Town too, and the maps of the games
+ * between the floors that make an arena as well: the Kart Rally's track and the lanes of Lane Defense (with more
+ * crates, power-ups and places to start for a match there, see fightSpots). Not the Glitch Maze (its corridors are
+ * a game of their own, too narrow and small for a match) nor the shaft (a fall, no floor to fight on).
+ */
+export const VERSUS_MAPS = ['neon', 'highway', 'floor01', 'candy', 'arena', 'rooftop', 'helipad', 'uplink', 'jungle', 'servers', 'underwater', 'waldsee', 'hills', 'race', 'lane', 'lane-zigzag', 'lane-fork', 'lane-belt'];
+/**
+ * The name of a map in a versus match: its floor's name, but the straight lane by its own (as a floor of its own
+ * it is "Lane Defense", the game played on it; in versus it is one lane among the others)
+ */
+export const versusMapName = (id: string): string => (id === 'lane' ? 'floor.laneStraight' : (FLOORS[id]?.name ?? id));
+
 /** the map choice "rotation": a random arena for every match, a new one after each */
 export const MAP_ROTATION = 'random';
 

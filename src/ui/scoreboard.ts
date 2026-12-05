@@ -1,6 +1,7 @@
 import { t } from '../i18n';
 import { cssColor, playerColor } from '../render/palette';
 import { FLOORS } from '../sim/config/floors';
+import { versusMapName } from '../maps';
 import { TICK_RATE, type Player, type SimState } from '../sim/types';
 
 /** one line of the board: a player and what the columns say of them */
@@ -84,7 +85,7 @@ export function createScoreboard(root: HTMLElement) {
         return e;
       };
       add(head, 'span', 'badge mode', title);
-      add(head, 'span', 'badge map', t(FLOORS[s.map.id]?.name as 'floor.plaza'));
+      add(head, 'span', 'badge map', t((v ? versusMapName(s.map.id) : FLOORS[s.map.id]?.name) as 'floor.plaza'));
       if (v?.limit && v.rule !== 'rounds') add(head, 'span', 'badge', t('board.goal', { n: v.limit }));
       if (clock) add(head, 'span', 'badge live', clock);
       panel.append(head);

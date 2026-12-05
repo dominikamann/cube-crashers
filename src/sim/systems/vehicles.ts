@@ -6,6 +6,7 @@ import { BOOST_FACTOR, BOOST_TICKS, PLAYER_RADIUS } from '../config/balance';
 import { BLOCKS_AIR, BLOCKS_KART, BLOCKS_WALKER, isFree, moveCircle, nearestFree, Tile, tileAt } from '../map/tilemap';
 import { DT, TICK_RATE, type Enemy, type Intent, type Player, type SimState, type Vec2, type Vehicle, type VehicleKind } from '../types';
 import { allBosses, dist } from '../util';
+import { fightSpots } from '../map/fight-spots';
 import { damageEnemy, damageInRadius, isBossBody, solidEdge } from './combat';
 
 export const KART = {
@@ -90,14 +91,15 @@ export function addVehicle(s: SimState, kind: VehicleKind, pos: Vec2, spot: numb
 }
 
 export function placeStartKarts(s: SimState): void {
-  const spots = s.map.vehicleSpots.map((_, i) => i);
+  const at = fightSpots(s).vehicles;
+  const spots = at.map((_, i) => i);
   const extras = s.unlocks.vehicles.filter(k => k !== 'kart');
   for (let n = 0; n < KART.startKarts && spots.length > 0; n++) {
     const [spot] = spots.splice(Math.floor(s.rng.next() * spots.length), 1);
     // the first is always a kart; the second may be something unlocked
     // (in the Town it is the police car, parked in front of the station)
     const kind = s.map.id === 'waldsee' ? 'police' : n > 0 && extras.length > 0 && s.rng.next() < 0.6 ? s.rng.pick(extras) : 'kart';
-    addVehicle(s, kind, s.map.vehicleSpots[spot], spot);
+    addVehicle(s, kind, at[spot], spot);
   }
 }
 
@@ -260,7 +262,7 @@ export function updateVehicles(s: SimState, intents: Map<number, Intent>): void 
   }
 
   for (const r of s.vehicleRespawns) {
-    if (s.tick >= r.at) addVehicle(s, r.kind, s.map.vehicleSpots[r.spot], r.spot);
+    if (s.tick >= r.at) addVehicle(s, r.kind, fightSpots(s).vehicles[r.spot], r.spot);
   }
   s.vehicleRespawns = s.vehicleRespawns.filter(r => s.tick < r.at);
 
@@ -291,7 +293,7 @@ function maybeUnicorn(s: SimState): void {
   s.nextUnicornAt = s.tick + UNICORN.checkTicks;
   // (none in the Town: its one place to park is the police car's)
   if (s.run.stage !== 'floor' || s.map.id === 'waldsee' || s.vehicles.some(v => v.kind === 'unicorn') || s.rng.next() >= UNICORN.chance) return;
-  const free = s.map.vehicleSpots.map((pos, spot) => ({ pos, spot })).filter(x => !s.vehicles.some(v => dist(v.pos, x.pos) < 2));
+  const free = fightSpots(s).vehicles.map((pos, spot) => ({ pos, spot })).filter(x => !s.vehicles.some(v => dist(v.pos, x.pos) < 2));
   if (free.length === 0) return;
   const at = s.rng.pick(free);
   addVehicle(s, 'unicorn', at.pos, at.spot);

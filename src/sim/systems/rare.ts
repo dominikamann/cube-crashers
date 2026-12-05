@@ -1,6 +1,7 @@
 import { spotClear } from './ground';
 import { carryingCube, jumpTicks, pvpDamage, rivals } from './versus';
 import { perchable } from '../map/perch';
+import { fightSpots } from '../map/fight-spots';
 import { PLAYER_RADIUS } from '../config/balance';
 import { JETPACK, jetTank, RARE } from '../config/rare';
 import { BLOCKS_AIR, BLOCKS_WALKER, hasLos, isFree, moveCircle, Tile, tileAt } from '../map/tilemap';
@@ -42,7 +43,7 @@ function placeJetpack(s: SimState, spots: Vec2[]): void {
 }
 
 export function placeStartJetpack(s: SimState): void {
-  placeJetpack(s, s.map.crateSpots);
+  placeJetpack(s, fightSpots(s).crates);
   s.nextJetpackAt = s.tick + JETPACK.respawnTicks;
 }
 
@@ -50,7 +51,7 @@ export function updateJetpacks(s: SimState): void {
   if (s.tick >= s.nextJetpackAt) {
     s.nextJetpackAt = s.tick + JETPACK.respawnTicks;
     // (in the Town too: one flies along its streets there, not over its houses, see player.ts)
-    if (s.jetpacks.length === 0) placeJetpack(s, s.map.powerSpots);
+    if (s.jetpacks.length === 0) placeJetpack(s, fightSpots(s).power);
   }
   // from a kart or a unicorn too: you ride over it and have it on your back when you get out
   const alive = s.players.filter(p => p.downUntil === null);

@@ -1,4 +1,5 @@
 import { spotClear } from './ground';
+import { fightSpots } from '../map/fight-spots';
 import type { PowerupKind, Player, SimState } from '../types';
 import { dist } from '../util';
 import { explode } from './combat';
@@ -45,7 +46,7 @@ function apply(s: SimState, p: Player, kind: PowerupKind): void {
 export function updatePowerups(s: SimState): void {
   if (s.tick >= s.nextPowerupAt) {
     s.nextPowerupAt = s.tick + POWERUP.intervalTicks;
-    const free = s.map.powerSpots.filter(sp => spotClear(s, sp));
+    const free = fightSpots(s).power.filter(sp => spotClear(s, sp));
     if (free.length > 0) {
       const pu = { id: s.nextId++, kind: s.rng.pick(KINDS), pos: { ...s.rng.pick(free) }, expiresAt: s.tick + POWERUP.lifetimeTicks };
       s.powerups.push(pu);
