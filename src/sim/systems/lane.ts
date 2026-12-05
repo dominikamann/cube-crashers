@@ -1,6 +1,6 @@
 import { ENEMY_CAP } from '../config/balance';
 import { floorLane, laneCore } from '../config/floor-lane';
-import { floorDef } from '../config/floors';
+import { FLOORS, floorDef } from '../config/floors';
 import { TICK_RATE, type EnemyKind, type LaneState, type SimState } from '../types';
 import { dist } from '../util';
 import { backIn, hordeScale, loseGame, spawnPoint } from './coop';
@@ -93,6 +93,15 @@ export function laneWave(n: number): EnemyKind[] {
   return out;
 }
 
+/**
+ * The lane of a Tower Run's Lane Defense: each run one of the lanes, picked by its seed like the worlds and bosses
+ * (so in co-op everyone holds the same one). Its own slice of the seed, so it does not move in step with them.
+ */
+export function runLane(seed: number) {
+  const lanes = Object.values(FLOORS).filter(f => f.kind === 'lane');
+  return lanes[Math.floor(Math.abs(seed) / 5) % lanes.length].map;
+}
+
 /** Lane Defense between two floors: hold one long lane for 90 seconds and keep the arcade cabinet alive. */
 export function enterLane(s: SimState): void {
   const own = s.run.mode === 'lane';
@@ -100,7 +109,9 @@ export function enterLane(s: SimState): void {
   // (as a mode of its own it lasts until the cabinet falls, on the lane it was started on)
   s.run.stageUntil = own ? Number.MAX_SAFE_INTEGER : s.tick + LANE.ticks;
   s.run.lane = own ? { coreHp: LANE.coreHp, waves: 0, nextAt: s.tick + LANE.endless.firstTicks, queue: [] } : { coreHp: LANE.coreHp, waves: 0 };
-  if (!own || floorDef(s.map.id)?.kind !== 'lane') s.map = floorLane;
+  // (a Tower Run: the lane of its seed; a game on a lane: the lane it was started on)
+  if (s.run.mode === 'run') s.map = runLane(s.seed);
+  else if (floorDef(s.map.id)?.kind !== 'lane') s.map = floorLane;
   s.theme = floorDef(s.map.id)?.theme ?? 'lane';
   // (the arcade hall of the straight lane at night; the lanes in a world's look in its daylight)
   s.look = s.theme === 'lane' ? 'night' : 'day';
