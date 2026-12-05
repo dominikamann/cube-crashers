@@ -104,3 +104,16 @@ describe('landing on a wall with the jetpack', () => {
     expect(p.perched).toBe(false);
   });
 });
+
+describe('the race track', () => {
+  it('its infield blocks are for landing on, though they reach out to its outer wall; its outer ring is not', async () => {
+    const { FLOORS } = await import('../../src/sim/config/floors');
+    const m = FLOORS.race.map;
+    // the big block on the left between the stretches, and the long bar across the middle that joins the outer wall
+    for (const [x, z] of [[6, 14], [2.5, 26], [30, 26]]) {
+      expect(tileAt(m, x, z)).toBe(Tile.Wall);
+      expect(perchable(m, x, z)).toBe(true);
+    }
+    for (const [x, z] of [[0.5, 14], [1.5, 26], [30, 0.5], [30, m.h - 1.5], [m.w - 1.5, 30]]) expect(perchable(m, x, z)).toBe(false);
+  });
+});

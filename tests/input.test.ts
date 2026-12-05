@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AUTO_BUILD_MS, Keyboard } from '../src/input/keyboard';
 import { assignKey, DEFAULT_BINDINGS } from '../src/input/bindings';
-import { createSim } from '../src/sim/sim';
+import { createSim, stepSim } from '../src/sim/sim';
 import { floor01 } from '../src/sim/config/floor01';
 
 // (the pad marked at 31.5,56.5: the nearest, as a pad next to a wall moves off it)
@@ -310,15 +310,29 @@ describe('mouse steering', () => {
 
   it('Q counts once per press, however long it is held (what it picks is the rules\' business)', () => {
     const s = createSim(floor01, 1);
+    withRare(s);
     const k = new Keyboard();
     k.keyDown('KeyQ', 0);
-    expect(k.commands(s, 0, 10)).toContainEqual({ type: 'select', playerId: 0, slot: -1 });
+    expect(k.commands(s, 0, 10)).toContainEqual({ type: 'select', playerId: 0, slot: 1 });
     // (held down, the key repeats: that is still one press)
     k.keyDown('KeyQ', 0);
     expect(k.commands(s, 0, 20).some(c => c.type === 'select')).toBe(false);
     k.keyUp('KeyQ');
     k.keyDown('KeyQ', 0);
-    expect(k.commands(s, 0, 30)).toContainEqual({ type: 'select', playerId: 0, slot: -1 });
+    expect(k.commands(s, 0, 30)).toContainEqual({ type: 'select', playerId: 0, slot: 1 });
+  });
+
+  it('Q goes round all the weapons, the special weapon too, as the wheel (the number keys pick one straight away)', () => {
+    const s = createSim(floor01, 1);
+    const p = withRare(s);
+    const k = new Keyboard();
+    const press = () => {
+      k.keyDown('KeyQ', 0, false);
+      k.keyUp('KeyQ');
+      stepSim(s, k.commands(s, 0, 10));
+      return p.rareSelected ? -1 : p.selected;
+    };
+    expect([press(), press(), press(), press()]).toEqual([1, -1, 0, 1]);
   });
 });
 
@@ -440,13 +454,22 @@ describe('a key whose release got lost', () => {
   it('works again with the next press of its own (the rare weapon key switched no weapon until the next pause)', () => {
     const k = new Keyboard();
     const sim = createSim(floor01, 1);
+    withRare(sim);
     const slots = () => k.commands(sim, 0, 10).filter(c => c.type === 'select').map(c => (c as { slot: number }).slot);
     k.keyDown('KeyQ', 0, false);
-    expect(slots()).toEqual([-1]);
+    expect(slots()).toEqual([1]);
     // (no keyUp came; the keyboard's own repeats while it is held do not count)
     k.keyDown('KeyQ', 50, true);
     expect(slots()).toEqual([]);
     k.keyDown('KeyQ', 900, false);
-    expect(slots()).toEqual([-1]);
+    expect(slots()).toEqual([1]);
   });
 });
+
+/** two weapons and a special weapon in hand, the first weapon picked */
+function withRare(s: ReturnType<typeof createSim>) {
+  const p = s.players[0];
+  p.weapons.push({ ...p.weapons[0] });
+  p.rare = { kind: 'bubblegumBazooka', until: s.tick + 10_000, cooldown: 0 };
+  return p;
+}

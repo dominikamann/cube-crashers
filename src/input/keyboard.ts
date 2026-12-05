@@ -53,6 +53,8 @@ export class Keyboard {
   private aim: Vec2 | null = null;
   private slot: number | null = null;
   private wheelSteps = 0;
+  /** presses of the next-weapon key (Q): round the weapons and the special weapon, as the wheel */
+  private cycleSteps = 0;
   private buys: number[] = [];
   private readyPressed = false;
   private shopKey: number | null = null;
@@ -123,7 +125,7 @@ export class Keyboard {
       if (slot >= 0 && slot < TOWER_ORDER.length) this.chosen = TOWER_ORDER[slot];
     } else {
       if (slot >= 0) this.slot = this.shopKey = slot;
-      if (action === 'rare' && first) this.slot = -1;
+      if (action === 'rare' && first) this.cycleSteps++;
       // R says ready in the shop unless the player gave R a job of its own
       if (code === 'Enter' || (code === 'KeyR' && action === null)) this.readyPressed = true;
     }
@@ -202,7 +204,7 @@ export class Keyboard {
     this.firing = false;
     this.jump = this.dash = this.use = this.ePressed = this.eTapPending = false;
     this.slot = null;
-    this.wheelSteps = 0;
+    this.wheelSteps = this.cycleSteps = 0;
     this.closeMenu();
   }
 
@@ -320,8 +322,9 @@ export class Keyboard {
     if (this.use) cmds.push({ type: 'use', playerId });
     if (this.held('use')) cmds.push({ type: 'hold', playerId });
     this.jump = this.dash = this.use = false;
-    if (p && this.wheelSteps !== 0 && p.weapons.length > 0) this.slot = cycleSlot(p, this.wheelSteps);
-    this.wheelSteps = 0;
+    const steps = this.wheelSteps + this.cycleSteps;
+    if (p && steps !== 0 && p.weapons.length > 0) this.slot = cycleSlot(p, steps);
+    this.wheelSteps = this.cycleSteps = 0;
     if (this.emote) {
       // the spot: the first-person aim point, or the crosshair on the ground
       const aimCmd = cmds.find(c => c.type === 'aim');

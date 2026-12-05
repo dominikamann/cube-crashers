@@ -191,7 +191,7 @@ export function createHud(root: HTMLElement, onShop: ShopActions): Hud {
   });
 
   const rareSlot = el('div', 'slot rare txt', weaponRow);
-  // (its own key: the one bound to it on the keyboard, Y or the triangle on a controller; see update)
+  // (its own key on a controller: Y or the triangle; see update)
   const rareKey = el('div', 'key', rareSlot);
   const rareGlyph = el('div', 'glyph', rareSlot);
   const rareTime = el('div', 'timer', rareSlot);
@@ -414,7 +414,8 @@ export function createHud(root: HTMLElement, onShop: ShopActions): Hud {
       jetBox.style.display = p.jetpack ? '' : 'none';
       jetFill.style.width = `${Math.min(1, p.jetFuel / jetTank(p.jetExtra)) * 100}%`;
       rareSlot.style.display = p.rare ? '' : 'none';
-      const rareLabel = padMode ? (padMode === '\u25A1' ? '\u25B3' : 'Y') : keyName('rare');
+      // (on the keyboard it has no key of its own: Q and the wheel go round to it)
+      const rareLabel = padMode ? (padMode === '\u25A1' ? '\u25B3' : 'Y') : '';
       if (rareKey.textContent !== rareLabel) rareKey.textContent = rareLabel;
       if (p.rare) {
         rareGlyph.textContent = RARE_GLYPH[p.rare.kind];

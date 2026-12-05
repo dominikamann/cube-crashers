@@ -1659,8 +1659,8 @@ function startGame() {
 
   addEventListener('keydown', e => {
     padActive = false;
-    // dev (&arsenal=1): with the special weapon in hand, the rare key turns it into the next special weapon
-    if (import.meta.env.DEV && params.has('arsenal') && mode === 'playing' && role === 'solo' && e.code === settings.bindings.rare && !e.repeat) {
+    // dev (&arsenal=1): with the special weapon in hand, X turns it into the next special weapon (Q goes round the weapons)
+    if (import.meta.env.DEV && params.has('arsenal') && mode === 'playing' && role === 'solo' && e.code === 'KeyX' && !e.repeat) {
       const p = solo.players[0];
       if (p.rare && p.rareSelected) {
         const kinds: RareKind[] = ['slushMachine', 'bubblegumBazooka', 'leafBlower', 'pizzaCutter', 'thunderHammer', 'missileLauncher'];
@@ -1850,7 +1850,7 @@ function startGame() {
     if (import.meta.env.DEV && params.has('tozone') && solo.versus?.king) solo.players[0].pos = { x: solo.versus.king.pos.x + 1, z: solo.versus.king.pos.z };
     // dev: &all=1 hands the player every weapon of the game, at level 3
     if (import.meta.env.DEV && params.has('all')) solo.players[0].weapons = ALL_WEAPONS.map(kind => ({ kind, level: 3, cooldown: 0 }));
-    // dev: &arsenal=1 in versus too: every weapon (the Pixel Rail first) and the special weapons on the rare key
+    // dev: &arsenal=1 in versus too: every weapon (the Pixel Rail first) and the special weapons in turn on X
     if (import.meta.env.DEV && params.has('arsenal')) {
       solo.players[0].weapons = (['pixelRail', ...ALL_WEAPONS.filter(k => k !== 'pixelRail')] as WeaponKind[]).map(kind => ({ kind, level: 3, cooldown: 0 }));
       solo.players[0].rare = { kind: 'thunderHammer', until: solo.tick + 36000, cooldown: 0 };
@@ -1886,7 +1886,7 @@ function applyDemo(sim: SimState) {
   const pick = set > 1 ? rest.slice((set - 2) * 6, (set - 1) * 6) : all;
   sim.players[0].weapons = params.has('all') ? ALL_WEAPONS.map(kind => ({ kind, level: 3, cooldown: 0 })) : (pick.length ? pick : all).map(kind => ({ kind, level: 2, cooldown: 0 }));
   sim.players[0].coins = 200;
-  // (&arsenal=1: every weapon, and every special weapon in turn on the rare key, see the keydown listener)
+  // (&arsenal=1: every weapon, and every special weapon in turn on X, see the keydown listener)
   if (import.meta.env.DEV && params.has('arsenal')) {
     // (the sniper first: the Pixel Rail is the one to try on the hills)
     sim.players[0].weapons = (['pixelRail', ...ALL_WEAPONS.filter(k => k !== 'pixelRail')] as WeaponKind[]).map(kind => ({ kind, level: 3, cooldown: 0 }));
