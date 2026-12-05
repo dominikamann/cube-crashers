@@ -1,5 +1,6 @@
 import { isLaneMap } from '../sim/config/floor-lane';
 import * as THREE from 'three';
+import { rampLift } from '../sim/map/heights';
 import { plinthY, terrainY } from './terrain';
 import { HOLD_TICKS } from '../sim/config/balance';
 import { conquestHold, conquestLead, cubeHome, jumpLift, kingZone } from '../sim/systems/versus';
@@ -704,7 +705,9 @@ export function createActors(scene: THREE.Scene, map: FloorMap): Actors {
       v.drop += DROP_PULL * frameDt;
       v.perch = Math.max(perch, v.perch - v.drop * frameDt);
     }
-    v.root.position.set(x, v.perch + v.lift + (driving ? mount : 0), z);
+    // (up a ramp on foot: as high as the ramp is under them)
+    const ramp = !driving && p.air === 0 && !p.perched && !p.flying ? rampLift(s.map, x, z) : 0;
+    v.root.position.set(x, v.perch + v.lift + ramp + (driving ? mount : 0), z);
     // (rolling over: turned round the axis across its flight, and held up so the head does not go through the floor)
     if (v.tumble > 0) {
       v.root.quaternion.setFromAxisAngle(v.tumbleAxis, v.tumble);

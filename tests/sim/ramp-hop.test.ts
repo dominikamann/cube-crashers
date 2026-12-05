@@ -21,7 +21,7 @@ describe('a ramp up to a barrier', () => {
     expect(walkEast({ x: 2.5, z: 1.5 }, 120).pos.x).toBeGreaterThan(8.5);
   });
 
-  it('walking slowly up it (the stick pushed only a little) there is no hop, and no hopping again and again', () => {
+  it('walking up it as well, one leaps off it over the barrier, with a burst of speed, and lands on the far side', () => {
     const s = createSim(MAP, 1, { mode: 'quick' });
     s.enemies = [];
     s.hordes = [];
@@ -29,11 +29,12 @@ describe('a ramp up to a barrier', () => {
     s.players[0].pos = { x: 2.5, z: 1.5 };
     s.players[0].invulnUntil = 1e9;
     let jumps = 0;
-    for (let i = 0; i < 300; i++) {
-      stepSim(s, [{ type: 'move', playerId: 0, dir: { x: 0.25, z: 0 } }]);
+    for (let i = 0; i < 400; i++) {
+      stepSim(s, [{ type: 'move', playerId: 0, dir: { x: 0.3, z: 0 } }]);
       jumps += s.events.filter(e => e.type === 'jump').length;
     }
-    expect(jumps).toBe(0);
+    expect(jumps).toBe(1);
+    expect(s.players[0].pos.x).toBeGreaterThan(8.5);
   });
 
   it('a barrier with no ramp before it still stops whoever walks into it', () => {

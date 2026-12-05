@@ -14,7 +14,7 @@ import { logoAwake } from '../sim/systems/logo-spin';
 import markUrl from './amannlabs-mark.png';
 import { hash } from './props';
 import { buildDecor } from './decor';
-import { WALL_HEIGHT, wallHeight as simWallHeight } from '../sim/map/heights';
+import { RAMP_TOP, WALL_HEIGHT, wallHeight as simWallHeight } from '../sim/map/heights';
 export { WALL_HEIGHT };
 import { buildAmbience, type LifeSound } from './ambience';
 import { buildWaldseeTown, paintWaldseeFloor, paintWaldseeWall, waldseeBlockColor, waldseeBlockHeight, waldseeGround } from './waldsee-look';
@@ -1052,7 +1052,7 @@ export function createWorld(scene: THREE.Scene, map: FloorMap): World {
           }
         }
       }
-      const H = 0.32;
+      const H = RAMP_TOP;
       // corners in local space (along = toward the barrier), mapped to world
       const at = (along: number, across: number, y: number) => {
         const cx = c.tx + 0.5, cz = c.tz + 0.5;

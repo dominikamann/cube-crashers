@@ -153,6 +153,8 @@ export interface Player {
   lastCoinTick: number;
   /** ticks left in the air (0 = on the ground) */
   air: number;
+  /** a leap off a ramp: how long it lasts in all (left out for an ordinary jump) */
+  leap?: number;
   /** knocked over by a charge or a vehicle: which way it is thrown, how far it still flies (tiles, it slows as it
    *  goes), and how many ticks it lies on the floor after that before it is up again (see knockDown in player.ts) */
   flung?: { dir: Vec2; left: number; lie: number };

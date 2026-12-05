@@ -41,3 +41,33 @@ export function roofAt(m: FloorMap, x: number, z: number): number {
 export function isBoundary(m: FloorMap, x: number, z: number): boolean {
   return tileAt(m, x, z) === Tile.Wall && !perchable(m, x, z);
 }
+
+/** how high a ramp's top end is over the floor (it rises toward the barrier it leads to: see rampLift) */
+export const RAMP_TOP = 0.32;
+
+/**
+ * How high the ramp under a point is there: it rises toward the nearest barrier straight ahead of it (up to 4
+ * tiles away), from the floor at its far edge to RAMP_TOP at its near one; 0 off the ramps. The picture draws the
+ * ramps the same way (world.ts), so whoever walks up one is seen to.
+ */
+export function rampLift(m: FloorMap, x: number, z: number): number {
+  if (tileAt(m, x, z) !== Tile.Ramp) return 0;
+  const tx = Math.floor(x), tz = Math.floor(z);
+  let dir: [number, number] = [0, -1];
+  let best = Infinity;
+  for (const [ox, oz] of [[0, 1], [0, -1], [1, 0], [-1, 0]] as [number, number][]) {
+    for (let k = 1; k <= 4; k++) {
+      const t = tileAt(m, tx + k * ox + 0.5, tz + k * oz + 0.5);
+      if (t === Tile.Wall) break;
+      if (t === Tile.LowWall) {
+        if (k < best) {
+          best = k;
+          dir = [ox, oz];
+        }
+        break;
+      }
+    }
+  }
+  const along = (x - (tx + 0.5)) * dir[0] + (z - (tz + 0.5)) * dir[1];
+  return Math.max(0, Math.min(1, along + 0.5)) * RAMP_TOP;
+}

@@ -25,7 +25,7 @@ export const RARE = {
   // (a rival in the stream is slowed down for `rivalSlowTicks` after the last hit, see SLOWED in player.ts)
   slush: { everyTicks: 6, range: 5, halfConeDeg: 20, damage: 2, chill: 6, freezeAt: 60, frozenTicks: 120, rivalSlowTicks: 30 },
   // (a rival is held in a bubble for `rivalStuckTicks` at most: a player has to get going again sooner than a monster)
-  bubble: { cooldownTicks: 90, speed: 12, range: 9, radius: 2.5, stuckTicks: 180, damage: 40, rivalStuckTicks: 90 },
+  bubble: { cooldownTicks: 90, speed: 20, range: 9, radius: 2.5, stuckTicks: 180, damage: 40, rivalStuckTicks: 90 },
   // (a rival in the stream is blown away at `rivalPush` tiles a second)
   blower: { range: 6, halfConeDeg: 25, push: 2, maxKnock: 10, slamSpeed: 6, slamDamage: 15, slamCooldownTicks: 30, coinPull: 8, rivalPush: 6 },
   /** the Thunder Hammer: a smash in front of you, and lightning that jumps on to the nearest others */

@@ -37,6 +37,9 @@ import { carryingCube, coinOpRule, jumpTicks, pvpDamage, rivals, VERSUS, versusD
 import { damageVehicle, parkedVehicles, VEHICLES } from './vehicles';
 import { clampAimPitch } from './shot-height';
 
+/** a leap off a ramp: so much longer than a jump (and so higher), with a burst of speed this long */
+export const RAMP_LEAP = { length: 1.6, boostTicks: 50 };
+
 export function damagePlayer(s: SimState, p: Player, amount: number, source: HurtSource = 'other', attackerId?: number): void {
   if (s.phase !== 'playing' || p.downUntil !== null || amount <= 0 || s.tick < p.invulnUntil) return;
   // the difficulty is about monsters; between players every hit counts the same
@@ -390,17 +393,31 @@ function updateOne(s: SimState, p: Player, it: Intent): void {
     pushOutOfTowers(s, p, p.dashTicks > 0 ? p.dashDir : moveDir ?? null);
     pushOutOfVehicles(s, p, p.dashTicks > 0 ? p.dashDir : moveDir ?? null);
 
-    // running up a ramp at a barrier: a hop over it of itself, as a kart takes it (only running: walking slowly the
-    // hop would not carry over it, and the player would land on it and be put back, again and again)
-    const hop = !!moveDir && Math.min(len, 1) >= 0.6 && p.vehicleId === null && tileAt(s.map, p.pos.x, p.pos.z) === Tile.Ramp && tileAt(s.map, p.pos.x + moveDir.x * 0.9, p.pos.z + moveDir.z * 0.9) === Tile.LowWall;
+    // up a ramp at a barrier: off it one leaps, a long way and with a burst of speed, over the barrier as a kart
+    // flies over it, walking as well as running (one who lands on top of it is set down on the far side, the way
+    // they were going: see below)
+    const hop = !!moveDir && Math.min(len, 1) >= 0.15 && p.vehicleId === null && tileAt(s.map, p.pos.x, p.pos.z) === Tile.Ramp && tileAt(s.map, p.pos.x + moveDir.x * 0.9, p.pos.z + moveDir.z * 0.9) === Tile.LowWall;
     if ((it.jump || hop) && !held && p.air === 0 && p.dashTicks === 0 && !p.flying && s.run.stage !== 'maze') {
       p.air = jumpTicks(s);
+      if (hop && !it.jump) {
+        p.air = p.leap = Math.round(jumpTicks(s) * RAMP_LEAP.length);
+        p.boostUntil = Math.max(p.boostUntil, s.tick + RAMP_LEAP.boostTicks);
+      } else delete p.leap;
       s.events.push({ type: 'jump', playerId: p.id });
     } else if (p.air > 0) {
       p.air--;
       if (p.air === 0) {
-        // landed on top of a barrier: step off it
-        if (!isFree(s.map, p.pos, PLAYER_RADIUS, BLOCKS_WALKER)) p.pos = nearestFree(s.map, p.pos, PLAYER_RADIUS, BLOCKS_WALKER);
+        delete p.leap;
+        // landed on top of a barrier: step off it, on the far side if one was going that way
+        if (!isFree(s.map, p.pos, PLAYER_RADIUS, BLOCKS_WALKER)) {
+          const ml = moveDir ? Math.hypot(moveDir.x, moveDir.z) : 0;
+          let ahead: Vec2 | null = null;
+          for (let k = 0.25; ml > 0 && k <= 2 && !ahead; k += 0.25) {
+            const q = { x: p.pos.x + (moveDir!.x / ml) * k, z: p.pos.z + (moveDir!.z / ml) * k };
+            if (isFree(s.map, q, PLAYER_RADIUS, BLOCKS_WALKER)) ahead = q;
+          }
+          p.pos = ahead ?? nearestFree(s.map, p.pos, PLAYER_RADIUS, BLOCKS_WALKER);
+        }
         stomp(s, p);
       }
     }

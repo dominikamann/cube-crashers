@@ -118,7 +118,8 @@ export function jumpTicks(s: SimState): number {
 
 /** how high a jumping player's feet are: up and down again over the jump, higher on the moon */
 export function jumpLift(s: SimState, p: Player): number {
-  const length = jumpTicks(s);
+  // (a leap off a ramp lasts longer and goes higher: see RAMP_LEAP in player.ts)
+  const length = p.leap ?? jumpTicks(s);
   return p.air > 0 ? Math.sin(Math.PI * (1 - Math.min(1, p.air / length))) * 1.3 * (length > JUMP_TICKS ? 1.6 : 1) : 0;
 }
 
