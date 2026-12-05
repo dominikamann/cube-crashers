@@ -69,14 +69,25 @@ describe('lane defense as a mode of its own', () => {
     run(s, 60);
     expect(core.z - e.pos.z).toBeLessThan(before - 2);
 
+    // a player just ahead of it on the lane draws it on to them
     const t = laneMode();
     parkAway(t);
     const tc = laneCore(t.map);
-    const m = spawnEnemy(t, 'blob', { x: tc.x, z: tc.z - 20 });
-    t.players[0].pos = { x: tc.x, z: tc.z - 24 };
+    const m = spawnEnemy(t, 'blob', { x: tc.x, z: tc.z - 12 });
+    t.players[0].pos = { x: tc.x + 3, z: tc.z - 11 };
     run(t, 40);
-    // it turned round to the player behind it
-    expect(tc.z - m.pos.z).toBeGreaterThan(20);
+    expect(Math.hypot(m.pos.x - t.players[0].pos.x, m.pos.z - t.players[0].pos.z)).toBeLessThan(2);
+  });
+
+  it('only a little way back up the lane: a player well behind it is let be, and it marches on', () => {
+    const t = laneMode();
+    parkAway(t);
+    const tc = laneCore(t.map);
+    const m = spawnEnemy(t, 'blob', { x: tc.x, z: tc.z - 12 });
+    t.players[0].pos = { x: tc.x, z: tc.z - 15.5 };
+    run(t, 40);
+    // it went on toward the cabinet, not back up to the player
+    expect(tc.z - m.pos.z).toBeLessThan(11);
   });
 
   it('after every fifth wave, once it is beaten, the shop opens; then the lane goes on as it was', () => {

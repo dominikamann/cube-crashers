@@ -55,9 +55,10 @@ function flowField(s: SimState): Int16Array {
 
 /**
  * Lane Defense as a mode of its own: the monsters march on the arcade cabinet. Only a player close by and in
- * sight (within `aggro`) draws one off its way.
+ * sight (within `aggro`) draws one off its way, and only a little way back up the lane: one who is more than
+ * `back` tiles further from the cabinet (along the lane) than the monster is let be, and it marches on.
  */
-export const LANE_MARCH = { aggro: 6 };
+export const LANE_MARCH = { aggro: 4, back: 2.5 };
 const marchFields = new WeakMap<object, Int16Array>();
 function marchField(s: SimState): Int16Array {
   let f = marchFields.get(s.map);
@@ -100,6 +101,21 @@ function keepOffWalls(m: SimState['map']): Int16Array {
     }
   }
   return field;
+}
+
+/** on the lane: whether `who` is further back up it than `from`, by more than LANE_MARCH.back tiles of the way to the cabinet */
+function behind(s: SimState, from: Vec2, who: Vec2): boolean {
+  const f = laneWay(s.map);
+  const at = (q: Vec2) => f[Math.floor(q.z) * s.map.w + Math.floor(q.x)];
+  const a = at(from), b = at(who);
+  return a >= 0 && b >= 0 && b - a > LANE_MARCH.back;
+}
+/** the plain way to the cabinet, tile by tile (the march's field weighs the edges: this one counts tiles) */
+const laneWays = new WeakMap<object, Int16Array>();
+function laneWay(m: SimState['map']): Int16Array {
+  let f = laneWays.get(m);
+  if (!f) laneWays.set(m, (f = buildFlowField(m, [m.elevator], BLOCKS_ENEMY)));
+  return f;
 }
 
 function unit(from: Vec2, to: Vec2): Vec2 {
@@ -332,7 +348,7 @@ function think(s: SimState, e: Enemy, horde: Horde | undefined, players: Player[
   const { p, d } = target;
   const los = d < SIGHT && hasLos(s.map, e.pos, p.pos);
   // (on the lane: on toward the cabinet, unless a player is close and in sight)
-  const march = marching && !(los && d <= LANE_MARCH.aggro);
+  const march = marching && !(los && d <= LANE_MARCH.aggro && !behind(s, e.pos, p.pos));
   const chase = { dir: march ? flowDir(s.map, marchField(s), e.pos) : d < 1.5 && los ? unit(e.pos, p.pos) : flowDir(s.map, field, e.pos), factor: 1 };
 
   // a little witch on her broom swoops at whoever she sees (not while she dances round the fire)
