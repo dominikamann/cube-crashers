@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { groundAt, Tile, type FloorMap } from '../sim/map/tilemap';
+import { BLOCKS_WALKER, groundAt, reachable, Tile, type FloorMap } from '../sim/map/tilemap';
 import { plinthY, setTerrain, terrainY } from './terrain';
 import { PAD_SIZE, padAt } from '../sim/systems/towers';
 import type { SimEvent, SimState } from '../sim/types';
@@ -699,6 +699,9 @@ export function createWorld(scene: THREE.Scene, map: FloorMap): World {
   // (the cobbles go on behind a barrier, where the street is only painted on: it is drawn as floor, but no
   // props grow there and it casts no shadow of its own)
   const paved = map.id === 'waldsee' ? [...floorTiles, ...cells.filter(c => c.tile === Tile.Wall && waldseeGround(c.tx, c.tz) === 'street')] : floorTiles;
+  // (on a map with hills the land beyond the walls, where nobody ever gets, is meadow: the walled way stands out)
+  const walkable = map.terrain ? reachable(map, map.spawn, BLOCKS_WALKER) : null;
+  const meadow = (tx: number, tz: number) => !!walkable && tileOf(tx, tz) === Tile.Floor && walkable[tz * map.w + tx] === 0;
   const floorTex = canvasTexture(map.w * px, map.h * px, g => {
     for (const c of paved) paintFloorTile(g, look, c.tx, c.tz, c.tx * px, c.tz * px, px);
     // soft contact shadows next to walls and barriers
@@ -1248,14 +1251,14 @@ export function createWorld(scene: THREE.Scene, map: FloorMap): World {
         k.wordsMat.opacity = 0.86 + 0.14 * g;
         k.wordsMat.color.setScalar(1 + g * 0.6);
       }
-      const key = `${theme.roadA}-${theme.roadB}-${theme.wallA}-${theme.hemiGround}`;
+      const key = `${theme.roadA}-${theme.roadB}-${theme.grassA}-${theme.wallA}-${theme.hemiGround}`;
       if (key !== lastKey) {
         lastKey = key;
         const col = floorGeo.getAttribute('color') as THREE.BufferAttribute;
         // vertices are laid out per floor tile: its top quad, then its skirt quads (shade < 1)
         let v = 0;
         for (const c of paved) {
-          color.setHex((c.tx + c.tz) & 1 ? theme.roadA : theme.roadB);
+          color.setHex(meadow(c.tx, c.tz) ? ((c.tx + c.tz) & 1 ? theme.grassA : theme.grassB) : (c.tx + c.tz) & 1 ? theme.roadA : theme.roadB);
           // top quad
           for (let k = 0; k < 4; k++, v++) col.setXYZ(v, color.r * floorBaseShade[v * 3], color.g * floorBaseShade[v * 3], color.b * floorBaseShade[v * 3]);
           // skirts of this tile follow directly
