@@ -52,3 +52,30 @@ describe('what is in view, on a map with hills', () => {
     expect(f.intersectsObject(box)).toBe(false);
   });
 });
+
+describe('what is in view, with things put on the land by hand', () => {
+  it('a damage number or the king zone, placed at the height of the hill, is not lifted a second time', async () => {
+    const { FLOORS } = await import('../../src/sim/config/floors');
+    installTerrain();
+    const map = FLOORS['lane-serpent'].map;
+    setTerrain(map);
+    let best = { x: 0, z: 0, h: -1 };
+    for (let z = 4; z < map.h - 4; z++) for (let x = 2; x < map.w - 2; x++) {
+      const h = groundAt(map, x + 0.5, z + 0.5);
+      if (h > best.h && map.tiles[z * map.w + x] === 0 && map.tiles[(z - 3) * map.w + x] === 0) best = { x: x + 0.5, z: z + 0.5, h };
+    }
+    const cam = new THREE.PerspectiveCamera(70, 16 / 9, 0.1, 200);
+    cam.position.set(best.x, best.h + 1.5, best.z);
+    cam.lookAt(best.x, best.h + 1.5, best.z - 10);
+    cam.updateMatrixWorld();
+    const f = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    const sprite = new THREE.Sprite();
+    sprite.position.set(best.x, best.h + 1.5, best.z - 3);
+    sprite.updateMatrixWorld();
+    expect(f.intersectsSprite(sprite)).toBe(true);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(2, 0.1));
+    ring.position.set(best.x, best.h + 1, best.z - 4);
+    ring.updateMatrixWorld();
+    expect(f.intersectsObject(ring)).toBe(true);
+  });
+});

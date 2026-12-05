@@ -33,10 +33,10 @@ export function setTerrain(m: FloorMap): void {
     lo = Math.min(lo, h);
     hi = Math.max(hi, h);
   }
-  span = hi - lo;
+  reach = Math.max(Math.abs(lo), Math.abs(hi));
 }
-/** how far the land of the map being drawn goes from its lowest to its highest point */
-let span = 0;
+/** how far the land of the map being drawn goes up or down from the flat at most */
+let reach = 0;
 
 /** Draws what `draw` draws without the lift (scenes of their own, such as the weapon in hand). */
 export function withoutTerrain(draw: () => void): void {
@@ -150,37 +150,31 @@ export function liftOntoTerrain(shader: { vertexShader: string; uniforms: Record
 /**
  * What is in view is decided before the lift (three.js tests each thing's bounds where it stands on a flat map): up on
  * a high hill a figure close by was then taken to be below the view and left out, and seemed to vanish (on the Serpent
- * Wall, by its walls). The test lifts the bounds as the graphics card lifts the thing: a small thing by the ground
- * under its middle, a large one (the floor, the walls, a whole set of instances) by however high the land goes.
+ * Wall, by its walls). A thing counts as in view where it stands in the scene or where the graphics card lifts it to:
+ * a small thing by the ground under its middle (and a little more, for the slope under it), a large one (the floor,
+ * the walls, a whole set of instances) by however high or low the land goes. Both, because a few things are put on
+ * the land by hand and not lifted again (damage numbers, the king zone's curtain): their place in the scene is where
+ * they are. Sprites are never lifted on the graphics card, so their test stays three.js's own.
  */
 const sphere = new THREE.Sphere();
-function liftedSphere(s: THREE.Sphere): THREE.Sphere {
-  if (s.radius > 2.5) s.radius += span;
-  else s.center.y += terrainY(s.center.x, s.center.z);
-  return s;
-}
 function cullOnTerrain(): void {
   const frustum = THREE.Frustum.prototype;
-  const intersectsObject = frustum.intersectsObject, intersectsSprite = frustum.intersectsSprite;
+  const intersectsObject = frustum.intersectsObject;
   frustum.intersectsObject = function (this: THREE.Frustum, object: THREE.Object3D) {
-    if (!current?.terrain) return intersectsObject.call(this, object);
-    const o = object as THREE.Object3D & { boundingSphere?: THREE.Sphere | null; computeBoundingSphere?: () => void; geometry?: THREE.BufferGeometry };
-    if (o.boundingSphere !== undefined) {
-      if (o.boundingSphere === null) o.computeBoundingSphere?.();
-      if (!o.boundingSphere) return true;
-      sphere.copy(o.boundingSphere);
-    } else {
-      if (!o.geometry) return true;
-      if (o.geometry.boundingSphere === null) o.geometry.computeBoundingSphere();
-      sphere.copy(o.geometry.boundingSphere!);
+    if (intersectsObject.call(this, object)) return true;
+    // (not on a flat map, and not in a scene drawn without the lift: the weapon in hand, the cockpit)
+    if (!current?.terrain || info.value.z < 0.5) return false;
+    const o = object as THREE.Object3D & { boundingSphere?: THREE.Sphere | null; geometry?: THREE.BufferGeometry };
+    const bounds = o.boundingSphere !== undefined ? o.boundingSphere : o.geometry?.boundingSphere;
+    // (three.js's own test above has worked the bounds out)
+    if (!bounds) return false;
+    sphere.copy(bounds).applyMatrix4(object.matrixWorld);
+    if (sphere.radius > 2.5) sphere.radius += reach;
+    else {
+      sphere.center.y += terrainY(sphere.center.x, sphere.center.z);
+      sphere.radius += 0.5;
     }
-    return this.intersectsSphere(liftedSphere(sphere.applyMatrix4(object.matrixWorld)));
-  };
-  frustum.intersectsSprite = function (this: THREE.Frustum, sprite: THREE.Sprite) {
-    if (!current?.terrain) return intersectsSprite.call(this, sprite);
-    sphere.center.set(0, 0, 0);
-    sphere.radius = Math.SQRT1_2;
-    return this.intersectsSphere(liftedSphere(sphere.applyMatrix4(sprite.matrixWorld)));
+    return this.intersectsSphere(sphere);
   };
 }
 

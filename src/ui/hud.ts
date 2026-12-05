@@ -71,6 +71,15 @@ const TEAM_FLASH_SECONDS = 4;
 
 export const hpLevel = (share: number): 'ok' | 'warn' | 'crit' => (share > 0.5 ? 'ok' : share > 0.25 ? 'warn' : 'crit');
 
+/** the HUDs (one per player on this screen) that show a cube carrier: the voice list moves down under the carry line while any does */
+let nextHudId = 0;
+const carryHuds = new Set<number>();
+function carryShown(hud: number, on: boolean): void {
+  if (on) carryHuds.add(hud);
+  else carryHuds.delete(hud);
+  document.body.classList.toggle('carry-shown', carryHuds.size > 0);
+}
+
 export function createHud(root: HTMLElement, onShop: ShopActions): Hud {
   const layer = el('div', 'ui-layer hud ui-scaled', root);
   // the opening of a versus match: what is played, and 5 4 3 2 1 GO!
@@ -97,6 +106,8 @@ export function createHud(root: HTMLElement, onShop: ShopActions): Hud {
   // (in first person one does not see the cube on one's own back, nor always a teammate's)
   const carryPanel = el('div', 'carry-panel', layer);
   let lastCarry = '';
+  let noFlyHintAt = -Infinity;
+  const hudId = nextHudId++;
   // caught in a rival's bubble: in first person the camera is inside it and sees nothing of it, so a film of gum
   // lies over the screen (see ui.css: shown in first person only)
   const bubbleFilm = el('div', 'bubble-film', root);
@@ -237,6 +248,11 @@ export function createHud(root: HTMLElement, onShop: ShopActions): Hud {
     },
     setVisible(v) {
       layer.style.display = v ? '' : 'none';
+      if (!v && lastCarry) {
+        lastCarry = '';
+        carryPanel.replaceChildren();
+        carryShown(hudId, false);
+      }
     },
     setPadMode(useButton) {
       padMode = useButton;
@@ -255,7 +271,7 @@ export function createHud(root: HTMLElement, onShop: ShopActions): Hud {
       const carryKey = carrier && p.team !== undefined ? `${carrier.id}:${carrier.name}:${carrier.color}:${p.team}:${carrier.id === p.id}` : '';
       if (carryKey !== lastCarry) {
         lastCarry = carryKey;
-        document.body.classList.toggle('carry-shown', !!carrier);
+        carryShown(hudId, !!carrier);
         carryPanel.replaceChildren();
         if (carrier && p.team !== undefined) {
           const row = el('div', 'carry-row', carryPanel);
@@ -265,7 +281,7 @@ export function createHud(root: HTMLElement, onShop: ShopActions): Hud {
           el('span', '', row, carrier.id === p.id ? t('versus.carryYou') : t('versus.carryMate', { name: carrier.name }));
         }
       }
-      bubbleFilm.classList.toggle('on', (p.stuckUntil ?? 0) > s.tick);
+      bubbleFilm.classList.toggle('on', (p.stuckUntil ?? 0) > s.tick && p.vehicleId === null);
 
       const lives = p.lives ?? s.credits;
       const most = Math.max(DIFFICULTY[s.difficulty].credits, lives);
@@ -754,8 +770,8 @@ export function createHud(root: HTMLElement, onShop: ShopActions): Hud {
           // from a little further out than a capture counts, so it shows as the carrier arrives)
           const atHome = Math.hypot(p.pos.x - own.base.x, p.pos.z - own.base.z) <= CAPTURE_RANGE + 1;
           // holding jump with the jetpack while carrying the cube: say why one does not take off
-          if (carrying && p.jetpack && p.flyHold >= JETPACK.takeoffTicks && lastTime - cubeHintAt > 3) {
-            cubeHintAt = lastTime;
+          if (carrying && p.jetpack && p.jetFuel > 0 && p.flyHold >= JETPACK.takeoffTicks && lastTime - noFlyHintAt > 3) {
+            noFlyHintAt = lastTime;
             toast(t('versus.cubeNoFly'), 'warn');
           }
           if (carrying && atHome && !home && lastTime - cubeHintAt > 3) {
