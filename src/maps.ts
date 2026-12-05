@@ -17,7 +17,7 @@ export const BRAWL_MAPS = ['arena', 'floor01', 'candy', 'neon', 'highway', 'roof
 export const QUICK_MAPS = [...RUN_FLOORS.slice(0, 4), 'highway', RUN_FLOORS[4], 'helipad', 'uplink', 'jungle', 'servers', 'underwater', 'waldsee', 'hills', 'race', 'lane', 'maze'].filter(id => FLOORS[id] && FLOORS[id].kind !== 'shaft');
 
 /** the lanes of Lane Defense as a mode of its own: the straight one first */
-export const LANE_MAPS = ['lane', 'lane-zigzag', 'lane-fork', 'lane-belt'].filter(id => FLOORS[id]?.kind === 'lane');
+export const LANE_MAPS = ['lane', 'lane-zigzag', 'lane-fork', 'lane-belt', 'lane-serpent'].filter(id => FLOORS[id]?.kind === 'lane');
 
 /** the maps of a list one may play: the Town is walked in first person only, so not with the view fixed from above */
 export const withoutTown = (maps: string[], noTown: boolean): string[] => (noTown ? maps.filter(id => id !== 'waldsee') : maps);

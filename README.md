@@ -417,7 +417,7 @@ The game is over when the cabinet falls (or when everyone is out). After every f
 beaten, the shop opens; your towers stay. Your score counts the knockouts and every wave you reach, with its own
 high score list.
 
-Four lanes, each in the look of a world (pick one, or **Random** for a new one each game):
+Five lanes, each in the look of a world (pick one, or **Random** for a new one each game):
 
 | Lane | What makes it different |
 |---|---|
@@ -425,6 +425,7 @@ Four lanes, each in the look of a world (pick one, or **Random** for a new one e
 | **Candy Switchback** | The lane snakes down in three hairpins: nobody sees from the top to the cabinet, so you follow the monsters round the bends. |
 | **Jungle Fork** | Two trails come down either side of a wall of trees and meet in front of the cabinet; tall grass hides what comes. |
 | **Server Belt** | Cooling fans blow everything toward the cabinet: on the belts the monsters come faster, and you are pushed back. |
+| **Serpent Wall** | A walled walkway like the Great Wall winds over three hills and round tight bends, then runs straight down the long slope to the cabinet: the crests hide what comes, towers stand in bays of the wall. |
 
 ## Unlocks
 
@@ -602,7 +603,7 @@ the ones that do.
 | `quick` (Single floor) | `floor01`, `candy`, `arena`, `neon`, `highway`, `rooftop`, `helipad`, `uplink`, `jungle`, `servers`, `underwater`, `waldsee`, `hills` (Rolling Hills), `race` (Kart Rally), `lane` (Lane Defense), `maze` (Glitch Maze), or `random` | `random`: a new floor each match |
 | `brawl` (Boss Brawl) | `arena`, `floor01`, `candy`, `neon`, `highway`, `rooftop`, `helipad`, `uplink`, `jungle`, `servers`, `underwater`, `waldsee`, or `random` (another one each match) | `arena` |
 | `bossrush` | `own` (each boss on its own floor), `random` (a random map for each boss), or one of the Boss Brawl's maps for all of them | `own` |
-| `lane` (Lane Defense) | `lane` (Neon Straight), `lane-zigzag` (Candy Switchback), `lane-fork` (Jungle Fork), `lane-belt` (Server Belt), or `random` | `random`: a new lane each game |
+| `lane` (Lane Defense) | `lane` (Neon Straight), `lane-zigzag` (Candy Switchback), `lane-fork` (Jungle Fork), `lane-belt` (Server Belt), `lane-serpent` (Serpent Wall), or `random` | `random`: a new lane each game |
 | `coop` | none: it brings its own floors | |
 
 `waldsee` is **the Town**. It is walked in first person only: with `--view top` the rotations leave it out,
@@ -1071,7 +1072,7 @@ docs/         gameplay GIF and screenshots
 - [x] Little Schrättele in the Town's streets (the elevator waits for them), finer houses and roofs, an end screen in the middle: version 1.2
 - [x] Sky Helipad and Uplink Dish with the Maltecopter and Angry Dominik, the Lock-On Launcher, versus with a crown, kill streaks and Quad Damage, weapons that look like what they are, a cockpit in every vehicle: versions 1.5 and 1.6
 - [ ] A guided first round for new players: towers, nests, rare weapons and the shop, one after the other
-- [x] Lane Defense as a mode of its own: waves without end on four lanes, alone, on the LAN and online
+- [x] Lane Defense as a mode of its own: waves without end on five lanes, alone, on the LAN and online
 - [ ] More in [IDEAS.md](IDEAS.md): new floors and bosses, plugins. Add your own!
 
 ## Contributing

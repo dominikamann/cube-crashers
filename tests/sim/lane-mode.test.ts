@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { floorLane, floorLaneBelt, floorLaneFork, floorLaneZigzag, isLaneMap, laneCore } from '../../src/sim/config/floor-lane';
+import { floorLane, floorLaneBelt, floorLaneFork, floorLaneSerpent, floorLaneZigzag, isLaneMap, laneCore } from '../../src/sim/config/floor-lane';
 import { FLOORS } from '../../src/sim/config/floors';
 import { buildFlowField } from '../../src/sim/map/flowfield';
 import { BLOCKS_ENEMY } from '../../src/sim/map/tilemap';
@@ -12,7 +12,7 @@ import { run } from './helpers';
 import { joinRunning } from '../../src/sim/systems/versus';
 import { floor01 } from '../../src/sim/config/floor01';
 
-const MAPS = [floorLane, floorLaneZigzag, floorLaneFork, floorLaneBelt];
+const MAPS = [floorLane, floorLaneZigzag, floorLaneFork, floorLaneBelt, floorLaneSerpent];
 
 /** Lane Defense as a mode of its own, the countdown over */
 function laneMode(map = floorLane, players = 1): SimState {

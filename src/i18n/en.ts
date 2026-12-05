@@ -280,6 +280,7 @@ export const en = {
   'floor.laneZigzag': 'Candy Switchback',
   'floor.laneFork': 'Jungle Fork',
   'floor.laneBelt': 'Server Belt',
+  'floor.laneSerpent': 'Serpent Wall',
   'floor.maze': 'Glitch Maze',
   'maze.start': 'GLITCH MAZE! Collect every pixel!',
   'maze.hud': 'Pixels left: {left} of {total}',
