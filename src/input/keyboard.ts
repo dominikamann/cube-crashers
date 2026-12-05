@@ -1,4 +1,5 @@
 import { padAt } from '../sim/systems/towers';
+import { cycleSlot } from './cycle';
 import { instantUse } from './context';
 import { aimDistance, clampPitch, forwardOf, lookOf, MOUSE_TURN, PITCH_START, viewMove, yawOf } from './first-person';
 import type { Command, EmoteId, SimEvent, SimState, TowerKind, Vec2 } from '../sim/types';
@@ -319,10 +320,7 @@ export class Keyboard {
     if (this.use) cmds.push({ type: 'use', playerId });
     if (this.held('use')) cmds.push({ type: 'hold', playerId });
     this.jump = this.dash = this.use = false;
-    if (p && this.wheelSteps !== 0 && p.weapons.length > 0) {
-      const n = p.weapons.length;
-      this.slot = (((p.selected + this.wheelSteps) % n) + n) % n;
-    }
+    if (p && this.wheelSteps !== 0 && p.weapons.length > 0) this.slot = cycleSlot(p, this.wheelSteps);
     this.wheelSteps = 0;
     if (this.emote) {
       // the spot: the first-person aim point, or the crosshair on the ground

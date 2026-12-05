@@ -771,3 +771,18 @@ input[type=range].pad-focus, a.pad-focus, .swatch.pad-focus, .vote-card.pad-focu
 /* the players are as wide as the box of the game to pick above them (and as a server's or a guest's next match) */
 .screen.lobby-screen .lobby { width: min(800px, 100%); align-self: center; }
 .voice-mic.locked { cursor: default; }
+
+/* capture the cube: who of the own team carries the other team's cube, at the top left like who is talking
+   (the voice list moves down under it) */
+.carry-panel { position: fixed; left: 18px; top: 92px; z-index: 45; display: flex; flex-direction: column; gap: 5px; pointer-events: none; }
+.carry-row { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 9px; border-radius: 12px; background: rgba(16, 13, 42, 0.56); border: 1.5px solid var(--who, rgba(255, 255, 255, 0.16)); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: #fff; font-size: 10px; white-space: nowrap; animation: voice-in 0.12s ease-out; }
+.carry-cube { width: 12px; height: 12px; flex: none; border-radius: 2px; background: var(--cube); box-shadow: 0 0 6px var(--cube); transform: rotate(45deg) scale(0.85); animation: voice-pulse 0.7s ease-in-out infinite alternate; }
+body.carry-shown .voice-panel { top: 132px; }
+
+/* caught in a rival's bubble, in first person: a film of gum over the screen, wobbling */
+.bubble-film { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.15s ease-out; z-index: 4;
+  background:
+    radial-gradient(ellipse 22% 14% at 30% 24%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 70%),
+    radial-gradient(ellipse 70% 62% at 50% 50%, rgba(255, 150, 210, 0) 55%, rgba(255, 120, 200, 0.38) 80%, rgba(255, 80, 180, 0.7) 100%); }
+body.fp .bubble-film.on { opacity: 1; animation: bubble-wobble 0.9s ease-in-out infinite alternate; }
+@keyframes bubble-wobble { from { transform: scale(1, 1); } to { transform: scale(1.03, 0.97); } }

@@ -93,6 +93,13 @@ export function createHud(root: HTMLElement, onShop: ShopActions): Hud {
   // (it hangs under the run box, however tall that is)
   runBox.style.position = 'relative';
   const teamBox = el('div', 'hud-box team-panel txt', runBox);
+  // capture the cube: who of one's own team carries the other team's cube, at the top left like who is talking
+  // (in first person one does not see the cube on one's own back, nor always a teammate's)
+  const carryPanel = el('div', 'carry-panel', layer);
+  let lastCarry = '';
+  // caught in a rival's bubble: in first person the camera is inside it and sees nothing of it, so a film of gum
+  // lies over the screen (see ui.css: shown in first person only)
+  const bubbleFilm = el('div', 'bubble-film', root);
   let lastTeam = '';
   let teamUntil = 0;
   let lastTime = 0;
@@ -184,7 +191,8 @@ export function createHud(root: HTMLElement, onShop: ShopActions): Hud {
   });
 
   const rareSlot = el('div', 'slot rare txt', weaponRow);
-  el('div', 'key', rareSlot, 'Q');
+  // (its own key: the one bound to it on the keyboard, Y or the triangle on a controller; see update)
+  const rareKey = el('div', 'key', rareSlot);
   const rareGlyph = el('div', 'glyph', rareSlot);
   const rareTime = el('div', 'timer', rareSlot);
   const mapBox = el('div', 'hud-box mapbox', bottom);
@@ -241,6 +249,23 @@ export function createHud(root: HTMLElement, onShop: ShopActions): Hud {
       // versus: the messages are smaller and sit under the score, out of the line of fire (see ui.css)
       document.body.classList.toggle('versus', !!s.versus);
       const p = s.players.find(x => x.id === localId) ?? s.players[0];
+
+      const carrierId = s.versus?.flags && p.team !== undefined ? s.versus.flags[1 - p.team].carrier : null;
+      const carrier = carrierId !== null ? s.players.find(x => x.id === carrierId) : undefined;
+      const carryKey = carrier && p.team !== undefined ? `${carrier.id}:${carrier.name}:${carrier.color}:${p.team}:${carrier.id === p.id}` : '';
+      if (carryKey !== lastCarry) {
+        lastCarry = carryKey;
+        document.body.classList.toggle('carry-shown', !!carrier);
+        carryPanel.replaceChildren();
+        if (carrier && p.team !== undefined) {
+          const row = el('div', 'carry-row', carryPanel);
+          row.style.setProperty('--who', cssColor(playerColor(carrier.color)));
+          // (the cube in the colour of the team it was taken from)
+          el('span', 'carry-cube', row).style.setProperty('--cube', cssColor(palette().teams[1 - p.team]));
+          el('span', '', row, carrier.id === p.id ? t('versus.carryYou') : t('versus.carryMate', { name: carrier.name }));
+        }
+      }
+      bubbleFilm.classList.toggle('on', (p.stuckUntil ?? 0) > s.tick);
 
       const lives = p.lives ?? s.credits;
       const most = Math.max(DIFFICULTY[s.difficulty].credits, lives);
@@ -389,6 +414,8 @@ export function createHud(root: HTMLElement, onShop: ShopActions): Hud {
       jetBox.style.display = p.jetpack ? '' : 'none';
       jetFill.style.width = `${Math.min(1, p.jetFuel / jetTank(p.jetExtra)) * 100}%`;
       rareSlot.style.display = p.rare ? '' : 'none';
+      const rareLabel = padMode ? (padMode === '\u25A1' ? '\u25B3' : 'Y') : keyName('rare');
+      if (rareKey.textContent !== rareLabel) rareKey.textContent = rareLabel;
       if (p.rare) {
         rareGlyph.textContent = RARE_GLYPH[p.rare.kind];
         const left = Math.max(0, Math.ceil((p.rare.until - s.tick) / TICK_RATE));
@@ -399,7 +426,7 @@ export function createHud(root: HTMLElement, onShop: ShopActions): Hud {
 
       // more weapons than the bar has slots: it slides along, so the one in hand is always on it
       firstSlot = barStart(firstSlot, p.selected, p.weapons.length, slots.length);
-      const key = `${firstSlot}:${p.weapons.map(w => `${w.kind}${w.level}`).join()}`;
+      const key = `${firstSlot}:${padMode ?? ''}:${p.weapons.map(w => `${w.kind}${w.level}`).join()}`;
       if (key !== lastWeaponsKey) {
         lastWeaponsKey = key;
         slots.forEach((sl, i) => {
@@ -407,8 +434,9 @@ export function createHud(root: HTMLElement, onShop: ShopActions): Hud {
           sl.slot.classList.toggle('empty', !w);
           sl.glyph.textContent = w ? WEAPON_GLYPH[w.kind] : '';
           sl.pipEls.forEach((b, j) => b.classList.toggle('on', !!w && j < w.level));
-          // (the number keys pick the first weapons; the ones beyond come with the wheel)
-          sl.keyEl.textContent = firstSlot + i < MAX_WEAPONS ? String(firstSlot + i + 1) : '';
+          // (the number keys pick the first weapons; the ones beyond come with the wheel. A controller has no
+          // number keys: it goes round them with the bumpers, so no numbers then)
+          sl.keyEl.textContent = !padMode && firstSlot + i < MAX_WEAPONS ? String(firstSlot + i + 1) : '';
         });
       }
       slots.forEach((sl, i) => {

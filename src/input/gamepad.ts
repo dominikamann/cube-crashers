@@ -1,4 +1,5 @@
 import { padAt } from '../sim/systems/towers';
+import { cycleSlot } from './cycle';
 import type { Command, EmoteId, Player, SimEvent, SimState, TowerKind, Vec2 } from '../sim/types';
 import { instantUse } from './context';
 import { aimDistance, clampPitch, forwardOf, lookOf, PAD_TURN, PITCH_START, viewMove, yawOf } from './first-person';
@@ -263,9 +264,9 @@ export class PadControls {
       if (step) this.selected = TOWER_ORDER[(TOWER_ORDER.indexOf(this.selected) + step + TOWER_ORDER.length) % TOWER_ORDER.length];
     }
     if (p && p.weapons.length > 0 && !this.buildMenuOpen) {
-      const n = p.weapons.length;
-      if (press(PAD.RB)) out.push({ type: 'select', playerId, slot: (p.selected + 1) % n });
-      if (press(PAD.LB)) out.push({ type: 'select', playerId, slot: (p.selected - 1 + n) % n });
+      // (round the weapons and the special weapon too)
+      if (press(PAD.RB)) out.push({ type: 'select', playerId, slot: cycleSlot(p, 1) });
+      if (press(PAD.LB)) out.push({ type: 'select', playerId, slot: cycleSlot(p, -1) });
     }
     if (press(PAD.Y)) out.push({ type: 'select', playerId, slot: -1 });
     // the d-pad sends quick messages (it moves the cards while the build menu is open)

@@ -182,6 +182,8 @@ export const en = {
   'versus.ownOutNoTimer': 'Your cube lies out: touch it to bring it home',
   'versus.ownOut': 'Your cube lies out: touch it to bring it home (or wait {s} s)',
   'versus.carryHome': 'You have the cube: carry it home!',
+  'versus.carryYou': 'You have the cube',
+  'versus.carryMate': '{name} has the cube',
   'versus.kingMoved': 'The zone moved!',
   'versus.kingHolding': 'In the zone: +1 a second · {left} to win · moves in {s} s',
   'versus.kingContested': 'Contested! Push them out of the zone · moves in {s} s',
