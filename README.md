@@ -598,7 +598,7 @@ the ones that do.
 
 | Mode | `--map` | Default |
 |---|---|---|
-| versus (`discovery`, `gungame`, `coinop`, `score`, `king`, `conquest`, `rounds`, `capture`) | `neon`, `highway`, `floor01`, `candy`, `arena`, `rooftop`, `helipad`, `uplink`, `jungle`, `servers`, `underwater`, `waldsee`, `hills` (Rolling Hills), or `random` | `random`: a new arena each match, never the same twice in a row |
+| versus (`discovery`, `gungame`, `coinop`, `score`, `king`, `conquest`, `rounds`, `capture`) | `neon`, `highway`, `floor01`, `candy`, `arena`, `rooftop`, `helipad`, `uplink`, `jungle`, `servers`, `underwater`, `waldsee`, `hills` (Rolling Hills), `race` (Kart Rally), `lane`, `lane-zigzag`, `lane-fork`, `lane-belt` (the lanes of Lane Defense), or `random` | `random`: a new arena each match, never the same twice in a row |
 | `quick` (Single floor) | `floor01`, `candy`, `arena`, `neon`, `highway`, `rooftop`, `helipad`, `uplink`, `jungle`, `servers`, `underwater`, `waldsee`, `hills` (Rolling Hills), `race` (Kart Rally), `lane` (Lane Defense), `maze` (Glitch Maze), or `random` | `random`: a new floor each match |
 | `brawl` (Boss Brawl) | `arena`, `floor01`, `candy`, `neon`, `highway`, `rooftop`, `helipad`, `uplink`, `jungle`, `servers`, `underwater`, `waldsee`, or `random` (another one each match) | `arena` |
 | `bossrush` | `own` (each boss on its own floor), `random` (a random map for each boss), or one of the Boss Brawl's maps for all of them | `own` |
@@ -660,7 +660,9 @@ From the title (**Versus**, with bots) or in the LAN lobby (**Versus…**). Ever
 Blaster; crates with weapons, karts and a jetpack lie around. Whoever goes down **drops their two best extra
 weapons and their jetpack** for the others to grab (in Gun Game: a few coins). From a kart or the unicorn you
 pick things up by riding over them. Up to 10 players, bots fill up. Every floor with room to fight is an arena, the boss floors and the Town too
-(the Town in first person). With the map set to **Rotation** every match is on a random arena, a new one
+(the Town in first person), and so are the Kart Rally's track and the four lanes of Lane Defense: no race and
+no cabinet to defend there, but crates, power-ups and karts (on the track) spread along them, and the team bases
+at either end of a lane. (Not the Glitch Maze, a game of its own in narrow corridors, nor the fall down the shaft.) With the map set to **Rotation** every match is on a random arena, a new one
 after each. Pick how well the
 bots play, from **Ultra Low** (they aim wide and shoot late) to **Ultra High** (sharp and instant).
 

@@ -1,6 +1,7 @@
 import { allBosses } from '../sim/util';
 import { DIFFICULTY } from '../sim/config/difficulty';
 import { FLOORS } from '../sim/config/floors';
+import { versusMapName } from '../maps';
 import { inZone } from '../sim/systems/nests';
 import { RACE, raceSeconds } from '../sim/systems/race';
 import { LANE } from '../sim/systems/lane';
@@ -670,7 +671,7 @@ export function createHud(root: HTMLElement, onShop: ShopActions): Hud {
       intro.style.display = showIntro ? '' : 'none';
       if (showIntro) {
         const mode = s.run.mode;
-        const floorName = t(FLOORS[s.map.id]?.name as 'floor.plaza');
+        const floorName = t((vs ? versusMapName(s.map.id) : FLOORS[s.map.id]?.name) as 'floor.plaza');
         const level = t(`difficulty.${s.difficulty}` as 'difficulty.medium');
         if (vs) {
           introRule.textContent = t(`versus.${vs.rule}` as 'versus.score');

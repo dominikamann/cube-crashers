@@ -158,12 +158,12 @@ describe('the dedicated server', () => {
     expect(new Set(maps).size).toBeGreaterThan(3);
   });
 
-  it('the rotations reach every arena, the boss floors and the Town too; with the view from above never the Town', () => {
+  it('the rotations reach every arena, the boss floors, the Town, the rally track and the lanes too; with the view from above never the Town', () => {
     for (const mode of ['discovery', 'score'] as const) {
       const all = setup({ mode, bots: 2 }, 1, 7);
       const top = setup({ mode, bots: 2, view: 'top' }, 1, 7);
       const seen = new Set<string>(), seenTop = new Set<string>();
-      for (let i = 0; i < 80; i++) {
+      for (let i = 0; i < 150; i++) {
         for (const [g, set] of [[all, seen], [top, seenTop]] as const) {
           g.cs[0].setReady(true);
           g.run(0.1);

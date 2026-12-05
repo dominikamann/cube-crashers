@@ -1174,9 +1174,11 @@ export function createWorld(scene: THREE.Scene, map: FloorMap): World {
     addToScene(race);
   }
 
-  // Lane Defense: the arcade cabinet the players defend
+  // Lane Defense: the arcade cabinet the players defend (not in a versus match on a lane: nobody defends it there)
+  let cabinet: THREE.Group | null = null;
   if (isLaneMap(map.id)) {
     const cab = new THREE.Group();
+    cabinet = cab;
     const body = lambert(0x3a2a6a), side = lambert(0xff2bd6), screen = glowMat(0x2bf0ff, 1.6), marquee = glowMat(0xffcf3a, 1.6);
     cab.add(box(1.8, 2.4, 1.2, body, 0, 1.2, 0));
     cab.add(box(0.12, 2.5, 1.25, side, -0.92, 1.25, 0), box(0.12, 2.5, 1.25, side, 0.92, 1.25, 0));
@@ -1214,6 +1216,7 @@ export function createWorld(scene: THREE.Scene, map: FloorMap): World {
   return {
     update(s, theme, time, events) {
       townLife?.update(time);
+      if (cabinet) cabinet.visible = !s.versus;
       for (const m of logoMats) m.opacity = 0.78 + 0.22 * Math.sin(time * 1.8);
       // a shot at the wall logo: it shakes and flares for a moment (the rules only report hits while the logo
       // still has a prize left on this floor and is not resting after an answer, see logo-egg.ts)

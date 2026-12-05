@@ -2,6 +2,7 @@ import { spawnWild, WILD } from './wild-boss';
 import { clearSpot, spotClear } from './ground';
 import { JUMP_TICKS, MAX_PLAYERS, PLAYER_RADIUS } from '../config/balance';
 import { BLOCKS_WALKER, isFree, nearestFree, Tile, tileAt } from '../map/tilemap';
+import { borrowedArena, fightSpots } from '../map/fight-spots';
 import { TICK_RATE, type CoinOpRule, type KeepWeapons, type Player, type SimState, type Vec2, type VersusMode, type VersusRule, type HeldWeapon, type WeaponKind } from '../types';
 import { dist } from '../util';
 import { addPlayer, removePlayer, spotNear, syncCredits } from './coop';
@@ -164,8 +165,8 @@ export function balanceTeams(players: { id: number; wish?: 0 | 1 | null; bot?: b
   return out;
 }
 
-/** the arenas a discovery rotation goes through */
-export const DISCOVERY_MAPS = ['neon', 'highway', 'floor01', 'candy', 'arena', 'rooftop'];
+/** the arenas a discovery rotation goes through (with a lane and the rally track: a number of them that 5 does not divide, see discovery) */
+export const DISCOVERY_MAPS = ['neon', 'highway', 'floor01', 'candy', 'arena', 'rooftop', 'race', 'lane-zigzag'];
 
 /**
  * Discovery: step `i` of a rotation that walks through every rule (score race, king of the cube, last cube
@@ -181,9 +182,10 @@ export function discovery(i: number): { mode: VersusMode; rule: VersusRule; map:
   return { mode: team ? 'team' : 'ffa', rule, map: DISCOVERY_MAPS[(i * 5) % DISCOVERY_MAPS.length], chaos: i % 3 === 2 };
 }
 
-/** places to (re)spawn: the start, waypoints and vehicle spots of the map */
+/** places to (re)spawn: the start, waypoints and vehicle spots of the map (on a lane or the rally track more, see fightSpots) */
 function spawnSpots(s: SimState): Vec2[] {
-  return [s.map.spawn, ...s.map.waypoints, ...s.map.vehicleSpots, ...s.map.powerSpots];
+  const f = fightSpots(s);
+  return [s.map.spawn, ...s.map.waypoints, ...f.vehicles, ...f.power, ...f.spawns];
 }
 
 /** the two places on the map furthest apart: the teams' bases (none on a map too small for two) */
@@ -191,7 +193,9 @@ function spawnSpots(s: SimState): Vec2[] {
 const basesOf = new WeakMap<object, Map<string, [Vec2, Vec2] | null>>();
 
 function basePair(s: SimState, apart = VERSUS.baseApart): [Vec2, Vec2] | null {
-  const zoned = s.versus?.rule === 'king' || s.versus?.rule === 'conquest';
+  // (on a lane or the rally track the bases lie at its two ends whatever the rule: zones there are spread along it,
+  // and bases as near to all of them as to each other would be next to one another; see fightSpots for fair zones)
+  const zoned = (s.versus?.rule === 'king' || s.versus?.rule === 'conquest') && !borrowedArena(s.map);
   const known = basesOf.get(s.map) ?? new Map<string, [Vec2, Vec2] | null>();
   basesOf.set(s.map, known);
   const key = `${apart}:${zoned}`;
@@ -202,7 +206,7 @@ function basePair(s: SimState, apart = VERSUS.baseApart): [Vec2, Vec2] | null {
 function findBases(s: SimState, apart: number, zoned: boolean): [Vec2, Vec2] | null {
   // (a base right next to a tower pad looks crammed, and one on a kart's spot has a kart parked on it: those spots
   // only where the map has too few others)
-  const roomy = spawnSpots(s).filter(at => s.map.pads.every(p => dist(p.pos, at) >= VERSUS.baseFromPad) && s.map.vehicleSpots.every(v => dist(v, at) >= VERSUS.baseFromPad));
+  const roomy = spawnSpots(s).filter(at => s.map.pads.every(p => dist(p.pos, at) >= VERSUS.baseFromPad) && fightSpots(s).vehicles.every(v => dist(v, at) >= VERSUS.baseFromPad));
   const spots = roomy.length >= 2 ? roomy : spawnSpots(s);
   // where a zone is fought over (king of the cube, zone conquest), the bases must lie about as far from the zones
   // as each other, or one team is always there first: far apart, less what one base is nearer to the zones
@@ -247,7 +251,7 @@ function spawnFor(s: SimState, p: Player, others: Vec2[], enemies: Vec2[]): Vec2
 
 /** where the king zone can be: nest spots, plazas and power spots of the map */
 function kingSpots(s: SimState): Vec2[] {
-  const list = [...s.map.nestSpots.map(n => n.pos), ...s.map.powerSpots];
+  const list = [...s.map.nestSpots.map(n => n.pos), ...fightSpots(s).power];
   // (a zone lies on plain open floor only: not over a wall, a ledge, a conveyor, a boost pad, glitch floor, a ramp or
   // a tower pad; those spots only where the map has none that fits)
   const fit = list.filter(at => zoneRadius(s, at) > 0);
@@ -814,7 +818,7 @@ export function updateVersus(s: SimState): void {
 
   if (s.tick >= v.nextCrateAt && v.rule !== 'gungame') {
     v.nextCrateAt = s.tick + VERSUS.crateEveryTicks;
-    const free = s.map.crateSpots.filter(c => spotClear(s, c));
+    const free = fightSpots(s).crates.filter(c => spotClear(s, c));
     if (s.crates.filter(c => !c.coins).length < VERSUS.maxCrates && free.length > 0) s.crates.push({ id: s.nextId++, pos: { ...s.rng.pick(free) }, ...hiddenPrize(s, RARE.missileCrate.versus) });
   }
   // now and then a treasure chest of coins: for towers and the like, where no monsters drop any (not in gun game,

@@ -2,6 +2,7 @@ import { TICK_RATE, type Player, type SimState, type Vec2 } from '../types';
 import { dist } from '../util';
 import { dropCoins } from './combat';
 import { spotClear } from './ground';
+import { fightSpots } from '../map/fight-spots';
 
 /**
  * What makes a kill count for more in a versus match where kills score (score race, coin-op chaos): the
@@ -97,7 +98,8 @@ export function endStreak(s: SimState, victim: Player): void {
  */
 function quadSpots(s: SimState): Vec2[] {
   const mid = { x: s.map.w / 2, z: s.map.h / 2 };
-  const spots = (s.map.powerSpots.length > 0 ? s.map.powerSpots : s.map.crateSpots).map(p => ({ p, d: dist(p, mid) })).sort((a, b) => a.d - b.d);
+  const own = fightSpots(s);
+  const spots = (own.power.length > 0 ? own.power : own.crates).map(p => ({ p, d: dist(p, mid) })).sort((a, b) => a.d - b.d);
   return spots.filter(x => x.d <= spots[0].d + BOUNTY.quadSpread).slice(0, BOUNTY.quadSpots).map(x => x.p);
 }
 

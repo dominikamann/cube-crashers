@@ -184,7 +184,8 @@ export const HELP = `Cube Crashers dedicated server
                        in turn: capture,conquest,king (${VERSUS_RULES.join(', ')})
   --map <map>          the map, by mode (${MAP_ROTATION} = a random one each time; for quick and versus also a list,
                        comma apart, played in turn: waldsee,jungle):
-                         versus:   ${VERSUS_MAPS.join(', ')}
+                         versus:   ${VERSUS_MAPS.filter(m => m !== 'race' && !LANE_MAPS.includes(m)).join(', ')},
+                                   ${VERSUS_MAPS.filter(m => m === 'race' || LANE_MAPS.includes(m)).join(', ')}
                                    (default ${MAP_ROTATION}: a new arena each match)
                          quick:    ${QUICK_MAPS.join(', ')}
                                    (default ${MAP_ROTATION}: a new floor each match)

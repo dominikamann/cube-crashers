@@ -46,8 +46,9 @@ describe('dedicated server settings', () => {
     expect(() => parseConfig(['--frobnicate'], {}, null)).toThrow(/frobnicate/);
   });
 
-  it('only arenas fit versus: every arena of the game, the boss floors and the Town too', () => {
-    expect(() => parseConfig(['--mode', 'score', '--map', 'race'], {}, null)).toThrow(/map for mode score must be one of: random, neon, .*waldsee/);
+  it('only arenas fit versus: every arena of the game, the boss floors, the Town, the rally track and the lanes too', () => {
+    expect(() => parseConfig(['--mode', 'score', '--map', 'maze'], {}, null)).toThrow(/map for mode score must be one of: random, neon, .*waldsee.*race, lane/);
+    expect(() => parseConfig(['--mode', 'score', '--map', 'shaft'], {}, null)).toThrow(/map/);
     for (const mode of ['discovery', 'gungame', 'coinop', 'score', 'king', 'rounds', 'capture'] as const) {
       expect(mapChoices(mode)).toEqual(['random', ...VERSUS_MAPS]);
       for (const map of VERSUS_MAPS) expect(parseConfig(['--mode', mode, '--map', map], {}, null)).toMatchObject({ mode, map });
