@@ -28,7 +28,15 @@ export function setTerrain(m: FloorMap): void {
   tex.needsUpdate = true;
   heights.value = tex;
   info.value.set(m.w + 1, m.h + 1, 1, 0);
+  let lo = Infinity, hi = -Infinity;
+  for (const h of m.terrain) {
+    lo = Math.min(lo, h);
+    hi = Math.max(hi, h);
+  }
+  span = hi - lo;
 }
+/** how far the land of the map being drawn goes from its lowest to its highest point */
+let span = 0;
 
 /** Draws what `draw` draws without the lift (scenes of their own, such as the weapon in hand). */
 export function withoutTerrain(draw: () => void): void {
@@ -139,11 +147,49 @@ export function liftOntoTerrain(shader: { vertexShader: string; uniforms: Record
     .replace('#include <worldpos_vertex>', WORLDPOS);
 }
 
+/**
+ * What is in view is decided before the lift (three.js tests each thing's bounds where it stands on a flat map): up on
+ * a high hill a figure close by was then taken to be below the view and left out, and seemed to vanish (on the Serpent
+ * Wall, by its walls). The test lifts the bounds as the graphics card lifts the thing: a small thing by the ground
+ * under its middle, a large one (the floor, the walls, a whole set of instances) by however high the land goes.
+ */
+const sphere = new THREE.Sphere();
+function liftedSphere(s: THREE.Sphere): THREE.Sphere {
+  if (s.radius > 2.5) s.radius += span;
+  else s.center.y += terrainY(s.center.x, s.center.z);
+  return s;
+}
+function cullOnTerrain(): void {
+  const frustum = THREE.Frustum.prototype;
+  const intersectsObject = frustum.intersectsObject, intersectsSprite = frustum.intersectsSprite;
+  frustum.intersectsObject = function (this: THREE.Frustum, object: THREE.Object3D) {
+    if (!current?.terrain) return intersectsObject.call(this, object);
+    const o = object as THREE.Object3D & { boundingSphere?: THREE.Sphere | null; computeBoundingSphere?: () => void; geometry?: THREE.BufferGeometry };
+    if (o.boundingSphere !== undefined) {
+      if (o.boundingSphere === null) o.computeBoundingSphere?.();
+      if (!o.boundingSphere) return true;
+      sphere.copy(o.boundingSphere);
+    } else {
+      if (!o.geometry) return true;
+      if (o.geometry.boundingSphere === null) o.geometry.computeBoundingSphere();
+      sphere.copy(o.geometry.boundingSphere!);
+    }
+    return this.intersectsSphere(liftedSphere(sphere.applyMatrix4(object.matrixWorld)));
+  };
+  frustum.intersectsSprite = function (this: THREE.Frustum, sprite: THREE.Sprite) {
+    if (!current?.terrain) return intersectsSprite.call(this, sprite);
+    sphere.center.set(0, 0, 0);
+    sphere.radius = Math.SQRT1_2;
+    return this.intersectsSphere(liftedSphere(sphere.applyMatrix4(sprite.matrixWorld)));
+  };
+}
+
 let installed = false;
 /** Every material from now on lifts its vertices onto the land (materials with a hook of their own call liftOntoTerrain). */
 export function installTerrain(): void {
   if (installed) return;
   installed = true;
+  cullOnTerrain();
   THREE.Material.prototype.onBeforeCompile = function (this: THREE.Material, shader) {
     if (!this.userData.noTerrain) liftOntoTerrain(shader);
   };
