@@ -62,3 +62,35 @@ describe('thrown from a roof', () => {
     }
   });
 });
+
+describe('the Lock-On Launcher from a roof', () => {
+  it('flies off the roof, over the lower blocks on its way down, straight at a monster further off', async () => {
+    const { RARE } = await import('../../src/sim/config/rare');
+    const { fireMissile } = await import('../../src/sim/systems/missile');
+    const { updateProjectiles } = await import('../../src/sim/systems/combat');
+    const { roofAt } = await import('../../src/sim/map/heights');
+    const s = createSim(FLOORS.floor01.map, 3);
+    s.enemies = [];
+    const m = s.map;
+    let at: { x: number; z: number } | null = null;
+    for (let z = 2; z < m.h - 2 && !at; z++) for (let x = 2; x < m.w - 14 && !at; x++) {
+      if (m.tiles[z * m.w + x] !== Tile.Wall || roofAt(m, x + 0.5, z + 0.5) < 1.5) continue;
+      let ok = true;
+      for (let k = 1; k <= 12; k++) if (m.tiles[z * m.w + x + k] === Tile.Wall && roofAt(m, x + k + 0.5, z + 0.5) >= roofAt(m, x + 0.5, z + 0.5)) ok = false;
+      if (ok) at = { x: x + 0.5, z: z + 0.5 };
+    }
+    const a = s.players[0];
+    a.pos = { ...at! };
+    a.perched = true;
+    a.aim = { x: 1, z: 0 };
+    a.rare = { kind: 'missileLauncher', until: s.tick + RARE.durationTicks, cooldown: 0 };
+    a.rareSelected = true;
+    const e = spawnEnemy(s, 'tank', { x: at!.x + 11, z: at!.z });
+    e.speed = 0;
+    const hp = e.hp;
+    a.lock = { id: e.id, rival: false, ticks: RARE.missile.lockTicks };
+    expect(fireMissile(s, a)).toBe(true);
+    for (let i = 0; i < 90; i++) updateProjectiles(s);
+    expect(e.hp).toBeLessThan(hp);
+  });
+});

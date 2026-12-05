@@ -1,3 +1,5 @@
+import { SHOT_HEIGHT, shotHeight } from './shot-height';
+import { isBoundary, roofAt } from '../map/heights';
 import { PLAYER_RADIUS } from '../config/balance';
 import { overhead } from './witch';
 import { RARE } from '../config/rare';
@@ -71,12 +73,16 @@ export function fireMissile(s: SimState, p: Player): boolean {
   const c = RARE.missile;
   if (!locked(p)) return false;
   p.rare!.cooldown = c.cooldownTicks;
+  // (straight at what is locked: it flies a straight line to it, and turns only to follow it when it moves)
+  const target = sought(s, p.lock!);
+  const tx = target ? target.pos.x - p.pos.x : p.aim.x, tz = target ? target.pos.z - p.pos.z : p.aim.z, tl = Math.hypot(tx, tz) || 1;
+  const dir = { x: tx / tl, z: tz / tl };
   s.projectiles.push({
     id: s.nextId++,
     kind: 'missileLauncher',
     behavior: 'missile',
-    pos: { x: p.pos.x + p.aim.x * 0.6, z: p.pos.z + p.aim.z * 0.6 },
-    vel: { x: p.aim.x * c.speed, z: p.aim.z * c.speed },
+    pos: { x: p.pos.x + dir.x * 0.6, z: p.pos.z + dir.z * 0.6 },
+    vel: { x: dir.x * c.speed, z: dir.z * c.speed },
     damage: c.damage,
     pierce: 0,
     until: s.tick + c.lifeTicks,
@@ -84,10 +90,18 @@ export function fireMissile(s: SimState, p: Player): boolean {
     ownerId: p.id,
     launchedAt: s.tick,
     seek: { id: p.lock!.id, rival: p.lock!.rival },
+    // (fired from up on a roof it starts as high as the roof and comes down on its target over the way there)
+    arc: { x: p.pos.x, z: p.pos.z, lift: p.perched ? roofAt(s.map, p.pos.x, p.pos.z) : 0, end: 0, reach: Math.max(1, lockDist(s, p)) },
   });
   // (the next one needs a new lock)
   p.lock!.ticks = 0;
   return true;
+}
+
+/** how far the target being locked is from the player (the launch's way down from a roof is reckoned over it) */
+function lockDist(s: SimState, p: Player): number {
+  const to = p.lock ? sought(s, p.lock) : undefined;
+  return to ? dist(to.pos, p.pos) : RARE.missile.range;
 }
 
 /** One tick of a missile's flight; false once it has blown up. */
@@ -108,7 +122,9 @@ export function stepMissile(s: SimState, p: Projectile): boolean {
   }
   p.pos.x += p.vel.x * DT;
   p.pos.z += p.vel.z * DT;
-  const wall = tileAt(s.map, p.pos.x, p.pos.z) === Tile.Wall;
+  // (a wall stops it only where it flies lower than the block's top: from a roof it flies over its own roof and the
+  // lower blocks on its way down; nothing passes the wall round the map)
+  const wall = tileAt(s.map, p.pos.x, p.pos.z) === Tile.Wall && (isBoundary(s.map, p.pos.x, p.pos.z) || roofAt(s.map, p.pos.x, p.pos.z) > SHOT_HEIGHT.floor + shotHeight(p) - 0.2);
   const reach = to ? ('radius' in to ? to.radius : PLAYER_RADIUS) + 0.3 : 0;
   const hit = !!to && dist(p.pos, to.pos) <= reach;
   if (!wall && !hit && s.tick < p.until) return true;
