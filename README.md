@@ -725,8 +725,8 @@ window when you pressed V, the game cannot capture it: *Click to aim* appears, a
 | Left mouse button (hold) | Fire the selected weapon |
 | `W` `A` `S` `D` / arrow keys | Move: `W` is up the screen, the mouse only aims (*Settings → Walking* switches to "toward the crosshair"). In first person `W` walks where you look. |
 | `V` | First person on / off (mouse turns and tilts the view) |
-| `1`–`6` / mouse wheel | Select a weapon |
-| `Q` | Select the rare weapon when you have one; without one, switch to the next weapon |
+| `1`–`6` | Select a weapon |
+| `Q` / mouse wheel | Next weapon, round all of them: the rare weapon comes after the last one |
 | `Space` | Jump over barriers and glitch floor; landing **stomps** everything around you (several in a row get weaker). Only the top of a jump is out of the monsters' reach. **Hold** to fly when you carry a jetpack. |
 | `Shift` | **Dash**: short, invulnerable, damages what you pass |
 | `E` | Get in / out of a kart · on a pad: open the towers, `E` again builds the selected one (mouse wheel or `1`–`6` to choose), hold to build it right away |
@@ -763,7 +763,7 @@ stick to choose, **A** to confirm, **B** to go back).
 | `B` | Dash · close the build menu |
 | `X` | Like `E`: kart, open the towers on a pad and build the selected one, hold to plant, repair, help up |
 | `Y` | Rare weapon |
-| `LB` / `RB` | Previous / next weapon · in the build menu: choose the tower |
+| `LB` / `RB` | Previous / next weapon, the rare weapon too · in the build menu: choose the tower |
 | D-pad | Quick messages: ▲ Help! · ▶ Over here! (ping at the crosshair) · ◀ Nice! · ▼ GG · build menu: ◀ ▶ choose the tower · shop: buy offers 1–4 |
 | `Start` | Pause |
 
@@ -805,7 +805,7 @@ glows when a weapon is ready, so you can switch through and fire whatever is loa
 Hits from up close (within 3 tiles) deal **50 % more damage** to monsters (not to bosses, which you cannot
 help standing next to).
 
-### Rare weapons (golden cards, 60 seconds, key `Q`)
+### Rare weapons (golden cards, 60 seconds; `Q` or the wheel goes round to it, `Y` on a controller picks it)
 
 | Rare weapon | What it does |
 |---|---|
