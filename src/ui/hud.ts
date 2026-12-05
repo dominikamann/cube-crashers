@@ -14,7 +14,7 @@ import { keyName, t, type StringKey } from '../i18n';
 import { WEAPON_ACTIONS } from '../input/bindings';
 import { cssColor, isColorBlind, palette, playerColor } from '../render/palette';
 import { RARE_GLYPH, WEAPON_GLYPH } from '../render/pickups';
-import { jetTank } from '../sim/config/rare';
+import { JETPACK, jetTank } from '../sim/config/rare';
 import { ALARM_MAX, DASH_RECHARGE_TICKS, HOLD_TICKS, PLANT_RANGE, PLANT_TICKS, START_CREDITS } from '../sim/config/balance';
 import { MAX_WEAPON_LEVEL, MAX_WEAPONS, WEAPONS } from '../sim/config/weapons';
 import { barStart } from './weapon-bar';
@@ -753,6 +753,11 @@ export function createHud(root: HTMLElement, onShop: ShopActions): Hud {
           // standing at home with the enemy cube while your own is away: say so (every few seconds, not every frame;
           // from a little further out than a capture counts, so it shows as the carrier arrives)
           const atHome = Math.hypot(p.pos.x - own.base.x, p.pos.z - own.base.z) <= CAPTURE_RANGE + 1;
+          // holding jump with the jetpack while carrying the cube: say why one does not take off
+          if (carrying && p.jetpack && p.flyHold >= JETPACK.takeoffTicks && lastTime - cubeHintAt > 3) {
+            cubeHintAt = lastTime;
+            toast(t('versus.cubeNoFly'), 'warn');
+          }
           if (carrying && atHome && !home && lastTime - cubeHintAt > 3) {
             cubeHintAt = lastTime;
             toast(t('versus.cubeNotHome'), 'warn');
