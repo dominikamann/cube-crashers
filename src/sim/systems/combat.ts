@@ -408,7 +408,9 @@ export function updateProjectiles(s: SimState): void {
     if (p.ground) p.ground.here = groundAt(s.map, p.pos.x, p.pos.z);
 
     if (p.kind === 'bubblegumBazooka') {
-      const hitWall = tileAt(s.map, p.pos.x, p.pos.z) === Tile.Wall;
+      // (a wall it flies lower than; not the roof it was fired from or a lower block on its way, nor over the wall
+      // round the map)
+      const hitWall = tileAt(s.map, p.pos.x, p.pos.z) === Tile.Wall && (isBoundary(s.map, p.pos.x, p.pos.z) || roofAt(s.map, p.pos.x, p.pos.z) > SHOT_HEIGHT.floor + shotHeight(p) - 0.2);
       // (it bursts on a monster, and in versus on a rival)
       const hitEnemy = targets(s).some(e => dist(p.pos, e.pos) <= e.radius + HIT_PADDING) || (p.ownerId >= 0 && rivals(s, p.ownerId).some(r => !airborne(r) && dist(p.pos, r.pos) <= PLAYER_RADIUS + HIT_PADDING));
       if (hitWall || hitEnemy || s.tick >= p.until) {
