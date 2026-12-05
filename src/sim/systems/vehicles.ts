@@ -52,8 +52,8 @@ export function parkedVehicles(s: SimState): Vehicle[] {
 /** What each vehicle can do. The kart is the all-rounder. */
 export const VEHICLES: Record<VehicleKind, { speed: number; accel: number; hp: number; ramDamage: number; radius: number; jumps: boolean; hovers: boolean }> = {
   kart: { speed: KART.speed, accel: KART.accel, hp: KART.hp, ramDamage: KART.ramDamage, radius: KART.radius, jumps: true, hovers: false },
-  // slow and heavy: flattens everything, does not fly off ramps
-  roller: { speed: KART.speed * 0.7, accel: 18, hp: 250, ramDamage: 80, radius: 0.9, jumps: false, hovers: false },
+  // slow and heavy: flattens everything, and it flies off ramps as a kart does
+  roller: { speed: KART.speed * 0.7, accel: 18, hp: 250, ramDamage: 80, radius: 0.9, jumps: true, hovers: false },
   // fast and light: floats over glitch floor and low walls, no ramming
   hoverboard: { speed: KART.speed * 1.3, accel: 36, hp: 60, ramDamage: 0, radius: 0.6, jumps: false, hovers: true },
   // rare and magic: fast, leaps off ramps, spears monsters with its horn, never runs out of steam

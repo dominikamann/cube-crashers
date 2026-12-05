@@ -434,7 +434,7 @@ under **Unlocks** on the title screen:
 | Unlock | What it is |
 |---|---|
 | Joystick Boomerang, Disco Ball, Banana Mine, Party Bomb | Weapons that are locked at the start and then show up in crates |
-| **Steamroller** | Slow, very tough, crushes everything it touches; no ramp jumps |
+| **Steamroller** | Slow, very tough, crushes everything it touches; flies off ramps like a kart |
 | **Hoverboard** | Fast, floats over glitch floor and low walls, fragile, does not ram |
 
 Progress is saved on your computer. On the LAN, everything any player in the lobby has unlocked is available to

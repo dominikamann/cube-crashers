@@ -50,11 +50,11 @@ describe('roller', () => {
     expect(tank.hp).toBeLessThanOrEqual(ENEMIES.tank.hp - VEHICLES.roller.ramDamage);
   });
 
-  it('does not jump off ramps', () => {
+  it('flies off ramps over the barrier, as a kart does', () => {
     const s = drive('roller', { x: 52.5, z: 26.5 });
     const events = run(s, 90, () => [move(0, 1)]);
-    expect(events.some(e => e.type === 'kartJump')).toBe(false);
-    expect(s.vehicles[0].pos.z).toBeLessThan(33);
+    expect(events.some(e => e.type === 'kartJump')).toBe(true);
+    expect(s.vehicles[0].pos.z).toBeGreaterThan(33);
   });
 });
 
