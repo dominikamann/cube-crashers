@@ -159,6 +159,7 @@ function fire(s: SimState, p: Player, w: HeldWeapon): boolean {
         id: s.nextId++,
         kind: w.kind,
         behavior: 'boomerang',
+        leftRoof: !p.perched,
         pos: { ...p.pos },
         vel: { x: p.aim.x * def.speed, z: p.aim.z * def.speed },
         damage,

@@ -4,7 +4,7 @@ import { perchable } from '../map/perch';
 import { fightSpots } from '../map/fight-spots';
 import { PLAYER_RADIUS } from '../config/balance';
 import { JETPACK, jetTank, RARE } from '../config/rare';
-import { BLOCKS_AIR, BLOCKS_WALKER, hasLos, isFree, moveCircle, Tile, tileAt } from '../map/tilemap';
+import { BLOCKS_AIR, BLOCKS_WALKER, hasLos, isFree, moveCircle, Tile, tileAt, reachable } from '../map/tilemap';
 import { DT, type Enemy, type Player, type Projectile, type SimState, type Vec2 } from '../types';
 import { dist, targets } from '../util';
 import { damageEnemy, damageMany, explode, wormShare } from './combat';
@@ -25,7 +25,8 @@ export function aloft(s: SimState, p: Player): boolean {
   // sinking down from a flight: out of reach for the upper half of the way
   if ((p.descent ?? 0) > 0) return p.descent! > JETPACK.descentTicks / 2;
   if (p.air <= 0) return false;
-  return Math.sin(Math.PI * (1 - p.air / jumpTicks(s))) > SAFE_HEIGHT;
+  // (a leap off a ramp is longer than a jump: reckoned over its own length, as jumpLift draws it)
+  return Math.sin(Math.PI * (1 - Math.min(1, p.air / (p.leap ?? jumpTicks(s))))) > SAFE_HEIGHT;
 }
 
 function inCone(from: Vec2, aim: Vec2, target: Vec2, range: number, halfConeDeg: number): boolean {
@@ -171,6 +172,8 @@ export function fireRare(s: SimState, p: Player): boolean {
         id: s.nextId++,
         kind: r.kind,
         behavior: 'boomerang',
+        // (thrown from up on a roof, the roof under one's feet is no wall in its way: see offRoof in combat.ts)
+        leftRoof: !p.perched,
         pos: { ...p.pos },
         vel: { x: p.aim.x * c.speed, z: p.aim.z * c.speed },
         damage: 0,
@@ -194,6 +197,7 @@ export function fireRare(s: SimState, p: Player): boolean {
         id: s.nextId++,
         kind: r.kind,
         behavior: 'saw',
+        leftRoof: !p.perched,
         pos: { ...p.pos },
         vel: { x: p.aim.x * c.speed, z: p.aim.z * c.speed },
         damage: c.damage,
@@ -247,9 +251,18 @@ function land(s: SimState, p: Player): void {
     s.events.push({ type: 'stomp', pos: { ...p.pos }, radius: JETPACK.landRadius });
     return;
   }
-  if (!isFree(s.map, p.pos, PLAYER_RADIUS, BLOCKS_WALKER)) p.pos = landingSpot(s, p.pos);
+  if (!isFree(s.map, p.pos, PLAYER_RADIUS, BLOCKS_WALKER) || !walkable(s, p.pos)) p.pos = landingSpot(s, p.pos);
   s.events.push({ type: 'stomp', pos: { ...p.pos }, radius: JETPACK.landRadius });
   damageMany(s, targets(s).filter(e => dist(e.pos, p.pos) <= JETPACK.landRadius + e.radius), JETPACK.landDamage, 'stomp', p.id);
+}
+
+/** floor one can get to on foot from the map's spawn (worked out once per map) */
+const walkMasks = new WeakMap<object, Uint8Array>();
+function walkable(s: SimState, q: Vec2): boolean {
+  let mask = walkMasks.get(s.map);
+  if (!mask) walkMasks.set(s.map, (mask = reachable(s.map, s.map.spawn, BLOCKS_WALKER)));
+  const tx = Math.floor(q.x), tz = Math.floor(q.z);
+  return tx >= 0 && tz >= 0 && tx < s.map.w && tz < s.map.h && mask[tz * s.map.w + tx] === 1;
 }
 
 /** Nearest free floor tile centre, searched outward ring by ring (no line of sight needed: we come down from above). */
@@ -261,7 +274,8 @@ function landingSpot(s: SimState, pos: Vec2): Vec2 {
       for (let ox = -r; ox <= r; ox++) {
         if (Math.max(Math.abs(ox), Math.abs(oz)) !== r) continue;
         const c = { x: tx + ox + 0.5, z: tz + oz + 0.5 };
-        if (tileAt(s.map, c.x, c.z) === Tile.Hazard || !isFree(s.map, c, PLAYER_RADIUS, BLOCKS_WALKER)) continue;
+        // (and only where one can get on foot: never in a walled-off field beyond the map's own walls)
+        if (tileAt(s.map, c.x, c.z) === Tile.Hazard || !isFree(s.map, c, PLAYER_RADIUS, BLOCKS_WALKER) || !walkable(s, c)) continue;
         if (!best || dist(c, pos) < dist(best, pos)) best = c;
       }
     }

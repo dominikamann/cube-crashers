@@ -360,6 +360,15 @@ function slideAlongSolid(m: FloorMap, pos: Vec2, dx: number, dz: number, r: numb
 }
 
 /** Line of sight: only walls (and the solids, where a map has them) block sight and shots. */
+/**
+ * How high the roof under a point is, for lines of sight (heights.ts tells it, as it registers itself: the map's own
+ * module knows nothing of heights, and heights.ts needs the map's module, so the one cannot import the other)
+ */
+let roofHeight: (m: FloorMap, x: number, z: number) => number = () => 0;
+export function setRoofHeights(f: (m: FloorMap, x: number, z: number) => number): void {
+  roofHeight = f;
+}
+
 export function hasLos(m: FloorMap, a: Vec2, b: Vec2): boolean {
   const dx = b.x - a.x, dz = b.z - a.z;
   const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.25));
@@ -367,9 +376,18 @@ export function hasLos(m: FloorMap, a: Vec2, b: Vec2): boolean {
   const at = (i: number) => tileAt(m, a.x + (dx * i) / n, a.z + (dz * i) / n) === Tile.Wall;
   // (one who stands up on a roof sees off it: the roof under their feet is no wall in the way, and neither is the
   // roof under one they look at; a wall between the two still is)
+  // (only as far as the block is no higher than the roof under that end: a taller part of the same building is in
+  // the way)
+  const top = (i: number) => roofHeight(m, a.x + (dx * i) / n, a.z + (dz * i) / n);
   let from = 1, to = n - 1;
-  if (tileAt(m, a.x, a.z) === Tile.Wall) while (from <= to && at(from)) from++;
-  if (tileAt(m, b.x, b.z) === Tile.Wall) while (to >= from && at(to)) to--;
+  if (tileAt(m, a.x, a.z) === Tile.Wall) {
+    const own = roofHeight(m, a.x, a.z) + 0.05;
+    while (from <= to && at(from) && top(from) <= own) from++;
+  }
+  if (tileAt(m, b.x, b.z) === Tile.Wall) {
+    const own = roofHeight(m, b.x, b.z) + 0.05;
+    while (to >= from && at(to) && top(to) <= own) to--;
+  }
   for (let i = 1; i < n; i++) {
     const x = a.x + (dx * i) / n, z = a.z + (dz * i) / n;
     if (i >= from && i <= to && tileAt(m, x, z) === Tile.Wall) return false;

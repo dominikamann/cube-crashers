@@ -1,6 +1,6 @@
 import { HULL_TOP, heliTile } from '../config/floor-helipad';
 import { perchable } from './perch';
-import { Tile, tileAt, type FloorMap } from './tilemap';
+import { setRoofHeights, Tile, tileAt, type FloorMap } from './tilemap';
 
 /**
  * How tall the wall blocks are, for the rules and for the picture alike: one number per wall tile, so whoever
@@ -36,6 +36,9 @@ export function wallHeight(m: FloorMap, tx: number, tz: number): number {
 export function roofAt(m: FloorMap, x: number, z: number): number {
   return tileAt(m, x, z) === Tile.Wall ? wallHeight(m, Math.floor(x), Math.floor(z)) - 0.4 : 0;
 }
+
+// (lines of sight from a roof go only over what is no higher than it: see hasLos)
+setRoofHeights(roofAt);
 
 /** the wall round the map (every wall that joins its edge): nobody gets up on it, and nothing flies over it */
 export function isBoundary(m: FloorMap, x: number, z: number): boolean {

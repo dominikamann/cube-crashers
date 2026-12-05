@@ -200,7 +200,8 @@ export function shotHeight(p: Projectile): number {
   // (the height pilot: over hills the shot runs straight from the ground it was fired from to the ground it was
   // aimed at, so its height over the land right under it rises and falls with the land)
   const g = p.ground;
-  return g ? h + g.g0 + ((g.g1 - g.g0) * d) / a.reach - g.here : h;
+  // (the ground line stops at the aim: what flies on past it, a homing missile, keeps the aim's ground)
+  return g ? h + g.g0 + (g.g1 - g.g0) * Math.min(1, d / a.reach) - g.here : h;
 }
 
 /** The height pilot: where a shot's way through the air starts and ends on the land (once), and the ground under it now. */

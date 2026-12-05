@@ -181,10 +181,11 @@ function drive(s: SimState, v: Vehicle, driver: Player | undefined, it: Intent |
   if (v.air > 0) {
     v.air--;
     if (v.air === 0) {
-      if (!isFree(s.map, v.pos, KART.radius, BLOCKS_KART)) {
+      // (by its own size: the steamroller is wider than a kart)
+      if (!isFree(s.map, v.pos, stats.radius, BLOCKS_KART)) {
         // still above a low wall: glide on while moving, otherwise drop beside it
         if (speed > 1) v.air = 1;
-        else v.pos = nearestFree(s.map, v.pos, KART.radius, BLOCKS_KART);
+        else v.pos = nearestFree(s.map, v.pos, stats.radius, BLOCKS_KART);
       }
       if (v.air === 0) {
         damageInRadius(s, v.pos, KART.landRadius, KART.landDamage, 'kart', driver?.id);

@@ -59,7 +59,7 @@ export function updateLocks(s: SimState): void {
     if (p.lock && to && (p.lock.id !== to.id || p.lock.rival !== to.rival)) {
       const was = sought(s, p.lock), now = to.rival ? s.players.find(x => x.id === to!.id) : s.enemies.find(e => e.id === to!.id);
       const c = RARE.missile, cone = (c.halfConeDeg * Math.PI) / 180;
-      if (was && now && dist(was.pos, p.pos) <= c.range && offAim(p.pos, p.aim, was.pos) <= cone && hasLos(s.map, p.pos, was.pos) && offAim(p.pos, p.aim, was.pos) - offAim(p.pos, p.aim, now.pos) < (STICKY_DEG * Math.PI) / 180 && p.lock.rival >= to.rival)
+      if (was && now && dist(was.pos, p.pos) <= c.range && offAim(p.pos, p.aim, was.pos) <= cone && hasLos(s.map, p.pos, was.pos) && offAim(p.pos, p.aim, was.pos) - offAim(p.pos, p.aim, now.pos) < (STICKY_DEG * Math.PI) / 180 && (!to.rival || p.lock.rival))
         to = { id: p.lock.id, rival: p.lock.rival };
     }
     if (!to) delete p.lock;
