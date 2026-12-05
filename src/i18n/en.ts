@@ -543,7 +543,7 @@ export const en = {
   'tower.upgradeDesc': '+{dmg}% damage, +{range} range, more health, faster.',
   'hud.plant': 'Hold {key.use} to plant the charge',
   'hud.glitchFloor': 'Glitch floor – stops monsters, but hurts you (jump over it)',
-  'hud.boostFloor': 'Boost pad – karts speed up here',
+  'hud.boostFloor': 'Boost pad – a burst of speed, on foot or in a kart',
   'hud.planting': 'Planting the charge – keep holding {key.use}',
   'hud.drive': '{key.use}: drive',
   'hud.leave': '{key.use}: get out',

@@ -19,7 +19,7 @@ stomp, dash, fly a jetpack over the walls, ride a Crash Kart or a lucky unicorn.
 from the Arcade Plaza to the Pixel Jungle, the Server Farm, the Sunken Arcade with the Kraken and the Sky Helipad. Play alone,
 with up to nine friends on your LAN or online, together against the monsters or against each other in
 **Versus**: score races, King of the Cube, Zone Conquest, Capture the Cube, Gun Game, Coin-Op Chaos, from above or in
-**first person** like a classic shooter. Plus a **Boss Rush** and a **Daily Run**.
+**first person** like a classic shooter. Plus **Lane Defense**, a **Boss Rush** and a **Daily Run**.
 
 **[⬇️ Download the installer: always the latest release](https://github.com/dominikamann/cube-crashers/releases/latest)**
 (`.exe` for Windows, `.dmg` for macOS). Or try it first in the [browser version](https://amannlabs.itch.io/cube-crashers).
@@ -140,6 +140,8 @@ from the copyright holder. For commercial licensing, publishing or platform enqu
 - [Architecture](#architecture)
 - [Roadmap](#roadmap)
 - [Contributing](#contributing)
+- [Credits](#credits)
+- [Privacy](#privacy)
 - [License](#license)
 
 ---
@@ -225,16 +227,16 @@ best weapon, best combo, towers built, coins collected, revives and downs.
 **Things to know:**
 - Every game opens with a **countdown** (6 … 1, GO!) that shows what you are about to play.
 - You have **3 lives** (depends on the difficulty). Going down costs one; you get back up at the last safe
-  spot. Out of lives = game over (in a team: you are out until the next floor, see [LAN party](#lan-party)).
+  spot. Out of lives = game over (in a team: you are out until the next floor, see [LAN party](#playing-together-on-the-lan)).
 - Now and then a **hidden heart** lies on top of a block far from the start. Climb up (a ladder or the jetpack)
   and walk to it: a life for everyone, up to what you started with, and whoever was out is back in.
 - The **alarm** (top centre) rises every minute and sends hordes after you. At alarm 5 the lights go out.
   Destroying a nest lowers it.
 - **Coins** drop from monsters and vanish after 8 seconds. Spend them on towers, upgrades and in the shop.
 - **Yellow-black barriers** stop you on foot: **jump** over them (Space). The orange **ramps** in front of them
-  launch a kart over.
+  launch a kart over, and you too: walk or run up one and you leap over the barrier with a burst of speed.
 - **Glitch floor** (purple, with a crossed-out monster) stops monsters but hurts you. Jump over it.
-- **Boost pads** (blue with a lightning bolt) make karts faster.
+- **Boost pads** (blue with a lightning bolt) give you a short burst of speed, on foot or in a kart.
 - **Combo:** keep killing without a 3-second break. The multiplier (up to ×10) boosts the score, and makes
   coins worth more too (up to about ×3).
 - **Crates** open into three cards: pick a new weapon, a weapon level-up or a perk by walking into it. Very
@@ -405,17 +407,19 @@ up, a long ridge across the middle with a pass in it, and a crater. Play it as a
   crosshair points: aim over a monster's head and it flies over it.
 - **What is built stands level**: the nests and the build pads sit on terraces cut into the slopes, so a
   player by a pad stands as high as the tower on it.
-- **Look up**: in first person the view now goes up about 50 degrees, to look up a hill.
+- **Look up**: in first person the view now goes up about 50 degrees (and down about 63), to look up a hill.
 
 ## Lane Defense
 
 Lane Defense is a mode of its own on the title screen, alone, on the LAN and on servers. The monsters storm
 down a lane toward your arcade cabinet, wave after wave, with no end. Every wave is bigger than the last, later
-waves bring elites, and every tenth wave has heavy ones at its head: crocodiles, a T-Rex, tanks. A monster only
-leaves its way to the cabinet for a player who is close and in sight; whatever reaches the cabinet damages it.
-The game is over when the cabinet falls (or when everyone is out). After every fifth wave, once that wave is
-beaten, the shop opens; your towers stay. Your score counts the knockouts and every wave you reach, with its own
-high score list.
+waves bring elites, and every tenth wave has heavy elites at its head (a crocodile, then a T-Rex, a tank and a
+rammer as well, more the further you get). The monsters march on the cabinet: one only leaves its way for a player
+who is close (about 4 tiles) and in sight, and goes no more than a few steps back up the lane after one it has
+passed. The glitch swarmers and glitch ghosts keep to the lane as well instead of crossing its walls.
+Whatever reaches the cabinet damages it. The game is over when the cabinet falls (or when everyone is out).
+After every fifth wave, once that wave is beaten, the shop opens; your towers stay. Your score counts the
+knockouts and every wave you reach, with its own high score list.
 
 Five lanes, each in the look of a world (pick one, or **Random** for a new one each game):
 
@@ -437,6 +441,7 @@ under **Unlocks** on the title screen:
 | Joystick Boomerang, Disco Ball, Banana Mine, Party Bomb | Weapons that are locked at the start and then show up in crates |
 | **Steamroller** | Slow, very tough, crushes everything it touches; flies off ramps like a kart |
 | **Hoverboard** | Fast, floats over glitch floor and low walls, fragile, does not ram |
+| **Baby Dino** | A character to play as: beat King Rex first, then buy it |
 
 Progress is saved on your computer. On the LAN, everything any player in the lobby has unlocked is available to
 the whole team.
@@ -580,10 +585,12 @@ docker run -d -p 47800:47800 ghcr.io/dominikamann/cube-crashers-server --mode ca
 | `--view <view>` | `both`, `fp` (first person only) or `top` (from above only; then without the Town) | both |
 | `--countdown <seconds>` | Wait this long for players before a match | 30 |
 | `--monsters` | Monster hordes join versus matches | off |
+| `--keep <what>` | Versus: what a player's weapons do after a fall: `none` (dropped for the others), `level` (back a level lower) or `all` (back as they were); the jetpack and a rare weapon go with the fall, Gun Game keeps its ladder | none |
 | `--coinop` | The Coin-Op Chaos rules on top of the versus rule: a random one every 30 seconds (in Gun Game without *swords only*) | off |
 | `--web` | Players from the browser version may join (see [below](#let-players-from-the-browser-join)) | off |
 | `--compress` | Squeezes what the server sends (the desktop app and the browser version both take it). Measured with four players: a versus match went from about 157 KB/s to 5 KB/s of upload per player, a busy co-op floor from about 460 KB/s to 73 KB/s; the server needs one and a half to two times the processor time for it and some 5 to 20 MB more memory | off |
 | `--config <file>` | Read the options from a JSON file | `./server.json` if it exists |
+| `--licenses` | Print the licenses of the libraries and data the server is built with, then quit | |
 
 Every option also works as an environment variable (`CC_MODE=gungame`, `CC_BOTS=6`, …), handy with Docker.
 A config file looks like this:
@@ -595,13 +602,13 @@ A config file looks like this:
 #### Maps
 
 `--map` takes the maps the game itself offers for the mode. A map that does not fit is an error that lists
-the ones that do.
+the ones that do. For `quick` and versus it also takes a list, comma apart, played in turn: `--map waldsee,jungle`.
 
 | Mode | `--map` | Default |
 |---|---|---|
-| versus (`discovery`, `gungame`, `coinop`, `score`, `king`, `conquest`, `rounds`, `capture`) | `neon`, `highway`, `floor01`, `candy`, `arena`, `rooftop`, `helipad`, `uplink`, `jungle`, `servers`, `underwater`, `waldsee`, `hills` (Rolling Hills), `race` (Kart Rally), `lane`, `lane-zigzag`, `lane-fork`, `lane-belt` (the lanes of Lane Defense), or `random` | `random`: a new arena each match, never the same twice in a row |
+| versus (`discovery`, `gungame`, `coinop`, `score`, `king`, `conquest`, `rounds`, `capture`) | `neon`, `highway`, `floor01`, `candy`, `arena`, `rooftop`, `helipad`, `uplink`, `jungle`, `servers`, `underwater`, `waldsee`, `hills` (Rolling Hills), `race` (Kart Rally), `lane`, `lane-zigzag`, `lane-fork`, `lane-belt`, `lane-serpent` (the lanes of Lane Defense), or `random` | `random`: a new arena each match, never the same twice in a row |
 | `quick` (Single floor) | `floor01`, `candy`, `arena`, `neon`, `highway`, `rooftop`, `helipad`, `uplink`, `jungle`, `servers`, `underwater`, `waldsee`, `hills` (Rolling Hills), `race` (Kart Rally), `lane` (Lane Defense), `maze` (Glitch Maze), or `random` | `random`: a new floor each match |
-| `brawl` (Boss Brawl) | `arena`, `floor01`, `candy`, `neon`, `highway`, `rooftop`, `helipad`, `uplink`, `jungle`, `servers`, `underwater`, `waldsee`, or `random` (another one each match) | `arena` |
+| `brawl` (Boss Brawl) | `arena`, `floor01`, `candy`, `neon`, `highway`, `rooftop`, `helipad`, `uplink`, `jungle`, `servers`, `underwater`, `waldsee`, or `random` (a random one each match) | `arena` |
 | `bossrush` | `own` (each boss on its own floor), `random` (a random map for each boss), or one of the Boss Brawl's maps for all of them | `own` |
 | `lane` (Lane Defense) | `lane` (Neon Straight), `lane-zigzag` (Candy Switchback), `lane-fork` (Jungle Fork), `lane-belt` (Server Belt), `lane-serpent` (Serpent Wall), or `random` | `random`: a new lane each game |
 | `coop` | none: it brings its own floors | |
@@ -659,9 +666,10 @@ Once it is merged, every game shows it the next time the list is opened.
 
 From the title (**Versus**, with bots) or in the LAN lobby (**Versus…**). Everyone starts with the Pixel
 Blaster; crates with weapons, karts and a jetpack lie around. Whoever goes down **drops their two best extra
-weapons and their jetpack** for the others to grab (in Gun Game: a few coins). From a kart or the unicorn you
+weapons and their jetpack** for the others to grab (in Gun Game: a few coins), unless the match keeps them (see
+*After a fall* below). From a kart or the unicorn you
 pick things up by riding over them. Up to 10 players, bots fill up. Every floor with room to fight is an arena, the boss floors and the Town too
-(the Town in first person), and so are the Kart Rally's track and the four lanes of Lane Defense: no race and
+(the Town in first person), and so are the Kart Rally's track and the five lanes of Lane Defense: no race and
 no cabinet to defend there, but crates, power-ups and karts (on the track) spread along them, and the team bases
 at either end of a lane. (Not the Glitch Maze, a game of its own in narrow corridors, nor the fall down the shaft.) With the map set to **Rotation** every match is on a random arena, a new one
 after each. Pick how well the
@@ -671,9 +679,9 @@ bots play, from **Ultra Low** (they aim wide and shoot late) to **Ultra High** (
 |---|---|
 | **Score Race** | Respawn after 5 seconds. First to 15 kills (teams: 30) wins, or the most after 10 minutes. |
 | **Last Cube Standing** | No respawn within a round; the last one (or team) standing wins it. 4 rounds win the match. |
-| **King of the Cube** | A glowing zone moves around the map. A point per second while you hold it alone. |
+| **King of the Cube** | A glowing zone moves around the map every 45 seconds. A point per second while you hold it alone; 60 points (teams: 100) win. |
 | **Zone Conquest** | Hold the glowing zone alone to take it (15 seconds for a team, 10 on your own); then the next one shows up elsewhere. Every side keeps its own hold: a rival in the zone stops everyone, a rival alone in it drains yours, an empty zone lets every hold sink slowly. 5 zones and 10 minutes a match: 3 zones win, otherwise the most. |
-| **Capture the Cube** | Red vs Blue. Steal the other cube and carry it home while yours is at home. Carriers are slow and cannot fly. |
+| **Capture the Cube** | Red vs Blue. Steal the other cube and carry it home while yours is at home. Carriers are slow and cannot fly or drive. 3 captures win. |
 | **Gun Game** | One weapon at a time: every kill moves you up the ladder (Blaster → Candy Cannon → Hotdog → Boomerang → Pixel Rail → Bomb → Disco Ball → Laser Sword → **Fly Swatter**). A kill with the swatter wins, otherwise whoever is furthest up after 15 minutes; then the next match moves to a new map. Getting swatted costs you a step. |
 | **Coin-Op Chaos** | A score race where a random rule changes every 30 seconds: *turbo* (everyone runs faster), *moon* (long floaty jumps), *rapid fire*, *swords only*, *boom* (whoever goes down explodes) or *double damage*. |
 
@@ -682,6 +690,13 @@ bots play, from **Ultra Low** (they aim wide and shoot late) to **Ultra High** (
   brings a smaller King Rex or Rhino into the arena every minute or two. Beating it wins nothing but a crate.
 - **Discovery**: a new match every time, through every rule, teams and free for all taking turns, a new map,
   now and then monsters. The default.
+- **After a fall**: weapons dropped (the default), one level less, or kept as they were. The jetpack and a
+  rare weapon always go with the fall; Gun Game keeps its ladder.
+- **Crown and streaks** (Score Race, Coin-Op Chaos): whoever leads alone with 3 points or more wears a crown, and knocking
+  them out is worth a point more. Ending someone's run of kills, revenge on whoever got you last and a double kill
+  each add a point too.
+- **Quad Damage**: in every match it turns up now and then near the middle of the map: four times the damage
+  for 15 seconds.
 - Towers have an owner and fire at rivals, but only at a third of their strength. A Medic Station heals only
   its owner (and the owner's team).
 
@@ -691,10 +706,13 @@ come back (a click skips it; *Settings → Kill cam* switches it off).
 ## First-person view
 
 Press **V** (controller: **View**) to switch between the view from above and first person. Versus starts in
-first person. The mouse turns and tilts the view (it is captured; **Esc** pauses and frees it), on a controller
+first person, every other game from above (but the Kart Rally and the Town). The mouse turns and tilts the
+view, about 50 degrees up and 63 down (it is captured; **Esc** pauses and frees it), on a controller
 the right stick. **W** walks where you look. You see your weapon in hand; hotdogs and bombs land where the
 crosshair meets the ground, with a marker. In a kart you sit behind the wheel, on a hoverboard you see its nose.
-Health bars over monsters and other players show at a glance whether you hit. The Town is always walked in first person. If the mouse was outside the
+Health bars over monsters and other players show at a glance whether you hit. Shots go where the crosshair
+points: aim over a monster's head and you miss it. When you go down, the view falls over and you look up at the
+sky until you are back on your feet. The Town is always walked in first person. If the mouse was outside the
 window when you pressed V, the game cannot capture it: *Click to aim* appears, and one click fixes it.
 
 ---
@@ -778,7 +796,7 @@ glows when a weapon is ready, so you can switch through and fire whatever is loa
 | **Disco Ball** | A mirror ball flies up and hangs there for a few seconds, turning, its colours flashing to its own music. While it hangs it lets go four bursts of beams, about one a second, each at the nearest monsters around you (up to 7 tiles, in versus rivals too), no aiming needed: whoever comes near meanwhile is hit too. |
 | **Banana Mine** | Throws a banana up to 5 tiles to the crosshair (a marker shows where it will lie, as for the bomb). It lies there as a mine and blows up when a monster steps on it. |
 | **Party Bomb** | Lobs a big bomb to the crosshair. |
-| **Pixel Rail** | An instant beam through every monster in a line, with full damage as far as the first wall: the sniper. Slow to reload, hits hard. |
+| **Pixel Rail** | An instant beam through every monster in a line, with full damage as far as the first wall: the sniper. In first person it follows the view: aimed high it goes over heads, aimed low it ends in the floor. Fired from a roof it leaves the roof first and hits what is on its line below. Slow to reload, hits hard. |
 | **Fly Swatter** | A huge slap swung sideways right across your front: very strong, very short. The knife of this game. |
 | **Bubble Wand** | A soap bubble: the monster it hits floats stuck in it for a few seconds. |
 | **Magnet Glove** | Pulls the monsters in front of you together at the crosshair, where they stay dazed and slow for a moment (then throw a bomb). Yanks rivals toward you. |
@@ -792,11 +810,11 @@ help standing next to).
 | Rare weapon | What it does |
 |---|---|
 | **Slush Machine** | Sprays icy slush. Monsters slow down and then freeze solid; frozen monsters take double damage. |
-| **Bubblegum Bazooka** | Traps monsters in a huge gum bubble that pops after 3 seconds. |
+| **Bubblegum Bazooka** | Fires a fast gum ball: the monsters where it hits are trapped in a huge gum bubble that pops after 3 seconds. |
 | **Leaf Blower 3000** | Blows hordes away and slams them into walls. Blows coins toward you. |
 | **Pizza Cutter** | A spinning saw that bounces off walls and cuts through everything. |
-| **Thunder Hammer** | From Angry Dominik's crate, and rarely a golden card: thrown, it whirls end over end up to 7 tiles toward the crosshair and comes down on the first monster (or rival) in its way: a smash, and lightning that jumps on to the nearest monsters. Hit or not, it flies back to your hand, and only then can you throw it again. |
-| **Lock-On Launcher** | Rare even among the rare: now and then a golden card, now and then a crate that hides it (in a versus match, from a fallen elite, from a wild boss, and often from the Maltecopter). Keep a target near the crosshair until the box round it turns red, then fire: the missile follows that target and blows up on it. Without a lock it does not fire. A rival it reaches is out; a quick step round a corner shakes it off. |
+| **Thunder Hammer** | From Angry Dominik's crate, and rarely a golden card: thrown, it whirls end over end up to 7 tiles toward the crosshair, following the monster (or rival) nearest to it, and comes down on the first one in its way: a smash, and lightning that jumps on to the nearest monsters. Hit or not, it flies back to your hand, and only then can you throw it again. |
+| **Lock-On Launcher** | Rare even among the rare: now and then a golden card, now and then a crate that hides it (in a versus match, from a fallen elite, from a wild boss, and often from the Maltecopter). Keep a target near the crosshair until the box round it turns red, then fire: the missile flies straight at that target and blows up on it. In a crowd the lock stays on the one it began with unless another is clearly nearer the crosshair; from a roof the missile flies over the lower blocks. Without a lock it does not fire. A rival it reaches is out; a quick step round a corner shakes it off. |
 
 ### Ladders
 
@@ -816,6 +834,12 @@ flyers. In versus it only hits rivals at its height, so a shot along the floor p
 aimed up at a flyer passes over the others; a jump still takes you over a shot on the floor. Thrown bombs
 reach a flyer right above the blast (thrown from the air: anywhere in it) and the Disco Ball flashes at
 flyers too, but banana mines and puddles stay on the floor. Monsters are hit at any height, except by a shot that goes over their heads (fired up into the air in first person): aim just over a small monster and you miss it, a big one is hit higher up, a boss however high.
+Every shot, throw and swing comes out of the weapon in your hand, at its height.
+
+**Blocks have heights too.** In most worlds the blocks come in a few heights: low ones to see over, taller ones
+that hide what is behind them. Up on a roof (by a ladder or the jetpack) you shoot from its height, and a shot
+passes over a block only when it flies higher than its top; nothing passes the wall round the map. The Town keeps
+one height for all its blocks.
 
 Let go of Space and you sink gently back down. Above a block inside the arena you **land on top of it**: monsters cannot reach you up
 there and the tank fills up again. Walk off the edge to drop down. Shots still hit you, so in versus it is a
@@ -846,6 +870,8 @@ once it is finished. Towers are solid: you walk round them, and work on them fro
   and fires faster (the Medic Station heals about 4.7 and 7.4 health a second on levels 2 and 3). The upgrade is built like a tower (3 seconds of holding E); the tower keeps firing
   meanwhile. Gold marks on the base show the level.
 - **Repair:** hold E on a damaged tower. It heals a quarter of its health per second, for free.
+- **Under attack:** a monster close to a tower while no player is near goes for it, but only gnaws at it; a
+  boss's blow does half its damage to a tower.
 
 ### Crash Kart, Steamroller, Hoverboard, Unicorn
 
@@ -890,7 +916,7 @@ move. Every dangerous attack is announced first: the eyes glow red, and the grou
 | **Shooter** | Keeps its distance and fires slow red bullets, only while it sees you: walls stop its sight and its shots. Jump over them. | Aim line on the ground |
 | **Bomber** | Runs at you and blows up. Shoot it first and it explodes among its friends. | Blinking fuse, red ring |
 | **Rammer** | Charges at you and turns a little as it runs; stunned when it hits a wall. A small step aside is not enough: run. | Red lane on the ground |
-| **Glitch Swarmer** | Small and weak, flies over walls during the shaft ride. | – |
+| **Glitch Swarmer** | Small and weak, flies over walls. The shaft ride is full of them; in Lane Defense as a mode of its own they keep to the lane. | – |
 | **Shielder** | Holds a shield in front: shots from the front do little. Get behind it, or throw a bomb or hotdog over it. | Silver shield |
 | **Healer** | Stays back and mends the monsters around it. Take it out first. | Green cross, green sparkles |
 | **Teleporter** | Shimmers, then blinks right next to you. | It flickers before it blinks |
@@ -1049,7 +1075,7 @@ docs/         gameplay GIF and screenshots
 - [x] Difficulty levels
 - [x] Graphics quality setting (sharper shadows, ambient occlusion)
 - [x] A run over 5 floors with different themes, a shaft ride between floors, boss floors
-- [x] Unlocks, more vehicles, endless mode
+- [x] Unlocks, more vehicles, an endless mode (since replaced by Lane Defense)
 - [x] Controller support and local split screen
 - [x] A different minigame between the floors: Kart Rally, Lane Defense, Glitch Maze
 - [x] Neon Highway
@@ -1075,6 +1101,7 @@ docs/         gameplay GIF and screenshots
 - [x] Sky Helipad and Uplink Dish with the Maltecopter and Angry Dominik, the Lock-On Launcher, versus with a crown, kill streaks and Quad Damage, weapons that look like what they are, a cockpit in every vehicle: versions 1.5 and 1.6
 - [ ] A guided first round for new players: towers, nests, rare weapons and the shop, one after the other
 - [x] Lane Defense as a mode of its own: waves without end on five lanes, alone, on the LAN and online
+- [x] Rolling Hills, blocks with real heights to stand and shoot from, a thrown Thunder Hammer and banana, leaps off ramps, versus on the race track and the lanes: version 1.6.24
 - [ ] More in [IDEAS.md](IDEAS.md): new floors and bosses, plugins. Add your own!
 
 ## Contributing
