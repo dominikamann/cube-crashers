@@ -1227,7 +1227,10 @@ export function createFx(scene: THREE.Scene): Fx {
       shots.setEyes(ids);
     },
     setViewers: ids => shots.setViewers(ids),
-    setMuzzles: at => shots.setMuzzles(at),
+    setMuzzles: at => {
+      shots.setMuzzles(at);
+      disco.setMuzzles(at);
+    },
     discoLight: () => disco.light(),
   };
 }

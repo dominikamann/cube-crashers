@@ -3,8 +3,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { PLAYER_RADIUS } from '../sim/config/balance';
 import { RARE } from '../sim/config/rare';
 import { locked } from '../sim/systems/missile';
-import type { SimState, Vec2 } from '../sim/types';
+import type { Player, SimState, Vec2 } from '../sim/types';
 import { InstancedPool } from './pool';
+import { bodyLift } from './shots';
 
 /** the box round a target: yellow while the launcher still locks on, red once it has */
 export const LOCK_COLORS = { seeking: 0xffd23d, locked: 0xff2b2b };
@@ -67,6 +68,24 @@ export function createLockOn(scene: THREE.Scene): LockOn {
   const smoke = new InstancedPool(scene, new THREE.IcosahedronGeometry(0.5, 0), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false }), MAX_PUFFS, false);
   const puffs: { x: number; y: number; z: number; age: number }[] = [];
   let owed = 0;
+  /** where each missile was first seen and how high its launcher was then (up on a jetpack, a roof, in a jump) */
+  const launched = new Map<number, { x: number; z: number; lift: number }>();
+  /** how high a missile is drawn above where missiles fly on the floor: from the launcher's height it comes down
+   * (or goes up) to that of what it is after, more and more as it closes in */
+  const lifted = (s: SimState, m: SimState['projectiles'][number]): number => {
+    let from = launched.get(m.id);
+    if (!from) {
+      const owner = s.players.find(x => x.id === m.ownerId);
+      from = { x: m.pos.x, z: m.pos.z, lift: owner ? bodyLift(s, owner) : 0 };
+      launched.set(m.id, from);
+    }
+    const rival: Player | undefined = m.seek?.rival ? s.players.find(x => x.id === m.seek!.id) : undefined;
+    const prey = rival ?? (m.seek ? s.enemies.find(e => e.id === m.seek!.id) : undefined);
+    const to = rival ? bodyLift(s, rival) : 0;
+    const flown = Math.hypot(m.pos.x - from.x, m.pos.z - from.z);
+    const left = prey ? Math.hypot(prey.pos.x - m.pos.x, prey.pos.z - m.pos.z) : Math.max(0, 9 - flown);
+    return from.lift + (to - from.lift) * (flown + left > 0 ? flown / (flown + left) : 1);
+  };
 
   return {
     update(s, ids, time, dt) {
@@ -81,22 +100,27 @@ export function createLockOn(scene: THREE.Scene): LockOn {
         const size = Math.max(1.5, 2 * (at.radius ?? PLAYER_RADIUS) + 0.7);
         // it turns and closes in while it locks, then stands still and blinks
         const scale = size * (has ? 1 + 0.05 * Math.sin(time * 18) : OPEN - (OPEN - 1) * k);
-        boxes.add(at.pos.x, size / 2 + 0.05, at.pos.z, has ? 0 : time * 3, scale, has ? LOCK_COLORS.locked : LOCK_COLORS.seeking);
+        // (round a rival up on a jetpack, a roof or in a jump, up there)
+        boxes.add(at.pos.x, size / 2 + 0.05 + (lock.rival ? bodyLift(s, at as Player) : 0), at.pos.z, has ? 0 : time * 3, scale, has ? LOCK_COLORS.locked : LOCK_COLORS.seeking);
       }
 
       owed += dt * PUFFS;
       const lay = Math.floor(owed);
       owed -= lay;
+      // (what is known of missiles that are gone is forgotten)
+      for (const id of launched.keys()) if (!s.projectiles.some(m => m.id === id)) launched.delete(id);
       for (const m of s.projectiles) {
         if (m.behavior !== 'missile') continue;
         const a = Math.atan2(m.vel.z, m.vel.x), bx = Math.cos(a), bz = Math.sin(a);
-        bodies.add(m.pos.x, 0.85, m.pos.z, -a, 1.25, undefined, time * 9);
+        // (fired from up on a jetpack or a roof it leaves from up there, not from the floor under it)
+        const y = 0.85 + lifted(s, m);
+        bodies.add(m.pos.x, y, m.pos.z, -a, 1.25, undefined, time * 9);
         const flick = 0.75 + 0.25 * Math.sin(time * 60 + m.id);
-        flames.add(m.pos.x - bx * 0.5, 0.85, m.pos.z - bz * 0.5, time * 20, 0.34 * flick, 0xffb13d);
-        flames.add(m.pos.x - bx * 0.72, 0.85, m.pos.z - bz * 0.72, -time * 14, 0.2 * flick, 0xff5a2b);
+        flames.add(m.pos.x - bx * 0.5, y, m.pos.z - bz * 0.5, time * 20, 0.34 * flick, 0xffb13d);
+        flames.add(m.pos.x - bx * 0.72, y, m.pos.z - bz * 0.72, -time * 14, 0.2 * flick, 0xff5a2b);
         // (no smoke right at the launcher: in first person it would hang in front of the eyes)
         if (s.tick - (m.launchedAt ?? 0) < CLEAR_TICKS) continue;
-        for (let i = 0; i < lay && puffs.length < MAX_PUFFS; i++) puffs.push({ x: m.pos.x - bx * 0.7, y: 0.85, z: m.pos.z - bz * 0.7, age: 0 });
+        for (let i = 0; i < lay && puffs.length < MAX_PUFFS; i++) puffs.push({ x: m.pos.x - bx * 0.7, y, z: m.pos.z - bz * 0.7, age: 0 });
       }
       for (let i = puffs.length - 1; i >= 0; i--) {
         const f = puffs[i];
