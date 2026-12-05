@@ -116,5 +116,135 @@ function belt(): string[] {
 }
 export const floorLaneBelt = parseMap('lane-belt', belt());
 
+/**
+ * "Serpent Wall": a walled walkway like the Great Wall that winds down a long range of hills, over three crests
+ * and through the valleys between, round a tight hairpin and at last straight down the long slope to the cabinet.
+ * The crests hide what comes over them; towers stand in bays of the wall where the land is level.
+ */
+const SERPENT_W = 42, SERPENT_H = 68;
+/** the middle of the walkway, from the top far end (where the waves come out) down to the cabinet */
+const SERPENT_PATH: [number, number][] = [
+  [9.5, 2], [9.5, 10], [13, 15], [28, 19], [32.5, 24], [32.5, 29], [27, 34], [12, 37], [9.5, 41], [9.5, SERPENT_H - 2],
+];
+/** half the walkway's width */
+const SERPENT_HALF = 3.2;
+/** how high the walkway is at marks along the path (tiles from the top): crests, valleys, the long slope down */
+const SERPENT_RISE: [number, number][] = [
+  [0, 2.5], [3, 2.5], [10, 4.5], [16, 4.5], [30, 1], [44, 1], [62, 5], [69, 5], [92, 0], [200, 0],
+];
+/** where the build pads stand, as [tiles along the path, side (+1 left, -1 right looking down the path)] */
+const SERPENT_PADS: [number, number][] = [[12, -1], [12, 1], [22, 1], [34, 1], [34, -1], [55, 1], [66, -1], [66, 1], [80, -1], [80, 1], [89, 1]];
+
+/** the nearest point of the path to (x, z): how far off it lies and how far along the path */
+function serpentNear(x: number, z: number): { d: number; s: number } {
+  let best = { d: Infinity, s: 0 };
+  let along = 0;
+  for (let i = 0; i + 1 < SERPENT_PATH.length; i++) {
+    const [ax, az] = SERPENT_PATH[i], [bx, bz] = SERPENT_PATH[i + 1];
+    const len = Math.hypot(bx - ax, bz - az);
+    const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / (len * len)));
+    const d = Math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az));
+    if (d < best.d) best = { d, s: along + t * len };
+    along += len;
+  }
+  return best;
+}
+/** the point `s` tiles along the path, `off` tiles to its left */
+function serpentAt(s: number, off: number): [number, number] {
+  for (let i = 0; i + 1 < SERPENT_PATH.length; i++) {
+    const [ax, az] = SERPENT_PATH[i], [bx, bz] = SERPENT_PATH[i + 1];
+    const len = Math.hypot(bx - ax, bz - az);
+    if (s <= len || i + 2 === SERPENT_PATH.length) {
+      const dx = (bx - ax) / len, dz = (bz - az) / len;
+      return [ax + dx * s + dz * off, az + dz * s - dx * off];
+    }
+    s -= len;
+  }
+  return SERPENT_PATH[0];
+}
+/** how high the walkway is `s` tiles along the path: smooth between the marks */
+function serpentRise(s: number): number {
+  for (let i = 0; i + 1 < SERPENT_RISE.length; i++) {
+    const [s0, h0] = SERPENT_RISE[i], [s1, h1] = SERPENT_RISE[i + 1];
+    if (s <= s1) {
+      const t = Math.max(0, Math.min(1, (s - s0) / (s1 - s0)));
+      return h0 + (h1 - h0) * t * t * (3 - 2 * t);
+    }
+  }
+  return SERPENT_RISE[SERPENT_RISE.length - 1][1];
+}
+
+/** the build pads' tiles: in bays just off the walkway */
+const SERPENT_PAD_TILES = SERPENT_PADS.map(([s, side]): [number, number] => {
+  const [x, z] = serpentAt(s, side * (SERPENT_HALF + 0.9));
+  return [Math.floor(x), Math.floor(z)];
+});
+
+function serpent(): string[] {
+  const w = SERPENT_W, h = SERPENT_H;
+  const g = new GridBuilder(w, h);
+  const isOpen = Array.from({ length: h }, (_, z) =>
+    Array.from({ length: w }, (_, x) => {
+      if (x < 1 || z < 1 || x >= w - 1 || z >= h - 1) return false;
+      // the walkway, and a bay of 3 by 3 round every pad
+      return serpentNear(x + 0.5, z + 0.5).d <= SERPENT_HALF || SERPENT_PAD_TILES.some(([px, pz]) => Math.abs(x - px) <= 1 && Math.abs(z - pz) <= 1);
+    }),
+  );
+  const near = (x: number, z: number, r: number) => {
+    for (let oz = -r; oz <= r; oz++) for (let ox = -r; ox <= r; ox++) if (isOpen[z + oz]?.[x + ox]) return true;
+    return false;
+  };
+  // the wall, two stones thick: the inner row has battlements (a low stone after every two high ones), the outer row stays high
+  for (let z = 1; z < h - 1; z++)
+    for (let x = 1; x < w - 1; x++) {
+      if (isOpen[z][x]) continue;
+      if (near(x, z, 1)) g.put((x + z) % 3 === 0 ? '=' : '#', [x, z]);
+      else if (near(x, z, 2)) g.put('#', [x, z]);
+    }
+  g.put('p', ...SERPENT_PAD_TILES);
+  // coins and power-ups up the walkway, the waves come out at the top far end
+  g.put('*', ...[22, 45, 70].map((s): [number, number] => {
+    const [x, z] = serpentAt(s, 0);
+    return [Math.floor(x), Math.floor(z)];
+  }));
+  g.put('w', [7, 3], [9, 3], [11, 3]);
+  const ex = Math.floor(SERPENT_PATH[SERPENT_PATH.length - 1][0]);
+  g.put('E', [ex, h - 4]).put('S', [ex, h - 8]);
+  return g.rows();
+}
+
+const serpentParsed = parseMap('lane-serpent', serpent());
+/** the land: the walkway as high as its path says there, the hills beyond rolling away from the wall */
+function serpentHeight(x: number, z: number): number {
+  const n = serpentNear(x, z);
+  const lane = serpentRise(n.s);
+  const roll = 1.2 + 1.1 * Math.sin(x * 0.31 + 1) * Math.cos(z * 0.23) + 0.5 * Math.sin(z * 0.11 + x * 0.07);
+  // (the hills sink to the plain round the map, so the ground beyond its edge lies below them)
+  const e = Math.max(0, Math.min(1, (Math.min(x, z, SERPENT_W - x, SERPENT_H - z) - 1) / 5));
+  const hills = Math.max(0, lane - 1.5 + roll) * e * e * (3 - 2 * e);
+  const k = Math.max(0, Math.min(1, (n.d - SERPENT_HALF - 2) / 6));
+  return lane + (hills - lane) * k * k * (3 - 2 * k);
+}
+/** the heights at the tile corners, level round every build pad so the towers stand straight */
+function serpentTerrain(): Float32Array {
+  const w = SERPENT_W, h = SERPENT_H;
+  const terrain = new Float32Array((w + 1) * (h + 1));
+  for (let z = 0; z <= h; z++)
+    for (let x = 0; x <= w; x++) {
+      let v = serpentHeight(x, z);
+      for (const p of serpentParsed.pads) {
+        const d = Math.hypot(x - p.pos.x, z - p.pos.z);
+        const k = Math.max(0, Math.min(1, (d - 1.6) / 2.5));
+        const at = serpentHeight(p.pos.x, p.pos.z);
+        v = at + (v - at) * k * k * (3 - 2 * k);
+      }
+      terrain[z * (w + 1) + x] = v;
+    }
+  // the map's corners down on the plain: the ground beyond the edge is drawn between them
+  for (const i of [0, w, h * (w + 1), h * (w + 1) + w]) terrain[i] = 0;
+  return terrain;
+}
+export const floorLaneSerpent = { ...serpentParsed, terrain: serpentTerrain() };
+
 /** the cabinet of the straight lane */
 export const LANE_CORE = laneCore(floorLane);

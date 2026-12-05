@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { floorLane, floorLaneBelt, floorLaneFork, floorLaneZigzag, isLaneMap, laneCore } from '../../src/sim/config/floor-lane';
+import { floorLane, floorLaneBelt, floorLaneFork, floorLaneSerpent, floorLaneZigzag, isLaneMap, laneCore } from '../../src/sim/config/floor-lane';
 import { FLOORS } from '../../src/sim/config/floors';
 import { buildFlowField } from '../../src/sim/map/flowfield';
 import { BLOCKS_ENEMY } from '../../src/sim/map/tilemap';
@@ -12,7 +12,7 @@ import { run } from './helpers';
 import { joinRunning } from '../../src/sim/systems/versus';
 import { floor01 } from '../../src/sim/config/floor01';
 
-const MAPS = [floorLane, floorLaneZigzag, floorLaneFork, floorLaneBelt];
+const MAPS = [floorLane, floorLaneZigzag, floorLaneFork, floorLaneBelt, floorLaneSerpent];
 
 /** Lane Defense as a mode of its own, the countdown over */
 function laneMode(map = floorLane, players = 1): SimState {
@@ -221,5 +221,21 @@ describe('lane defense as a mode of its own', () => {
     const plain = spawnEnemy(s, 'blob', { x: 6.5, z: 8.5 });
     run(s, 60);
     expect(e.pos.z - 8.5).toBeGreaterThan(plain.pos.z - 8.5);
+  });
+});
+
+describe('flyers on the lane', () => {
+  it('swarmers and phantoms keep to the lane and never cross a wall', () => {
+    for (const kind of ['swarmer', 'phantom'] as const) {
+      const s = laneMode(floorLaneZigzag);
+      parkAway(s);
+      s.players[0].downUntil = Number.MAX_SAFE_INTEGER;
+      s.run.lane!.nextAt = Number.MAX_SAFE_INTEGER;
+      const e = spawnEnemy(s, kind, { ...s.map.waypoints[0] });
+      for (let i = 0; i < 20 * 60 && s.enemies.includes(e); i++) {
+        stepSim(s, []);
+        expect(s.map.tiles[Math.floor(e.pos.z) * s.map.w + Math.floor(e.pos.x)], kind).not.toBe(1);
+      }
+    }
   });
 });

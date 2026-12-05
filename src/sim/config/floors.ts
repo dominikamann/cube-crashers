@@ -8,7 +8,7 @@ import { floorArena } from './floor-arena';
 import { floorRooftop } from './floor-rooftop';
 import { floorHelipad } from './floor-helipad';
 import { floorRace } from './floor-race';
-import { floorLane, floorLaneBelt, floorLaneFork, floorLaneZigzag } from './floor-lane';
+import { floorLane, floorLaneBelt, floorLaneFork, floorLaneSerpent, floorLaneZigzag } from './floor-lane';
 import { floorMaze } from './floor-maze';
 import { floorHighway } from './floor-highway';
 import { floorJungle } from './floor-jungle';
@@ -56,6 +56,8 @@ export const FLOORS: Record<string, FloorDef> = {
   [floorLaneZigzag.id]: { map: floorLaneZigzag, theme: 'candy', kind: 'lane', name: 'floor.laneZigzag', eliteBonus: 0 },
   [floorLaneFork.id]: { map: floorLaneFork, theme: 'jungle', kind: 'lane', name: 'floor.laneFork', eliteBonus: 0 },
   [floorLaneBelt.id]: { map: floorLaneBelt, theme: 'servers', kind: 'lane', name: 'floor.laneBelt', eliteBonus: 0 },
+  // (a walled walkway over the hills, like the Great Wall: sandstone under the sky of the arena)
+  [floorLaneSerpent.id]: { map: floorLaneSerpent, theme: 'arena', kind: 'lane', name: 'floor.laneSerpent', eliteBonus: 0 },
   [floorMaze.id]: { map: floorMaze, theme: 'maze', kind: 'maze', name: 'floor.maze', eliteBonus: 0 },
 };
 

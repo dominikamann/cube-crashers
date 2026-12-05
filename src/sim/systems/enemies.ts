@@ -531,11 +531,14 @@ export function updateEnemies(s: SimState): void {
       continue;
     }
     if (e.kind === 'wormSegment') continue;
-    if (e.kind === 'swarmer') {
+    // (on the lane of Lane Defense the flyers and the phantoms keep to the lane as well, marching on the cabinet:
+    // through the walls they would skip the whole way and the defence along it)
+    const onLane = s.run.mode === 'lane' && s.run.stage === 'lane';
+    if (e.kind === 'swarmer' && !onLane) {
       if (!isHeld) flySwarmer(s, e, players);
       continue;
     }
-    if (e.kind === 'phantom') {
+    if (e.kind === 'phantom' && !onLane) {
       if (!isHeld) drift(s, e, players);
       continue;
     }
