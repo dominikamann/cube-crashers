@@ -23,8 +23,8 @@ into the other lanes ("garbage" like in puzzle battles). Last one standing wins.
   table floor section with bumpers that bounce players and monsters.
 - **Toy Factory**: walls of building blocks; a stamping press that hits a row of tiles on a beat.
 - **Frozen Freezer Aisle**: slippery ice floor (you slide when you stop), frozen monsters thaw over time.
-- More for the **Server Farm** (it is in the game): cooling fans that push like conveyor belts, a power-down
-  that turns the lights off on a timer.
+- More for the **Server Farm** (it is in the game, cooling fans and all): a power-down that turns the lights
+  off on a timer.
 - **Lava Bakery**: hot plates that glow before they burn.
 - More for the **Sunken Arcade** (it is in the game): bubbles that lift you over walls, jellyfish monsters.
 - **Space Station**: low gravity (longer jumps), airlocks that open on a timer and suck coins out.
