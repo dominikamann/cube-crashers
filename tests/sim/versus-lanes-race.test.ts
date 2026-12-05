@@ -46,7 +46,8 @@ describe('versus on the Kart Rally track and the lanes of Lane Defense', () => {
             stepSim(s, bots.flatMap(b => b(s)));
             kills += s.events.filter(e => e.type === 'pvpKill').length;
           }
-          expect(s.phase, what).toBe('playing');
+          // (still going, or won already: ten bots in a narrow lane can reach the limit inside the 45 seconds)
+          expect(['playing', 'won'], what).toContain(s.phase);
           expect(kills, `${what}: the bots fight`).toBeGreaterThan(0);
           // no rally, no cabinet to defend, no lane waves: a match on the floor
           expect(s.run.stage, what).toBe('floor');
