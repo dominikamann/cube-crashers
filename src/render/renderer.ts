@@ -168,6 +168,8 @@ export function createRenderer(canvas: HTMLCanvasElement, map: FloorMap): GameRe
     fallOf: number;
     /** first person in a vehicle: the one whose cockpit is drawn round this view, or null */
     riding: number | null;
+    /** first person, dancing: how far the camera has stepped out behind the figure to show the dance (0..1) */
+    out: number;
   }
   const makeView = (id: number, at: { x: number; z: number }): View => ({
     id,
@@ -187,6 +189,7 @@ export function createRenderer(canvas: HTMLCanvasElement, map: FloorMap): GameRe
     kick: 0,
     low: 0,
     fallOf: id,
+    out: 0,
   });
   let views: View[] = [makeView(0, map.spawn)];
 
@@ -459,6 +462,18 @@ export function createRenderer(canvas: HTMLCanvasElement, map: FloorMap): GameRe
           eyeY -= (EYE_HEIGHT - 0.35) * v.low;
           v.camPos.set(p.x, eyeY, p.z);
           v.camLook.set(p.x + fx * 10, eyeY + Math.sin(v.fp.pitch) * 10, p.z + fz * 10);
+          // dancing: the camera steps out in front of the figure, a little above it, and looks back at the dance
+          // (as other games do with their emotes), and back into the eyes when the dance is over
+          const dancing = !down && !thrown && v.riding === null && actors.isDancing(v.id);
+          v.out += ((dancing ? 1 : 0) - v.out) * (1 - Math.exp(-frameDt * (dancing ? 4 : 7)));
+          if (v.out < 0.002) v.out = 0;
+          if (v.out > 0) {
+            const k = v.out * v.out * (3 - 2 * v.out);
+            const gx = -Math.sin(v.fp.yaw), gz = -Math.cos(v.fp.yaw);
+            const ground = (model?.position.y ?? 0) + terrainY(p.x, p.z);
+            v.camPos.set(p.x + gx * 3.4 * k, eyeY + 0.9 * k, p.z + gz * 3.4 * k);
+            v.camLook.lerp(wantLook.set(p.x, ground + 1, p.z), k);
+          }
           // (a shake moves the eyes a little, up and down and sideways, but does not swing the view: what they
           // look at moves with them)
           v.camera.position.copy(v.camPos).addScaledVector(shake, 0.2);
@@ -510,7 +525,7 @@ export function createRenderer(canvas: HTMLCanvasElement, map: FloorMap): GameRe
         const me = s.players.find(pl => pl.id === v.id);
         const lob = me ? ['hotdogSlinger', 'bomb', 'bananaMine'].includes(me.weapons[me.selected]?.kind ?? '') && !me.rareSelected : false;
         // (nor the vehicle you sit in: its cockpit is drawn round the view instead)
-        const hidden = v.fp !== null ? [actors.playerModel(v.id), lob ? undefined : actors.reticle(i), v.riding !== null ? actors.vehicleModel(v.riding) : undefined].filter((o): o is THREE.Object3D => !!o) : [];
+        const hidden = v.fp !== null ? [v.out > 0.3 ? undefined : actors.playerModel(v.id), lob ? undefined : actors.reticle(i), v.riding !== null ? actors.vehicleModel(v.riding) : undefined].filter((o): o is THREE.Object3D => !!o) : [];
         const shown = hidden.map(o => o.visible);
         for (const o of hidden) o.visible = false;
         if (i === 0 || hidden.length > 0 || hidBefore) renderer.shadowMap.needsUpdate = true;
@@ -536,7 +551,8 @@ export function createRenderer(canvas: HTMLCanvasElement, map: FloorMap): GameRe
           } else fpMuzzle.delete(v.id);
           // (the weapon in hand and the cockpit are drawn in scenes of their own, round the eyes: no land under them)
           withoutTerrain(() => {
-            viewModel.render(renderer, v.camera.aspect);
+            // (not while the camera is out to watch one's own dance: the figure holds its weapon itself then)
+            if (v.out < 0.3) viewModel.render(renderer, v.camera.aspect);
             if (v.riding !== null) cockpit.render(renderer, v.id, v.camera.fov, v.camera.aspect);
           });
         }

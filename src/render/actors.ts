@@ -36,6 +36,8 @@ export interface Actors {
   playerPos(i?: number): THREE.Vector3;
   /** the model of player `id` (first person hides it for that view) */
   playerModel(id: number): THREE.Object3D | undefined;
+  /** whether player `id` dances right now (the dance key, a won game): first person steps out to show it */
+  isDancing(id: number): boolean;
   /** where player `id` holds their weapon, in the world (without the land under it): where their shots come out */
   handOf(id: number): THREE.Vector3 | null;
   /** the model of a vehicle, by its id (a first-person driver does not see their own: they look out of it) */
@@ -477,6 +479,8 @@ export function createActors(scene: THREE.Scene, map: FloorMap): Actors {
   /** who dances right now (the dance key), and until when */
   const dancing = new Map<number, number>();
   let danceNow = 0;
+  /** who was dancing in the last frame (see isDancing) */
+  const dancers = new Set<number>();
   let lastTick = 0;
   const towers = new Map<number, ReturnType<typeof makeTower> & { built: number }>();
   const karts = new Map<number, ReturnType<typeof makeKart>>();
@@ -774,6 +778,8 @@ export function createActors(scene: THREE.Scene, map: FloorMap): Actors {
     // (a dance ends when the player walks off, jumps or drives)
     if (moved || air || driving) dancing.delete(p.id);
     const won = !down && (s.phase === 'won' || winners.has(p.id) || (dancing.get(p.id) ?? 0) > danceNow);
+    if (won) dancers.add(p.id);
+    else dancers.delete(p.id);
     v.idle = moved || air || down || driving || v.kick > 0 || won ? 0 : v.idle + frameDt;
     animate(v.figure, { t: time + p.id * 1.7, step: v.step, pace: v.pace, ahead: v.ahead, aside: v.aside, idle: v.idle, air, land: v.land, dash: v.dash, down: flat, driving, climbing: !!p.climb, win: won, kick: v.kick });
     // a winner turns on the spot, a dancer too; a figure with a dance of its own does that instead
@@ -1161,6 +1167,7 @@ export function createActors(scene: THREE.Scene, map: FloorMap): Actors {
     },
     playerPos: (i = 0) => foci[i],
     playerModel: id => players.get(id)?.root,
+    isDancing: id => dancers.has(id),
     handOf: id => {
       const v = players.get(id);
       if (!v || !v.root.visible) return null;
