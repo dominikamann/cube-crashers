@@ -778,7 +778,8 @@ export function createActors(scene: THREE.Scene, map: FloorMap): Actors {
     // (a dance ends when the player walks off, jumps or drives)
     if (moved || air || driving) dancing.delete(p.id);
     const won = !down && (s.phase === 'won' || winners.has(p.id) || (dancing.get(p.id) ?? 0) > danceNow);
-    if (won) dancers.add(p.id);
+    // (only a dance of one's own, on the dance key: not the winners' dance at the end, which the kill cam shows)
+    if (!down && (dancing.get(p.id) ?? 0) > danceNow) dancers.add(p.id);
     else dancers.delete(p.id);
     v.idle = moved || air || down || driving || v.kick > 0 || won ? 0 : v.idle + frameDt;
     animate(v.figure, { t: time + p.id * 1.7, step: v.step, pace: v.pace, ahead: v.ahead, aside: v.aside, idle: v.idle, air, land: v.land, dash: v.dash, down: flat, driving, climbing: !!p.climb, win: won, kick: v.kick });

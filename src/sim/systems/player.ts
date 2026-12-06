@@ -498,13 +498,13 @@ function onTheMap(m: FloorMap, q: Vec2): boolean {
   return tx >= 0 && tz >= 0 && tx < m.w && tz < m.h && mask[tz * m.w + tx] === 1;
 }
 
-/** the nearest free spot on the map (see onTheMap), searched ring by ring; the plain nearest free spot if none is close */
+/** the nearest free spot on the map (see onTheMap) in sight of `pos` (never through a wall), searched ring by ring; the plain nearest free spot if none is close */
 function nearestOnMap(m: FloorMap, pos: Vec2): Vec2 {
   for (let ring = 0.5; ring <= 6; ring += 0.5) {
     for (let i = 0; i < 16; i++) {
       const a = (i / 16) * Math.PI * 2;
       const c = { x: pos.x + Math.cos(a) * ring, z: pos.z + Math.sin(a) * ring };
-      if (isFree(m, c, PLAYER_RADIUS, BLOCKS_WALKER) && onTheMap(m, c)) return c;
+      if (isFree(m, c, PLAYER_RADIUS, BLOCKS_WALKER) && onTheMap(m, c) && hasLos(m, pos, c)) return c;
     }
   }
   return nearestFree(m, pos, PLAYER_RADIUS, BLOCKS_WALKER);

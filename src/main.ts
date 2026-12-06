@@ -823,7 +823,7 @@ function startGame() {
         if (down && wasDown[i] !== eyes[i]) flash(hurtGlow[i], 'fall', ['on', 'fall']);
         if (!(i === 0 && watching)) wasDown[i] = down ? eyes[i] : null;
       });
-      fpCross[0].style.display = fp0on && mode === 'playing' && !watching && !down0 ? '' : 'none';
+      fpCross[0].style.display = fp0on && mode === 'playing' && !watching && !down0 && !renderer.steppedOut(0) ? '' : 'none';
       // in first person the minimap shrinks and fades so it does not get in the way; the map key hides it
       document.body.classList.toggle('fp', fp0on && !split);
       document.body.classList.toggle('no-map', !settings.showMap);
@@ -1760,7 +1760,11 @@ function startGame() {
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   // Escape in first person hands the mouse back (the browser does that itself): treat it as a pause
   document.addEventListener('pointerlockchange', () => {
-    if (document.pointerLockElement === canvas) return;
+    // (caught again: an Escape from here on is one's own again)
+    if (document.pointerLockElement === canvas) {
+      releasingUntil = 0;
+      return;
+    }
     if (performance.now() > releasingUntil && mode === 'playing' && keyboard.firstPerson && !padActive && view().run.stage !== 'shop') pause();
   });
   addEventListener('blur', () => {

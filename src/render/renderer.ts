@@ -3,7 +3,7 @@ import { installTerrain, terrainY, withoutTerrain } from './terrain';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import type { FloorMap } from '../sim/map/tilemap';
+import { hasLos, Tile, tileAt, type FloorMap } from '../sim/map/tilemap';
 import type { SimEvent, SimState, Vec2 } from '../sim/types';
 import { createActors } from './actors';
 import { createEntities } from './entities';
@@ -60,6 +60,8 @@ export interface GameRenderer {
   setZoomedOut(view: number, out: boolean): void;
   /** the camera slides toward where the player aims (controllers: from the aim point in the world) */
   setLookAhead(view: number, on: boolean): void;
+  /** first person, view `view`: the camera is out in front of the figure to show its dance (no crosshair then) */
+  steppedOut(view: number): boolean;
   /**
    * Mouse players: the camera leans by where the pointer is on screen (-1..1 from the centre of the view).
    * Taken from the screen, not the world, so moving the camera never moves the point under the pointer.
@@ -363,7 +365,7 @@ export function createRenderer(canvas: HTMLCanvasElement, map: FloorMap): GameRe
       // where shots come out: in first person the muzzle of the weapon in hand (from the frame before), else
       // the weapon in the figure's hand, a little ahead of it along the aim
       fx.setMuzzles(id => {
-        const fp = views.find(v => v.id === id && v.fp !== null);
+        const fp = views.find(v => v.id === id && v.fp !== null && v.out < 0.3);
         if (fp) return fpMuzzle.get(id) ?? null;
         const hand = actors.handOf(id);
         const p = s.players.find(x => x.id === id);
@@ -431,6 +433,8 @@ export function createRenderer(canvas: HTMLCanvasElement, map: FloorMap): GameRe
         const ride = cockpit.update(s, v.id, showroom ? null : v.fp, events, time, frameDt);
         v.riding = ride.shown ? ride.vehicleId : null;
         const fov = v.fp === null ? 45 : FP_FOV + ride.fov;
+        // (seen from above, the camera is not out for a dance: the next first person starts in the eyes)
+        if (v.fp === null) v.out = 0;
         if (v.camera.fov !== fov) {
           v.camera.fov = fov;
           v.camera.updateProjectionMatrix();
@@ -454,6 +458,8 @@ export function createRenderer(canvas: HTMLCanvasElement, map: FloorMap): GameRe
           const side = f ? Math.sign(f.dir.x * fz - f.dir.z * fx) || 1 : v.id % 2 === 0 ? 1 : -1;
           // (another player's eyes take their pose at once)
           const ease = v.fallOf !== v.id ? 1 : 1 - Math.exp(-frameDt * (f ? 9 : down ? 6 : 5));
+          // (another player's eyes, the kill cam: in their eyes at once, not out for a dance)
+          if (v.fallOf !== v.id) v.out = 0;
           v.fallOf = v.id;
           v.roll += ((down ? DOWN_ROLL : thrown ? 0.7 : lying ? 1.1 : 0) * side - v.roll) * ease;
           // (down, the tilt makes up the rest to the sky from wherever they looked: the view stays up there)
@@ -471,7 +477,13 @@ export function createRenderer(canvas: HTMLCanvasElement, map: FloorMap): GameRe
             const k = v.out * v.out * (3 - 2 * v.out);
             const gx = -Math.sin(v.fp.yaw), gz = -Math.cos(v.fp.yaw);
             const ground = (model?.position.y ?? 0) + terrainY(p.x, p.z);
-            v.camPos.set(p.x + gx * 3.4 * k, eyeY + 0.9 * k, p.z + gz * 3.4 * k);
+            // (not into a wall or through it: as far out as there is room, a little short of the wall)
+            let far = 3.4;
+            const at = (d: number) => ({ x: p.x + gx * d, z: p.z + gz * d });
+            while (far > 0.8 && (tileAt(s.map, at(far).x, at(far).z) === Tile.Wall || !hasLos(s.map, p, at(far + 0.4)))) far -= 0.2;
+            const cx = p.x + gx * far * k, cz = p.z + gz * far * k;
+            // (and over the ground there, on a hill too)
+            v.camPos.set(cx, Math.max(eyeY + 0.9 * k, terrainY(cx, cz) + 0.6), cz);
             v.camLook.lerp(wantLook.set(p.x, ground + 1, p.z), k);
           }
           // (a shake moves the eyes a little, up and down and sideways, but does not swing the view: what they
@@ -544,7 +556,8 @@ export function createRenderer(canvas: HTMLCanvasElement, map: FloorMap): GameRe
           // (where the muzzle of the weapon in hand is, in the world: a little way out along the line of sight
           // through its spot on the screen, without the land under it, as the shots are drawn)
           const ndc = viewModel.muzzleOnScreen();
-          if (ndc) {
+          // (out to watch the dance: the shots come from the figure's hand, as seen from above)
+          if (ndc && v.out < 0.3) {
             const at = ndc.clone().setZ(0.5).unproject(v.camera).sub(v.camera.position).normalize().multiplyScalar(1.3).add(v.camera.position);
             at.y -= terrainY(at.x, at.z);
             fpMuzzle.set(v.id, at);
@@ -574,6 +587,9 @@ export function createRenderer(canvas: HTMLCanvasElement, map: FloorMap): GameRe
     },
     setFirstPerson(view, look) {
       if (views[view]) views[view].fp = look;
+    },
+    steppedOut(view) {
+      return (views[view]?.out ?? 0) > 0.3;
     },
     setLookAhead(view, on) {
       if (views[view]) views[view].lookAhead = on;
