@@ -143,6 +143,24 @@ describe('first person: a shot with a monster in its line of fire', () => {
     expect(p.arc!.reach).toBeCloseTo(6);
   });
 
+  it('a bat flying at head height is hit where it is seen: the view a little up, on it (1.6.25 missed it)', () => {
+    // (on a map with hills, where the shot goes along the line of sight: the flat by the spawn of Rolling Hills)
+    for (const look of [0, 0.15]) {
+      const s = createSim(FLOORS.hills.map, 3);
+      s.enemies = [];
+      const a = s.players[0];
+      a.pos = { x: 32.5, z: 58.5 };
+      const e = spawnEnemy(s, 'swarmer', { x: 32.5, z: 53.5 });
+      e.speed = 0;
+      // (it is drawn about 1.45 over the floor, the eyes at EYE_HEIGHT: the view on its middle, or a little over it)
+      a.aimPitch = Math.atan((1.45 - EYE_HEIGHT) / 5) + look;
+      const hp = e.hp;
+      bolt(s, a, { pierce: 0, vel: { x: 0, z: -12 } });
+      fly(s, 40);
+      expect(e.hp, `view ${look} over its middle`).toBeLessThan(hp);
+    }
+  });
+
   it('goes up over it with the view up, and passes over its head (since 1.6.24)', () => {
     const { s, e, p, hp } = atMonster(PITCH_UP, 6);
     expect(p.arc!.end).toBeGreaterThan(SHOT_HEIGHT.fly);

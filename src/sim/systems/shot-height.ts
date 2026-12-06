@@ -188,8 +188,12 @@ export function monsterHead(s: SimState, e: Enemy): number {
   if (isBossBody(s, e)) return Infinity;
   // (one up on a roof has its head that much higher)
   const up = roofAt(s.map, e.pos.x, e.pos.z);
-  return up + Math.max(0.35, e.radius * 2.8 - 0.45);
+  // (and one that flies or floats over the floor as high as it is drawn, at the top of its bob: the bats fly at
+  // head height, so a shot aimed at one where it is seen hits it)
+  return up + (FLOATS[e.kind] ?? 0) + Math.max(0.35, e.radius * 2.8 - 0.45);
 }
+/** how high monsters that do not walk are drawn over the floor, at most (see entities.ts) */
+const FLOATS: Partial<Record<Enemy['kind'], number>> = { swarmer: 1.55, fish: 0.57, shark: 0.57, teleporter: 0.35 };
 
 /** How high a shot is right now, above the height shots have on the floor. */
 export function shotHeight(p: Projectile): number {

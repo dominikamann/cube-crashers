@@ -19,7 +19,7 @@ import {
   REGEN_DELAY_TICKS,
 } from '../config/balance';
 import { JETPACK } from '../config/rare';
-import { BLOCKS_AIR, BLOCKS_WALKER, type Blocks, type FloorMap, hasLos, isFree, moveCircle, nearestFree, Tile, tileAt, slopeFactor } from '../map/tilemap';
+import { BLOCKS_AIR, BLOCKS_WALKER, type Blocks, type FloorMap, hasLos, isFree, moveCircle, nearestFree, reachable, Tile, tileAt, slopeFactor } from '../map/tilemap';
 import { DT, type HurtSource, type Intent, type Player, type SimState, type Vec2 } from '../types';
 
 export const HIT_EVENT_TICKS = 15;
@@ -412,11 +412,13 @@ function updateOne(s: SimState, p: Player, it: Intent): void {
         if (!isFree(s.map, p.pos, PLAYER_RADIUS, BLOCKS_WALKER)) {
           const ml = moveDir ? Math.hypot(moveDir.x, moveDir.z) : 0;
           let ahead: Vec2 | null = null;
+          // (only onto the map: never on past a wall behind the barrier, as behind the battlements of the Serpent
+          // Wall, into the land outside it that nobody can get back from)
           for (let k = 0.25; ml > 0 && k <= 2 && !ahead; k += 0.25) {
             const q = { x: p.pos.x + (moveDir!.x / ml) * k, z: p.pos.z + (moveDir!.z / ml) * k };
-            if (isFree(s.map, q, PLAYER_RADIUS, BLOCKS_WALKER)) ahead = q;
+            if (isFree(s.map, q, PLAYER_RADIUS, BLOCKS_WALKER) && onTheMap(s.map, q) && hasLos(s.map, p.pos, q)) ahead = q;
           }
-          p.pos = ahead ?? nearestFree(s.map, p.pos, PLAYER_RADIUS, BLOCKS_WALKER);
+          p.pos = ahead ?? nearestOnMap(s.map, p.pos);
         }
         stomp(s, p);
       }
@@ -487,3 +489,23 @@ function separatePlayers(s: SimState): void {
   }
 }
 
+/** where one can get on foot from the spawn, over barriers too (a jump clears them): the map, not the land beyond its walls */
+const onMaps = new WeakMap<FloorMap, Uint8Array>();
+function onTheMap(m: FloorMap, q: Vec2): boolean {
+  let mask = onMaps.get(m);
+  if (!mask) onMaps.set(m, (mask = reachable(m, m.spawn, BLOCKS_AIR)));
+  const tx = Math.floor(q.x), tz = Math.floor(q.z);
+  return tx >= 0 && tz >= 0 && tx < m.w && tz < m.h && mask[tz * m.w + tx] === 1;
+}
+
+/** the nearest free spot on the map (see onTheMap), searched ring by ring; the plain nearest free spot if none is close */
+function nearestOnMap(m: FloorMap, pos: Vec2): Vec2 {
+  for (let ring = 0.5; ring <= 6; ring += 0.5) {
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const c = { x: pos.x + Math.cos(a) * ring, z: pos.z + Math.sin(a) * ring };
+      if (isFree(m, c, PLAYER_RADIUS, BLOCKS_WALKER) && onTheMap(m, c)) return c;
+    }
+  }
+  return nearestFree(m, pos, PLAYER_RADIUS, BLOCKS_WALKER);
+}
