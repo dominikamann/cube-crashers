@@ -1496,7 +1496,8 @@ function startGame() {
     if (mode !== 'paused') return;
     screens.hide();
     mode = 'playing';
-    if (keyboard.firstPerson && !padActive) lockPointer(true);
+    // (not in the shop: the pointer is free there, and catching it only to let it go again shut the menu out)
+    if (keyboard.firstPerson && !padActive && view().run.stage !== 'shop') lockPointer(true);
     // buttons still held from the pause menu (A on "Resume") must not jump or dash
     const pads = readPads();
     padCtl.releaseAll(split ? (pads.length >= 2 ? pads[0] : undefined) : pads[0]);
@@ -1743,7 +1744,7 @@ function startGame() {
       e.preventDefault();
       keyboard.ping();
     }
-    if (keyboard.firstPerson && !padActive) lockPointer(true);
+    if (keyboard.firstPerson && !padActive && mode === 'playing' && view().run.stage !== 'shop') lockPointer(true);
   });
   addEventListener('mouseup', e => {
     if (e.button === 0) keyboard.mouseUp();
@@ -1755,7 +1756,7 @@ function startGame() {
   // Escape in first person hands the mouse back (the browser does that itself): treat it as a pause
   document.addEventListener('pointerlockchange', () => {
     if (document.pointerLockElement === canvas) return;
-    if (!releasing && mode === 'playing' && keyboard.firstPerson && !padActive) pause();
+    if (!releasing && mode === 'playing' && keyboard.firstPerson && !padActive && view().run.stage !== 'shop') pause();
     releasing = false;
   });
   addEventListener('blur', () => {
