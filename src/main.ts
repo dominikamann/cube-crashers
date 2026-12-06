@@ -465,12 +465,17 @@ function startGame() {
   fpClick.style.display = 'none';
   hudRoots[0].append(fpClick);
   /** the mouse is captured in first person so it can turn the view */
-  let releasing = false;
+  /**
+   * until when a loss of the pointer is one's own letting go (V, a menu, the shop), not Escape: not a pause. A time
+   * and not a flag: the browser may report the catch and the letting go only once both are done, two reports in a
+   * row with the pointer free, and the second one used to send the game back to the pause menu (on Resume in the
+   * shop, again and again)
+   */
+  let releasingUntil = 0;
   const lockPointer = (on: boolean) => {
     if (on && document.pointerLockElement !== canvas) canvas.requestPointerLock?.()?.catch?.(() => {});
     if (!on && document.pointerLockElement === canvas) {
-      // we let go ourselves (V, a menu): not a pause
-      releasing = true;
+      releasingUntil = performance.now() + 500;
       document.exitPointerLock();
     }
   };
@@ -1756,8 +1761,7 @@ function startGame() {
   // Escape in first person hands the mouse back (the browser does that itself): treat it as a pause
   document.addEventListener('pointerlockchange', () => {
     if (document.pointerLockElement === canvas) return;
-    if (!releasing && mode === 'playing' && keyboard.firstPerson && !padActive && view().run.stage !== 'shop') pause();
-    releasing = false;
+    if (performance.now() > releasingUntil && mode === 'playing' && keyboard.firstPerson && !padActive && view().run.stage !== 'shop') pause();
   });
   addEventListener('blur', () => {
     boardHeld = false;
