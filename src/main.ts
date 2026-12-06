@@ -827,7 +827,7 @@ function startGame() {
       // in first person the minimap shrinks and fades so it does not get in the way; the map key hides it
       document.body.classList.toggle('fp', fp0on && !split);
       document.body.classList.toggle('no-map', !settings.showMap);
-      fpCross[1].style.display = fp1on && mode === 'playing' && !down1 ? '' : 'none';
+      fpCross[1].style.display = fp1on && mode === 'playing' && !down1 && !renderer.steppedOut(1) ? '' : 'none';
       fpClick.style.display = fp0on && mode === 'playing' && !watching && !padActive && fp0 === keyboard && document.pointerLockElement !== canvas ? '' : 'none';
       // (the shop is seen from above and bought from with the mouse: the pointer is free there, and caught again after it)
       const inShop = view().run.stage === 'shop';

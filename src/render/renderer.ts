@@ -172,6 +172,8 @@ export function createRenderer(canvas: HTMLCanvasElement, map: FloorMap): GameRe
     riding: number | null;
     /** first person, dancing: how far the camera has stepped out behind the figure to show the dance (0..1) */
     out: number;
+    /** and how far out it is, in tiles (less where a wall is close) */
+    far: number;
   }
   const makeView = (id: number, at: { x: number; z: number }): View => ({
     id,
@@ -192,6 +194,7 @@ export function createRenderer(canvas: HTMLCanvasElement, map: FloorMap): GameRe
     low: 0,
     fallOf: id,
     out: 0,
+    far: 3.4,
   });
   let views: View[] = [makeView(0, map.spawn)];
 
@@ -477,13 +480,16 @@ export function createRenderer(canvas: HTMLCanvasElement, map: FloorMap): GameRe
             const k = v.out * v.out * (3 - 2 * v.out);
             const gx = -Math.sin(v.fp.yaw), gz = -Math.cos(v.fp.yaw);
             const ground = (model?.position.y ?? 0) + terrainY(p.x, p.z);
-            // (not into a wall or through it: as far out as there is room, a little short of the wall)
+            // (not into a wall or through it: as far out as there is room, a little short of the wall; eased, so turning
+            // by a corner does not make it jump)
             let far = 3.4;
             const at = (d: number) => ({ x: p.x + gx * d, z: p.z + gz * d });
-            while (far > 0.8 && (tileAt(s.map, at(far).x, at(far).z) === Tile.Wall || !hasLos(s.map, p, at(far + 0.4)))) far -= 0.2;
-            const cx = p.x + gx * far * k, cz = p.z + gz * far * k;
-            // (and over the ground there, on a hill too)
-            v.camPos.set(cx, Math.max(eyeY + 0.9 * k, terrainY(cx, cz) + 0.6), cz);
+            const wall = (d: number) => tileAt(s.map, at(d).x, at(d).z) === Tile.Wall;
+            while (far > 0 && (wall(far) || wall(far + 0.4) || !hasLos(s.map, p, at(far)))) far -= 0.2;
+            v.far += (Math.max(0, far) - v.far) * (1 - Math.exp(-frameDt * 8));
+            const cx = p.x + gx * v.far * k, cz = p.z + gz * v.far * k;
+            // (and over the ground there, on a hill too, by as much as it is out)
+            v.camPos.set(cx, eyeY + Math.max(0.9, terrainY(cx, cz) + 0.6 - eyeY) * k, cz);
             v.camLook.lerp(wantLook.set(p.x, ground + 1, p.z), k);
           }
           // (a shake moves the eyes a little, up and down and sideways, but does not swing the view: what they
