@@ -4,6 +4,7 @@ import { createSim } from '../../src/sim/sim';
 import { explode, updateMines, updateProjectiles } from '../../src/sim/systems/combat';
 import { BOMB, MINE } from '../../src/sim/config/weapons';
 import { JUMP_TICKS } from '../../src/sim/config/balance';
+import { EYE_HEIGHT } from '../../src/input/first-person';
 import { stepSim } from '../../src/sim/sim';
 import { shotHeight, SHOT_HEIGHT } from '../../src/sim/systems/shot-height';
 import type { Player, SimState } from '../../src/sim/types';
@@ -158,5 +159,48 @@ describe('what goes off under someone on a jetpack', () => {
     a.selected = 0;
     stepSim(s, [{ type: 'fire', playerId: a.id }]);
     expect(hurt(b)).toBe(true);
+  });
+});
+
+describe('first person: a rival high in a jump (1.6.27)', () => {
+  /** the first player looks at the second from `back` behind, with the view tilted by `pitch`, and fires */
+  const shoot = (s: SimState, pitch: number, back: number, dir = { x: 1, z: 0 }) => {
+    const [a, b] = s.players;
+    for (const p of s.players) p.invulnUntil = 0;
+    s.enemies = [];
+    a.pos = { x: b.pos.x - dir.x * back, z: b.pos.z - dir.z * back };
+    a.aimPitch = pitch;
+    s.projectiles.push({ id: s.nextId++, kind: 'pixelBlaster', behavior: 'bolt', pos: { ...a.pos }, vel: { x: 12 * dir.x, z: 12 * dir.z }, damage: 10, pierce: 5, until: s.tick + 600, hitIds: [-1 - a.id], ownerId: a.id });
+    for (let i = 0; i < 40; i++) updateProjectiles(s);
+  };
+  /** the view on the middle of a rival at the top of a jump, `back` away (the eyes at EYE_HEIGHT, the body 1.8 tall) */
+  const onBody = (back: number) => Math.atan((1.3 + 0.9 - EYE_HEIGHT) / back);
+
+  it('a shot fired up at them hits them up there (it used to pass over their head)', () => {
+    const s = match();
+    s.players[1].air = JUMP_TICKS / 2;
+    shoot(s, onBody(4), 4);
+    expect(hurt(s.players[1])).toBe(true);
+  });
+
+  it('seen from above a jump still takes them over a shot on the floor', () => {
+    const s = match();
+    s.players[1].air = JUMP_TICKS / 2;
+    fire(s, 4);
+    expect(hurt(s.players[1])).toBe(false);
+  });
+
+  it('on the hills, where a shot goes along the line of sight: on their body it hits, under their feet it passes', () => {
+    const on = (pitch: number) => {
+      const s = createSim(FLOORS.hills.map, 3, { mode: 'versus', players: 2, versus: { mode: 'ffa', rule: 'score' } });
+      s.players[1].pos = { x: 32.5, z: 53.5 };
+      s.players[0].pos = { x: 32.5, z: 58.5 };
+      s.players[1].air = JUMP_TICKS / 2;
+      shoot(s, pitch, 5, { x: 0, z: -1 });
+      return hurt(s.players[1]);
+    };
+    expect(on(onBody(5))).toBe(true);
+    // (the view on the floor just in front of their feet)
+    expect(on(-Math.atan(EYE_HEIGHT / 5))).toBe(false);
   });
 });

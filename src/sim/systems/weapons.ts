@@ -1,7 +1,7 @@
 import { roofAt } from '../map/heights';
 import { clampAimPitch, monsterHead, SHOT_HEIGHT, upInTheAir } from './shot-height';
 import { PLAYER_RADIUS } from '../config/balance';
-import { coinOpRule, pvpDamage, rivals } from './versus';
+import { coinOpRule, jumpLift, pvpDamage, rivals } from './versus';
 import { damagePlayer } from './player';
 import { BLASTER, FALLOFF, BOMB, BOOMERANG, BUBBLE_WAND, CANDY, DISCO, HOTDOG, MAGNET, MINE, RAIL, SWATTER, SWORD, WEAPONS, YOYO, levelMul } from '../config/weapons';
 import { BLOCKS_WALKER, hasLos, moveCircle, Tile, tileAt, groundAt } from '../map/tilemap';
@@ -114,7 +114,7 @@ function fire(s: SimState, p: Player, w: HeldWeapon): boolean {
         return tilt <= 0 || beamAt(along) <= head;
       };
       hitMany(s, targets(s).filter(e => onLine(e.pos, e.radius, monsterHead(s, e))), damage, w.kind, p.id);
-      for (const r of rivals(s, p.id)) if (onLine(r.pos, PLAYER_RADIUS, SHOT_HEIGHT.split + (upInTheAir(r) ? SHOT_HEIGHT.fly : 0))) damagePlayer(s, r, pvpDamage(damage), 'shot', p.id);
+      for (const r of rivals(s, p.id)) if (onLine(r.pos, PLAYER_RADIUS, SHOT_HEIGHT.split + (upInTheAir(r) ? SHOT_HEIGHT.fly : jumpLift(s, r)))) damagePlayer(s, r, pvpDamage(damage), 'shot', p.id);
       s.events.push({ type: 'railFired', from: { ...p.pos }, to: { x: p.pos.x + p.aim.x * reach, z: p.pos.z + p.aim.z * reach }, playerId: p.id });
       return true;
     }

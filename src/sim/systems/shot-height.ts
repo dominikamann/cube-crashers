@@ -114,20 +114,24 @@ export function aimShot(s: SimState, p: Projectile): void {
   if (looked && o && s.map.terrain) return viewShot(s, p, o, from, dir, lift);
   // (the helicopter flying high is out of everyone's line; the witch on her broom is up in the air as a flyer is)
   // (each with the height of its head: a monster's by its size, a rival's a player's)
-  const inLine = [...s.enemies.filter(e => e.fly !== 'high' && !witchAloft(s, e)).map(e => ({ pos: e.pos, head: monsterHead(s, e) })), ...foes.filter(x => !upInTheAir(x)).map(x => ({ pos: x.pos, head: SHOT_HEIGHT.split }))];
-  let low = Infinity, head = SHOT_HEIGHT.split;
+  // (a rival high in a jump has their head as much higher, and the shot goes up to them: see atHeightOf)
+  const inLine = [...s.enemies.filter(e => e.fly !== 'high' && !witchAloft(s, e)).map(e => ({ pos: e.pos, head: monsterHead(s, e), up: 0 })), ...foes.filter(x => !upInTheAir(x)).map(x => ({ pos: x.pos, head: SHOT_HEIGHT.split + jumpLift(s, x), up: jumpLift(s, x) }))];
+  let low = Infinity, head = SHOT_HEIGHT.split, up = 0;
   for (const t of inLine) {
     const d = firstInLine(from, dir, [t.pos]);
     if (d < low) {
       low = d;
       head = t.head;
+      up = t.up;
     }
   }
   // a shot on its way up that is over the head of whoever stands first in its line is not aimed at them
   const over = looked !== null && looked.slope >= 0 && lift + looked.slope * Math.max(SHOT_HEIGHT.near, low) >= head;
   const aimed = low !== Infinity && !over;
   let reach = aimed ? Math.max(SHOT_HEIGHT.near, low) : SHOT_HEIGHT.reach;
-  let end = 0;
+  // (in first person a shot aimed at a rival high in a jump goes up to them; seen from above it stays on the floor,
+  // and a jump takes them over it)
+  let end = aimed && looked && up > SHOT_HEIGHT.floor ? up : 0;
   const high = [...foes.filter(upInTheAir).map(x => x.pos), ...s.enemies.filter(e => witchAloft(s, e)).map(e => e.pos)];
   const toHigh = high.length ? aimedReach(from, dir, high) : Infinity;
   if (toHigh < Math.min(reach, SHOT_HEIGHT.reach)) {
@@ -159,7 +163,11 @@ function viewShot(s: SimState, p: Projectile, o: Player, from: Vec2, dir: Vec2, 
   const sight = (d: number) => eye + tan * d;
   // the first in its line whose body the line of sight goes through (the feet to a head above them)
   const foes = rivals(s, p.ownerId);
-  const bodies = [...s.enemies.filter(e => e.fly !== 'high').map(e => ({ pos: e.pos, tall: Math.min(4, monsterHead(s, e) + SHOT_HEIGHT.floor) })), ...foes.map(x => ({ pos: x.pos, tall: 1.8 + (upInTheAir(x) ? SHOT_HEIGHT.fly : 0) }))];
+  // (a rival in the air from the feet up: on a jetpack as high as it flies, in a jump as high as the jump has them)
+  const bodies = [...s.enemies.filter(e => e.fly !== 'high').map(e => ({ pos: e.pos, base: 0, tall: Math.min(4, monsterHead(s, e) + SHOT_HEIGHT.floor) })), ...foes.map(x => {
+    const base = upInTheAir(x) ? SHOT_HEIGHT.fly : jumpLift(s, x);
+    return { pos: x.pos, base, tall: 1.8 + base };
+  })];
   let reach = Infinity, end = 0;
   for (const b of bodies) {
     const along = (b.pos.x - from.x) * ux + (b.pos.z - from.z) * uz;
@@ -167,7 +175,7 @@ function viewShot(s: SimState, p: Projectile, o: Player, from: Vec2, dir: Vec2, 
     const aside = Math.abs((b.pos.x - from.x) * uz - (b.pos.z - from.z) * ux);
     if (aside > SHOT_HEIGHT.aside) continue;
     const feet = groundAt(m, b.pos.x, b.pos.z) - g0, at = sight(along);
-    if (at < feet - 0.3 || at > feet + b.tall) continue;
+    if (at < feet + b.base - 0.3 || at > feet + b.tall) continue;
     reach = along;
     // (to its middle, a little under where the line of sight meets it)
     end = Math.min(at, feet + Math.max(SHOT_HEIGHT.floor, b.tall * 0.5)) - SHOT_HEIGHT.floor;
@@ -221,7 +229,13 @@ export function groundShot(m: FloorMap, p: Projectile): void {
   p.ground.here = groundAt(m, p.pos.x, p.pos.z);
 }
 
-/** Whether a shot is at the height of this player: up in the air with a flyer, down on the floor with the others. */
-export function atHeightOf(p: Projectile, r: Player): boolean {
-  return upInTheAir(r) === shotHeight(p) >= SHOT_HEIGHT.split;
+/**
+ * Whether a shot is at the height of this player: up in the air with a flyer, down on the floor with the others.
+ * One in a jump has their head as much higher, so a shot fired up at them hits them up there (that a shot along the
+ * floor passes under their feet is decided where it hits: see combat.ts).
+ */
+export function atHeightOf(s: SimState, p: Projectile, r: Player): boolean {
+  const h = shotHeight(p);
+  if (upInTheAir(r)) return h >= SHOT_HEIGHT.split;
+  return h < SHOT_HEIGHT.split + jumpLift(s, r);
 }

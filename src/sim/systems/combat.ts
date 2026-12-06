@@ -512,7 +512,7 @@ export function updateProjectiles(s: SimState): void {
         const mark = -1 - r.id;
         const over = !upInTheAir(r) && jumpLift(s, r) > SHOT_HEIGHT.floor + shotHeight(p);
         // spawn-protected players let shots pass
-        if (p.hitIds.includes(mark) || over || !atHeightOf(p, r) || s.tick < r.invulnUntil || nearestOnFlight(p, r.pos) > PLAYER_RADIUS + HIT_PADDING || shotDamage(p, r.pos) <= 0) continue;
+        if (p.hitIds.includes(mark) || over || !atHeightOf(s, p, r) || s.tick < r.invulnUntil || nearestOnFlight(p, r.pos) > PLAYER_RADIUS + HIT_PADDING || shotDamage(p, r.pos) <= 0) continue;
         damagePlayer(s, r, pvpDamage(shotDamage(p, r.pos)), 'shot', p.ownerId);
         p.hitIds.push(mark);
         // a soap bubble holds a rival too, for a shorter while than a monster
