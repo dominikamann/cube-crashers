@@ -131,7 +131,9 @@ export function aimShot(s: SimState, p: Projectile): void {
   let reach = aimed ? Math.max(SHOT_HEIGHT.near, low) : SHOT_HEIGHT.reach;
   // (in first person a shot aimed at a rival high in a jump goes up to them; seen from above it stays on the floor,
   // and a jump takes them over it)
-  let end = aimed && looked && up > SHOT_HEIGHT.floor ? up : 0;
+  // (only when the view meets their body: aimed under their feet it stays low, and the jump takes them over it)
+  const seen = looked ? lift + looked.slope * Math.max(SHOT_HEIGHT.near, low) : 0;
+  let end = aimed && looked && up > SHOT_HEIGHT.floor && seen >= up - SHOT_HEIGHT.floor - 0.3 ? up : 0;
   const high = [...foes.filter(upInTheAir).map(x => x.pos), ...s.enemies.filter(e => witchAloft(s, e)).map(e => e.pos)];
   const toHigh = high.length ? aimedReach(from, dir, high) : Infinity;
   if (toHigh < Math.min(reach, SHOT_HEIGHT.reach)) {
@@ -177,8 +179,8 @@ function viewShot(s: SimState, p: Projectile, o: Player, from: Vec2, dir: Vec2, 
     const feet = groundAt(m, b.pos.x, b.pos.z) - g0, at = sight(along);
     if (at < feet + b.base - 0.3 || at > feet + b.tall) continue;
     reach = along;
-    // (to its middle, a little under where the line of sight meets it)
-    end = Math.min(at, feet + Math.max(SHOT_HEIGHT.floor, b.tall * 0.5)) - SHOT_HEIGHT.floor;
+    // (to its middle, a little under where the line of sight meets it: the middle of the body, high in a jump too)
+    end = Math.min(at, feet + b.base + Math.max(SHOT_HEIGHT.floor, (b.tall - b.base) * 0.5)) - SHOT_HEIGHT.floor;
   }
   if (reach === Infinity) {
     reach = SHOT_HEIGHT.sight;

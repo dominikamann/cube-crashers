@@ -183,6 +183,25 @@ describe('first person: a rival high in a jump (1.6.27)', () => {
     expect(hurt(s.players[1])).toBe(true);
   });
 
+  it('a shot aimed under their feet passes under them, on a flat map too', () => {
+    const s = match();
+    s.players[1].air = JUMP_TICKS / 2;
+    // (the view on the floor just in front of them)
+    shoot(s, -Math.atan(EYE_HEIGHT / 4), 4);
+    expect(hurt(s.players[1])).toBe(false);
+  });
+
+  it('a very high jump (a leap off a ramp) is hit on the body as well', () => {
+    const s = createSim(FLOORS.hills.map, 3, { mode: 'versus', players: 2, versus: { mode: 'ffa', rule: 'score' } });
+    s.players[1].pos = { x: 32.5, z: 53.5 };
+    s.players[0].pos = { x: 32.5, z: 58.5 };
+    // (a ramp leap: longer and 1.6 times as high, at its top)
+    s.players[1].leap = 50;
+    s.players[1].air = 25;
+    shoot(s, Math.atan((2.08 + 0.9 - EYE_HEIGHT) / 5), 5, { x: 0, z: -1 });
+    expect(hurt(s.players[1])).toBe(true);
+  });
+
   it('seen from above a jump still takes them over a shot on the floor', () => {
     const s = match();
     s.players[1].air = JUMP_TICKS / 2;
