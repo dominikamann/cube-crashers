@@ -6,7 +6,7 @@ import { BLOCKS_ENEMY } from '../../src/sim/map/tilemap';
 import { ladders } from '../../src/sim/map/ladders';
 import { createSim, stepSim } from '../../src/sim/sim';
 import { spawnEnemy } from '../../src/sim/systems/enemies';
-import { endlessWave, LANE } from '../../src/sim/systems/lane';
+import { endlessWave, laneWave, LANE, leakOf } from '../../src/sim/systems/lane';
 import type { SimState } from '../../src/sim/types';
 import { run } from './helpers';
 import { joinRunning } from '../../src/sim/systems/versus';
@@ -211,6 +211,45 @@ describe('lane defense as a mode of its own', () => {
     expect(twenty.slice(0, 2).every(x => x.elite)).toBe(true);
     expect(endlessWave(s, 34).filter(x => x.elite).length).toBeGreaterThan(endlessWave(s, 12).filter(x => x.elite).length);
     expect(endlessWave(s, 2).some(x => x.elite)).toBe(false);
+  });
+
+  it('a big wave does not stretch its heavy ones: no more tanks than its mix has', () => {
+    for (const difficulty of ['low', 'medium', 'ultraHigh'] as const) {
+      const s = createSim(floorLane, 5, { mode: 'lane', players: 4, difficulty });
+      for (let n = 0; n < 40; n++) {
+        const wave = endlessWave(s, n);
+        const mix = laneWave(n);
+        const big = (n + 1) % LANE.endless.bigEvery === 0 ? (n + 1) / LANE.endless.bigEvery : 0;
+        for (const kind of ['tank', 'bomber', 'rammer', 'croc', 'trex'] as const) {
+          // (the heavy elites at the head of every tenth wave come on top)
+          const head = wave.slice(0, big).filter(x => x.kind === kind).length;
+          expect(wave.slice(big).filter(x => x.kind === kind).length, `${difficulty} wave ${n + 1} ${kind}`).toBeLessThanOrEqual(mix.filter(k => k === kind).length);
+          expect(head).toBeLessThanOrEqual(big);
+        }
+        expect(wave.length).toBeGreaterThanOrEqual(mix.length);
+      }
+      // wave 9: the mix's five tanks, not the ten it once stretched to
+      expect(endlessWave(s, 8).filter(x => x.kind === 'tank').length).toBe(5);
+      // spread over the wave, not all in front, and the extra one at the tail stays at the tail
+      const nine = endlessWave(s, 8);
+      expect(nine[nine.length - 1].kind).toBe('tank');
+      expect(nine.slice(0, Math.floor(nine.length / 2)).filter(x => x.kind === 'tank').length).toBeLessThan(5);
+    }
+  });
+
+  it('a monster at the cabinet takes less off it on the easy difficulties, the table on the others', () => {
+    const at = (difficulty: 'ultraLow' | 'low' | 'medium' | 'high') => leakOf(createSim(floorLane, 5, { mode: 'lane', difficulty }), 'tank');
+    expect(at('medium')).toBe(LANE.leak.tank);
+    expect(at('high')).toBe(LANE.leak.tank);
+    expect(at('low')).toBeCloseTo(LANE.leak.tank! * 0.7);
+    expect(at('ultraLow')).toBeLessThan(at('low'));
+    // and so it is at the cabinet
+    const s = createSim(floorLane, 5, { mode: 'lane', difficulty: 'low' });
+    parkAway(s);
+    const core = laneCore(s.map);
+    spawnEnemy(s, 'tank', { x: core.x, z: core.z });
+    stepSim(s, []);
+    expect(s.run.lane!.coreHp).toBeCloseTo(LANE.coreHp - LANE.leak.tank! * 0.7);
   });
 
   it('the game is lost when the cabinet falls', () => {

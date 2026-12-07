@@ -1,4 +1,5 @@
 import { ENEMY_CAP } from '../config/balance';
+import { DIFFICULTY } from '../config/difficulty';
 import { floorLane, laneCore } from '../config/floor-lane';
 import { FLOORS, floorDef } from '../config/floors';
 import { TICK_RATE, type EnemyKind, type LaneState, type SimState } from '../types';
@@ -154,6 +155,14 @@ export function enterLane(s: SimState): void {
   });
 }
 
+/**
+ * What a monster at the cabinet takes off it: on the easy difficulties less, in step with what monsters do to
+ * players there (Low 70 %, Ultra Low about 60 %), never more than the table on the hard ones.
+ */
+export function leakOf(s: SimState, kind: EnemyKind): number {
+  return (LANE.leak[kind] ?? 5) * Math.min(1, 0.4 + 0.6 * DIFFICULTY[s.difficulty].enemyDamage);
+}
+
 export function updateLane(s: SimState): void {
   const lane = s.run.lane;
   if (s.run.stage !== 'lane' || !lane) return;
@@ -162,7 +171,7 @@ export function updateLane(s: SimState): void {
   const core = laneCore(s.map);
   for (const e of s.enemies) {
     if (e.hp <= 0 || dist(e.pos, core) > LANE.reach + e.radius) continue;
-    lane.coreHp = Math.max(0, lane.coreHp - (LANE.leak[e.kind] ?? 5));
+    lane.coreHp = Math.max(0, lane.coreHp - leakOf(s, e.kind));
     e.hp = 0;
     s.events.push({ type: 'laneLeak', pos: { ...e.pos }, coreHp: lane.coreHp });
   }
@@ -193,6 +202,9 @@ export function updateLane(s: SimState): void {
   }
 }
 
+/** the heavy ones that take a big bite out of the cabinet: a wave never has more of them than its mix */
+const HEAVY = new Set<EnemyKind>(['tank', 'bomber', 'rammer', 'croc', 'trex']);
+
 /** what wave `n` (from 0) of the mode of its own brings: the minigame's waves, ever bigger, with more elites and a heavy one at the head of every tenth */
 export function endlessWave(s: SimState, n: number): { kind: EnemyKind; elite: boolean }[] {
   const E = LANE.endless;
@@ -201,7 +213,26 @@ export function endlessWave(s: SimState, n: number): { kind: EnemyKind; elite: b
   const count = Math.max(kinds.length, Math.round((E.size + E.perWave * n) * Math.max(E.minScale, hordeScale(s))));
   // from wave 11 on the last one is an elite, from 21 every fifth, from 31 every third
   const every = n >= 30 ? 3 : n >= 20 ? 5 : 0;
-  const out = Array.from({ length: count }, (_, i) => ({ kind: kinds[Math.floor((i * kinds.length) / count)], elite: (n >= 10 && i === count - 1) || (every > 0 && i % every === every - 1) }));
+  // the mix is stretched to the wave's size, but its heavy ones are not: as many as the mix has, the rest light ones
+  // (stretched, wave 9 alone brought ten tanks, and five of them at the cabinet end the game)
+  // (spread out over the wave, the last of them where the mix has it: the extra heavy one at the tail stays there)
+  const stretched = Array.from({ length: count }, (_, i) => kinds[Math.floor((i * kinds.length) / count)]);
+  const budget = new Map<EnemyKind, number>(), seen = new Map<EnemyKind, number>(), occ = new Map<EnemyKind, number>();
+  for (const k of kinds) if (HEAVY.has(k)) budget.set(k, (budget.get(k) ?? 0) + 1);
+  for (const k of stretched) if (HEAVY.has(k)) occ.set(k, (occ.get(k) ?? 0) + 1);
+  const light = kinds.filter(k => !HEAVY.has(k));
+  let fill = 0;
+  const out = stretched.map((k, i) => {
+    let kind = k;
+    const b = budget.get(k);
+    if (b !== undefined && light.length > 0) {
+      const c = seen.get(k) ?? 0, o = occ.get(k)!;
+      seen.set(k, c + 1);
+      // (the c-th of its o copies is one of the b it keeps when the share b/o steps up there)
+      if (Math.floor(((c + 1) * b) / o) === Math.floor((c * b) / o)) kind = light[fill++ % light.length];
+    }
+    return { kind, elite: (n >= 10 && i === count - 1) || (every > 0 && i % every === every - 1) };
+  });
   // every tenth wave: heavy ones in front, more of them the further the defence has come
   if ((n + 1) % LANE.endless.bigEvery === 0) {
     const heavy: EnemyKind[] = ['croc', 'trex', 'tank', 'rammer'];
