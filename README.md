@@ -124,6 +124,7 @@ from the copyright holder. For commercial licensing, publishing or platform enqu
 - [Boss Rush](#boss-rush)
 - [Daily Run](#daily-run)
 - [Rolling Hills](#rolling-hills)
+- [The Moon](#the-moon)
 - [Lane Defense](#lane-defense)
 - [Unlocks](#unlocks)
 - [Settings and graphics](#settings-and-graphics)
@@ -200,7 +201,7 @@ See [Development](#development). You need Node.js 20 or newer.
 1. Start the game, pick a mode under **Play** and click it:
    - **Tower Run**: the full game over five floors.
    - **Single floor**: one map of your choice, a short game. Every world, the bosses, the three
-     minigames (Kart Rally, Lane Defense, Glitch Maze), the Town and **Rolling Hills** are there to pick.
+     minigames (Kart Rally, Lane Defense, Glitch Maze), the Town, **Rolling Hills** and **The Moon** are there to pick.
    - **Lane Defense**: monsters storm down a lane, wave after wave, until your arcade cabinet falls (see
      [Lane Defense](#lane-defense)).
    - **Versus**: players against players, with bots to fill up (see [Versus](#versus-players-against-players)).
@@ -296,7 +297,7 @@ jetpack gets you there.
 | 1 | Arcade Plaza | Nests, daylight | a game between |
 | 2 | Candy Factory *or* Pixel Jungle | Nests; **conveyor belts** and gumball machines for cover in the factory; **tall grass** in the jungle hides monsters until they are close, crocodiles and monkeys live there | a game between |
 | 3 | Mega Block Arena *or* Sunken Arcade | **Boss: Mega Block**, the **Rhino** *or* **the Schrättele** in the arena, or under water **the Kraken** with fish and sharks | a game between |
-| 4 | Neon City, Neon Highway *or* Server Farm | Nests; permanent night, more elites; in the server farm cooling fans blow you along the aisles | a game between |
+| 4 | Neon City, Neon Highway, Server Farm *or* The Moon | Nests; permanent night, more elites; in the server farm cooling fans blow you along the aisles; on the Moon low gravity, astronauts, aliens and flying saucers | a game between |
 | 5 | Rooftop, Sky Helipad *or* Uplink Dish | **Final boss: Segment Worm**, **King Rex**, the **Tarantula Queen** *or* **the Schrättele**, on the helipad also the **Maltecopter**, an attack helicopter that circles over the pad; on the helipad a big helicopter stands in the middle of the pad with its rotor running: it is cover, and its wash blows you (and the monsters) away from it on every side; under the Uplink's giant dish the **feeder lines** give a jolt of speed and the **transformer yards** are live gratings no monster sets foot on | – |
 
 Which world each floor is, and which boss waits on a boss floor, depends on the run (its seed), so no two runs
@@ -408,6 +409,24 @@ up, a long ridge across the middle with a pass in it, and a crater. Play it as a
 - **What is built stands level**: the nests and the build pads sit on terraces cut into the slopes, so a
   player by a pad stands as high as the tower on it.
 - **Look up**: in first person the view now goes up about 50 degrees (and down about 63), to look up a hill.
+
+## The Moon
+
+A land of craters under a black sky full of stars, with the Earth hanging over the horizon. The lunar module that
+brought the astronauts stands on its landing site, the flag beside it and their rover parked nearby; in a crater in
+the south-east lies the flying saucer of the aliens that crashed there. Play it as a Single floor, in versus or in
+the Boss Brawl; in a Tower Run it is one of the worlds of the fourth floor.
+
+- **Low gravity**: every jump goes higher and lasts longer. Leap over the barrier on the plain off its ramps, or
+  jump up onto the rover, the crashed saucer and the lower boulders (the lunar module is too high).
+- **Craters**: one big crater with a peak in its middle and many smaller ones. Their rims hide what is behind them,
+  as the hills do; from a rim you shoot far.
+- **Its own monsters**:
+  - **Astronauts**, lost up here, bound at you in long low-gravity hops.
+  - **Aliens** keep their distance and fire their ray guns, like the shooters.
+  - **Flying saucers** fly over every wall like the bats, swoop at you and zap you from above. Aim up at them in
+    first person.
+- **Moon dust**: every step and every landing kicks up dust that hangs a moment and settles slowly.
 
 ## Lane Defense
 
@@ -606,9 +625,9 @@ the ones that do. For `quick` and versus it also takes a list, comma apart, play
 
 | Mode | `--map` | Default |
 |---|---|---|
-| versus (`discovery`, `gungame`, `coinop`, `score`, `king`, `conquest`, `rounds`, `capture`) | `neon`, `highway`, `floor01`, `candy`, `arena`, `rooftop`, `helipad`, `uplink`, `jungle`, `servers`, `underwater`, `waldsee`, `hills` (Rolling Hills), `race` (Kart Rally), `lane`, `lane-zigzag`, `lane-fork`, `lane-belt`, `lane-serpent` (the lanes of Lane Defense), or `random` | `random`: a new arena each match, never the same twice in a row |
-| `quick` (Single floor) | `floor01`, `candy`, `arena`, `neon`, `highway`, `rooftop`, `helipad`, `uplink`, `jungle`, `servers`, `underwater`, `waldsee`, `hills` (Rolling Hills), `race` (Kart Rally), `lane` (Lane Defense), `maze` (Glitch Maze), or `random` | `random`: a new floor each match |
-| `brawl` (Boss Brawl) | `arena`, `floor01`, `candy`, `neon`, `highway`, `rooftop`, `helipad`, `uplink`, `jungle`, `servers`, `underwater`, `waldsee`, or `random` (a random one each match) | `arena` |
+| versus (`discovery`, `gungame`, `coinop`, `score`, `king`, `conquest`, `rounds`, `capture`) | `neon`, `highway`, `floor01`, `candy`, `arena`, `rooftop`, `helipad`, `uplink`, `jungle`, `servers`, `underwater`, `waldsee`, `hills` (Rolling Hills), `moon` (The Moon), `race` (Kart Rally), `lane`, `lane-zigzag`, `lane-fork`, `lane-belt`, `lane-serpent` (the lanes of Lane Defense), or `random` | `random`: a new arena each match, never the same twice in a row |
+| `quick` (Single floor) | `floor01`, `candy`, `arena`, `neon`, `highway`, `rooftop`, `helipad`, `uplink`, `jungle`, `servers`, `underwater`, `waldsee`, `hills` (Rolling Hills), `moon` (The Moon), `race` (Kart Rally), `lane` (Lane Defense), `maze` (Glitch Maze), or `random` | `random`: a new floor each match |
+| `brawl` (Boss Brawl) | `arena`, `floor01`, `candy`, `neon`, `highway`, `rooftop`, `helipad`, `uplink`, `jungle`, `servers`, `underwater`, `waldsee`, `moon`, or `random` (a random one each match) | `arena` |
 | `bossrush` | `own` (each boss on its own floor), `random` (a random map for each boss), or one of the Boss Brawl's maps for all of them | `own` |
 | `lane` (Lane Defense) | `lane` (Neon Straight), `lane-zigzag` (Candy Switchback), `lane-fork` (Jungle Fork), `lane-belt` (Server Belt), `lane-serpent` (Serpent Wall), or `random` | `random`: a new lane each game |
 | `coop` | none: it brings its own floors | |
@@ -1102,6 +1121,7 @@ docs/         gameplay GIF and screenshots
 - [ ] A guided first round for new players: towers, nests, rare weapons and the shop, one after the other
 - [x] Lane Defense as a mode of its own: waves without end on five lanes, alone, on the LAN and online
 - [x] Rolling Hills, blocks with real heights to stand and shoot from, a thrown Thunder Hammer and banana, leaps off ramps, versus on the race track and the lanes: version 1.6.24
+- [x] The Moon: craters, low gravity, the lunar module, astronauts, aliens and flying saucers: version 1.6.28
 - [ ] More in [IDEAS.md](IDEAS.md): new floors and bosses, plugins. Add your own!
 
 ## Contributing

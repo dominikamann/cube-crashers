@@ -51,6 +51,11 @@ export const ENEMY_LOOK: Record<EnemyKind, { w: number; h: number; d: number; da
   trex: { w: 1.1, h: 2.0, d: 2.2, day: 0x6a8f3a, night: 0x9fd35a, eyeY: 1.8, eyeX: 0.26, eye: 0.16 },
   // the little witches: a figure of her own (see witch-figure.ts); this is her size and her red skirt
   witchling: { w: 0.4, h: 1.15, d: 0.35, day: 0xb0262f, night: 0xd6343e, eyeY: 0.95, eyeX: 0.05, eye: 0 },
+  // the Moon's: a white suit behind a gold visor (no cartoon eyes), a green alien with eyes of its own (parts), a
+  // silver saucer
+  astronaut: { w: 0.62, h: 1.1, d: 0.55, day: 0xeef0f4, night: 0xe4ecff, eyeY: 0.8, eyeX: 0, eye: 0 },
+  alien: { w: 0.52, h: 1.0, d: 0.48, day: 0x8fd07a, night: 0x9fff8a, eyeY: 0.62, eyeX: 0.12, eye: 0 },
+  ufo: { w: 0.85, h: 0.3, d: 0.85, day: 0xb8c2d0, night: 0xc8d4ff, eyeY: 0.2, eyeX: 0, eye: 0 },
 };
 
 const KINDS = Object.keys(ENEMY_LOOK) as EnemyKind[];
@@ -66,6 +71,8 @@ function grassAt(s: SimState, pos: { x: number; z: number }): boolean {
 }
 /** monsters that hop: they squash when they land */
 const HOPPERS = new Set<EnemyKind>(['blob', 'splitter', 'splitling', 'healer', 'shielder', 'monkey']);
+/** monsters that bound along in long low hops, as one does on the Moon */
+const BOUNDERS = new Set<EnemyKind>(['astronaut']);
 
 export interface Entities {
   update(s: SimState, theme: Theme, time: number, events: SimEvent[], frameDt: number): void;
@@ -594,6 +601,8 @@ export function createEntities(scene: THREE.Scene, overlay: THREE.Scene): Entiti
         // Mega Block rears up on its roar and comes down flat on the stomp
         const squash = HOPPERS.has(e.kind) && !held ? 0.84 + 0.26 * hop : e.kind === 'megaBlock' && attack === 2 ? 0.8 : e.kind === 'megaBlock' && attack === 1 ? 1.1 : 1;
         const flap = e.kind === 'swarmer' ? 1 + 0.35 * Math.sin(time * 34 + e.id) : 1;
+        // (a flying saucer tips this way and that as it flies)
+        const wobble = e.kind === 'ufo' ? 0.18 * Math.sin(time * 3.1 + e.id) : 0;
         const sxz = 1 / Math.sqrt(squash);
         // the teleporter floats; fish and sharks swim a little above the sea bed
         // no boss walks through a wall or a barrier: where its body is over one it rises to stand on top of it
@@ -615,7 +624,9 @@ export function createEntities(scene: THREE.Scene, overlay: THREE.Scene): Entiti
         // (a shark in mid-leap out of the Town's lake: up in an arc over the barrier)
         if (e.leap) climb = Math.sin(Math.PI * Math.max(0, Math.min(1, (s.tick - e.leap.at) / (e.leap.until - e.leap.at)))) * 3.2;
         const hover = climb + (e.kind === 'teleporter' ? 0.25 + 0.1 * Math.sin(time * 3 + e.id) : e.kind === 'fish' || e.kind === 'shark' ? 0.45 + 0.12 * Math.sin(time * 2.5 + e.id) : (e.kind === 'megaBlock' || spiderBoss) && leapOf(e.id) ? Math.sin(Math.PI * Math.min(1, (s.tick - leapOf(e.id)!.start) / (leapOf(e.id)!.land - leapOf(e.id)!.start))) * (spiderBoss ? 4.4 : 3.2) : e.kind === 'megaBlock' && attack === 1 ? 0.35 : 0);
-        let y = (l.h / 2) * scale * squash + (rhinoBoss ? RHINO_LIFT : spiderBoss ? SPIDER_LIFT : dominik ? DOMINIK.lift : (MONSTER_LIFT[e.kind] ?? 0)) * scale + hover + (e.kind === 'swarmer' ? 1.3 + Math.sin(time * 9 + e.id) * 0.25 : held || dominik ? 0 : seg ? 0.06 + 0.1 * (1 + Math.sin(time * 6 - seg[0] * 0.9)) : bob(e.id, time, e.kind === 'tank' || e.kind === 'rammer' ? 0.06 : 0.2));
+        let y = (l.h / 2) * scale * squash + (rhinoBoss ? RHINO_LIFT : spiderBoss ? SPIDER_LIFT : dominik ? DOMINIK.lift : (MONSTER_LIFT[e.kind] ?? 0)) * scale + hover + (e.kind === 'swarmer' ? 1.3 + Math.sin(time * 9 + e.id) * 0.25 : e.kind === 'ufo' ? 1.35 + Math.sin(time * 2.2 + e.id) * 0.12 : held || dominik ? 0 : seg ? 0.06 + 0.1 * (1 + Math.sin(time * 6 - seg[0] * 0.9)) : bob(e.id, time, e.kind === 'tank' || e.kind === 'rammer' ? 0.06 : 0.2));
+        // (an astronaut bounds along in long slow hops, as one does in the low gravity)
+        if (BOUNDERS.has(e.kind) && !held && e.state === 'move') y += Math.abs(Math.sin(time * 3.4 + e.id * 1.3)) * 0.38 * scale;
         // Angry Dominik drops to his knees as his hammer comes down on the floor, stays there for a moment and
         // gets up again
         const sinceLanding = dominik ? time - (hammerLandsAt.get(e.id) ?? -1e9) : 1e9;
@@ -649,7 +660,7 @@ export function createEntities(scene: THREE.Scene, overlay: THREE.Scene): Entiti
         // lean into a run or a charge, rear back before one (the Rhino lowers its head and points its horn ahead); a hit makes it wobble; a tank sways under its weight
         // a T-Rex throws its head back for the roar
         let lean = kneel > 0.001 ? kneel * KNEEL.lean : held ? 0 : rhinoBoss && (e.state === 'charge' || winding) ? (winding ? 0.16 : 0.26) : e.state === 'charge' ? 0.4 : e.kind === 'rammer' && winding ? -0.18 : e.kind === 'hunter' ? 0.22 : e.kind === 'trex' && attack === 1 ? (boss ? -0.08 * roarEase : -0.22) : e.kind === 'trex' && attack === 2 ? (boss ? 0.06 : 0.15) : 0;
-        const tilt = (flashing ? Math.sin(time * 45) * 0.2 : 0) + ((e.kind === 'tank' || e.kind === 'trex') && !held ? Math.sin(time * 3 + e.id) * (boss ? 0.02 : 0.05) : 0);
+        const tilt = (flashing ? Math.sin(time * 45) * 0.2 : 0) + ((e.kind === 'tank' || e.kind === 'trex') && !held ? Math.sin(time * 3 + e.id) * (boss ? 0.02 : 0.05) : 0) + wobble;
         y -= kneel * KNEEL.drop * scale;
         if (tumble) {
           lean += tumble.a;
@@ -732,7 +743,7 @@ export function createEntities(scene: THREE.Scene, overlay: THREE.Scene): Entiti
           fuses.add(e.pos.x, y + 0.45 * scale, e.pos.z, time * 10, scale * (e.state === 'fuse' ? 1.6 : 1));
           if (e.state === 'fuse') blastRings.add(e.pos.x, 0.06, e.pos.z, 0, 2);
         }
-        if (e.kind === 'shooter' && e.state === 'windup') {
+        if ((e.kind === 'shooter' || e.kind === 'alien') && e.state === 'windup') {
           tmpFrom.set(e.pos.x, 0.06, e.pos.z);
           lanes.addStretched(tmpFrom, yaw, 0.12, 8);
         }

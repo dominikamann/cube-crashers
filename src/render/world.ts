@@ -13,7 +13,7 @@ import { logoSpots, type LogoSpot } from '../sim/map/logo-spots';
 import { logoAwake } from '../sim/systems/logo-spin';
 import markUrl from './amannlabs-mark.png';
 import { hash } from './props';
-import { buildDecor } from './decor';
+import { buildDecor, moonPropTile } from './decor';
 import { RAMP_TOP, WALL_HEIGHT, wallHeight as simWallHeight } from '../sim/map/heights';
 export { WALL_HEIGHT };
 import { buildAmbience, type LifeSound } from './ambience';
@@ -134,6 +134,27 @@ function wallSideTexture(look: string): THREE.CanvasTexture {
       g.fillRect(0, 58, 64, 6);
       g.fillStyle = '#8a90a8';
       for (let y = 10; y < 52; y += 6) g.fillRect(12, y, 40, 2);
+    } else if (look === 'moon') {
+      // grey moon rock: rough blotches, pits and cracks
+      g.fillStyle = '#e6e6ea';
+      g.fillRect(0, 0, 64, 64);
+      for (let i = 0; i < 18; i++) {
+        g.fillStyle = hash(i, 13) > 0.5 ? '#cfcfd6' : '#f4f4f6';
+        g.beginPath();
+        g.ellipse(hash(i, 4) * 64, hash(4, i) * 64, 4 + hash(i, 6) * 9, 3 + hash(6, i) * 6, hash(i, 2) * 3, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.fillStyle = '#a9a9b2';
+      for (let i = 0; i < 10; i++) g.fillRect(Math.floor(hash(i, 21) * 60), Math.floor(hash(21, i) * 60), 3, 3);
+      g.strokeStyle = '#b4b4bc';
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.moveTo(8, 6);
+      g.lineTo(20, 26);
+      g.lineTo(16, 44);
+      g.moveTo(44, 12);
+      g.lineTo(52, 34);
+      g.stroke();
     } else if (look === 'underwater') {
       // reef rock: rounded blotches, lighter and darker, with a sandy foot
       g.fillStyle = '#eef0ee';
@@ -303,6 +324,31 @@ function paintFloorTile(g: CanvasRenderingContext2D, look: string, tx: number, t
     if (h < 0.1) {
       g.fillStyle = 'rgba(10,14,30,0.3)';
       for (let k = 5; k < px - 4; k += 4) for (let j = 5; j < px - 4; j += 4) g.fillRect(x + k, y + j, 2, 2);
+    }
+    return;
+  }
+  if (look === 'moon') {
+    // moon dust: fine grain, darker and lighter speckles, small craterlets with a bright rim on the sun's side and a
+    // shadow inside, and here and there a scatter of pebbles
+    g.fillStyle = 'rgba(30,30,40,0.1)';
+    for (let k = 0; k < 16; k++) g.fillRect(x + Math.floor(hash(tx + k, tz * 5) * (px - 2)), y + Math.floor(hash(tz + k * 7, tx) * (px - 2)), 2, 2);
+    g.fillStyle = 'rgba(255,255,255,0.14)';
+    for (let k = 0; k < 8; k++) g.fillRect(x + Math.floor(hash(tx * 3 + k, tz) * (px - 2)), y + Math.floor(hash(tz * 3 + k, tx) * (px - 2)), 1, 1);
+    if (h < 0.22) {
+      const r = px * (0.1 + 0.22 * hash(tx, tz * 3));
+      const cx = x + r + (px - 2 * r) * hash(tx * 5, tz), cy = y + r + (px - 2 * r) * hash(tz * 5, tx);
+      g.fillStyle = 'rgba(20,20,30,0.24)';
+      g.beginPath();
+      g.arc(cx, cy, r, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = 'rgba(255,255,255,0.3)';
+      g.lineWidth = Math.max(1, r * 0.25);
+      g.beginPath();
+      g.arc(cx, cy, r, Math.PI * 0.9, Math.PI * 1.9);
+      g.stroke();
+    } else if (h > 0.9) {
+      g.fillStyle = 'rgba(40,40,50,0.35)';
+      for (let k = 0; k < 4; k++) g.fillRect(x + Math.floor(hash(tx + k * 3, tz) * (px - 3)), y + Math.floor(hash(tz, tx + k * 3) * (px - 3)), 2 + (k % 2), 2);
     }
     return;
   }
@@ -692,7 +738,8 @@ export function createWorld(scene: THREE.Scene, map: FloorMap): World {
   const level = (t: Tile) => t === Tile.Floor || (look === 'helipad' && t >= Tile.ConveyorN && t <= Tile.ConveyorW);
   // (the helicopter's hull and tail boom on the helipad are wall blocks and barriers too, but not drawn: decor.ts
   // builds the helicopter over them, and the pad goes on under it)
-  const hull = (tx: number, tz: number) => look === 'helipad' && heliTile(tx, tz, true);
+  // (so are the Moon's lunar module, rover and crashed saucer: decor.ts builds them over their blocks)
+  const hull = (tx: number, tz: number) => (look === 'helipad' && heliTile(tx, tz, true)) || (look === 'moon' && moonPropTile(tx, tz));
   const floorTiles = cells.filter(c => level(c.tile) || hull(c.tx, c.tz) || (map.id === 'waldsee' && c.tile === Tile.LowWall));
   // (the cobbles go on behind a barrier, where the street is only painted on: it is drawn as floor, but no
   // props grow there and it casts no shadow of its own)
@@ -887,7 +934,18 @@ export function createWorld(scene: THREE.Scene, map: FloorMap): World {
 
   // ground around the map, so the city does not float in the sky
   const outerMat = new THREE.MeshLambertMaterial({ color: 0x88aa66 });
-  const outer = new THREE.Mesh(new THREE.PlaneGeometry(map.w + (map.id === 'waldsee' ? 420 : 160), map.h + (map.id === 'waldsee' ? 420 : 160)), outerMat);
+  // (with a hole where the map is: the map's own floor is there, and on a map with hills it dips below this ground in
+  // its hollows, which the ground would otherwise show through as a flat sheet; the border walls cover the seam)
+  const outerSize = map.id === 'waldsee' ? 420 : 160;
+  const outerShape = new THREE.Shape();
+  const ow = (map.w + outerSize) / 2, oh = (map.h + outerSize) / 2, iw = map.w / 2 - 0.5, ih = map.h / 2 - 0.5;
+  outerShape.moveTo(-ow, -oh).lineTo(ow, -oh).lineTo(ow, oh).lineTo(-ow, oh).lineTo(-ow, -oh);
+  const outerHole = new THREE.Path();
+  outerHole.moveTo(-iw, -ih).lineTo(-iw, ih).lineTo(iw, ih).lineTo(iw, -ih).lineTo(-iw, -ih);
+  if (map.terrain) outerShape.holes.push(outerHole);
+  const outerGeo = new THREE.ShapeGeometry(outerShape);
+  disposables.push(outerGeo);
+  const outer = new THREE.Mesh(outerGeo, outerMat);
   outer.rotation.x = -Math.PI / 2;
   outer.position.set(map.w / 2, -0.42, map.h / 2);
   outer.receiveShadow = true;
@@ -1275,7 +1333,7 @@ export function createWorld(scene: THREE.Scene, map: FloorMap): World {
         if (trimMesh.instanceColor) trimMesh.instanceColor.needsUpdate = true;
         // (round the Town lies the lake: where the map ends there is water, into the haze)
         // (round the Town the streets go on, the lake lies on them: see waldsee-look.ts)
-        outerMat.color.setHex(town ? 0xb3ada0 : theme.hemiGround).multiplyScalar(town ? 1 : 0.75);
+        outerMat.color.setHex(town ? 0xb3ada0 : look === 'moon' ? theme.grassA : theme.hemiGround).multiplyScalar(town ? 1 : look === 'moon' ? 0.62 : 0.75);
       }
       const maze = s.run.maze;
       if (mazePixels) {

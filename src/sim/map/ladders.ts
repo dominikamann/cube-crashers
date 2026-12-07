@@ -1,3 +1,4 @@
+import { MOON } from '../config/floor-moon';
 import type { Vec2 } from '../types';
 import { logoClear } from './logo-spots';
 import { perchable } from './perch';
@@ -48,6 +49,9 @@ export function ladders(m: FloorMap): Ladder[] {
           // the wall behind it is a block you can stand on, and its top is more than one tile deep or wide
           const wx = tx + ox, wz = tz + oz;
           if (!perchable(m, wx + 0.5, wz + 0.5)) continue;
+          // (none up the Moon's lunar module, rover or crashed saucer: they are things, not blocks; the lander has
+          // a ladder of its own on its leg, drawn, and the rover and the wreck are a jump high in its low gravity)
+          if (m.id === 'moon' && [MOON.lander, MOON.rover, MOON.wreck].some(r => wx >= r.x0 && wx <= r.x1 && wz >= r.z0 && wz <= r.z1)) continue;
           const top = { x: wx + 0.5 - ox * 0.15, z: wz + 0.5 - oz * 0.15 };
           candidates.push({ tx, tz, top, r: hash(tx, tz) });
           break;

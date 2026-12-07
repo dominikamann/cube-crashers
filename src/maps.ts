@@ -11,7 +11,7 @@ import { FLOORS, RUN_FLOORS } from './sim/config/floors';
  * crates, power-ups and places to start for a match there, see fightSpots). Not the Glitch Maze (its corridors are
  * a game of their own, too narrow and small for a match) nor the shaft (a fall, no floor to fight on).
  */
-export const VERSUS_MAPS = ['neon', 'highway', 'floor01', 'candy', 'arena', 'rooftop', 'helipad', 'uplink', 'jungle', 'servers', 'underwater', 'waldsee', 'hills', 'race', 'lane', 'lane-zigzag', 'lane-fork', 'lane-belt', 'lane-serpent'];
+export const VERSUS_MAPS = ['neon', 'highway', 'floor01', 'candy', 'arena', 'rooftop', 'helipad', 'uplink', 'jungle', 'servers', 'underwater', 'waldsee', 'hills', 'moon', 'race', 'lane', 'lane-zigzag', 'lane-fork', 'lane-belt', 'lane-serpent'];
 /**
  * The name of a map in a versus match: its floor's name, but the straight lane by its own (as a floor of its own
  * it is "Lane Defense", the game played on it; in versus it is one lane among the others)
@@ -22,10 +22,10 @@ export const versusMapName = (id: string): string => (id === 'lane' ? 'floor.lan
 export const MAP_ROTATION = 'random';
 
 /** where a Boss Brawl can be fought: the arena first (the default), then every other floor with room for it */
-export const BRAWL_MAPS = ['arena', 'floor01', 'candy', 'neon', 'highway', 'rooftop', 'helipad', 'uplink', 'jungle', 'servers', 'underwater', 'waldsee'];
+export const BRAWL_MAPS = ['arena', 'floor01', 'candy', 'neon', 'highway', 'rooftop', 'helipad', 'uplink', 'jungle', 'servers', 'underwater', 'waldsee', 'moon'];
 
 /** maps for "Single floor": the floors of the tower in their order, then the Town and the games between the floors */
-export const QUICK_MAPS = [...RUN_FLOORS.slice(0, 4), 'highway', RUN_FLOORS[4], 'helipad', 'uplink', 'jungle', 'servers', 'underwater', 'waldsee', 'hills', 'race', 'lane', 'maze'].filter(id => FLOORS[id] && FLOORS[id].kind !== 'shaft');
+export const QUICK_MAPS = [...RUN_FLOORS.slice(0, 4), 'highway', RUN_FLOORS[4], 'helipad', 'uplink', 'jungle', 'servers', 'underwater', 'waldsee', 'hills', 'moon', 'race', 'lane', 'maze'].filter(id => FLOORS[id] && FLOORS[id].kind !== 'shaft');
 
 /** the lanes of Lane Defense as a mode of its own: the straight one first */
 export const LANE_MAPS = ['lane', 'lane-zigzag', 'lane-fork', 'lane-belt', 'lane-serpent'].filter(id => FLOORS[id]?.kind === 'lane');

@@ -30,7 +30,10 @@ export type EnemyKind =
   | 'shark'
   | 'kraken'
   | 'spiderling'
-  | 'witchling';
+  | 'witchling'
+  | 'astronaut'
+  | 'alien'
+  | 'ufo';
 export type WeaponKind =
   | 'pixelBlaster'
   | 'laserSword'
@@ -47,7 +50,7 @@ export type WeaponKind =
   | 'yoyoLauncher';
 export type TowerKind = 'laser' | 'popcorn' | 'frost' | 'tesla' | 'bumper' | 'medic';
 export type PerkKind = 'speed' | 'dash' | 'magnet' | 'greed' | 'regen' | 'stomp';
-export type ThemeId = 'plaza' | 'candy' | 'arena' | 'neon' | 'rooftop' | 'helipad' | 'uplink' | 'shaft' | 'race' | 'lane' | 'maze' | 'jungle' | 'servers' | 'underwater' | 'waldsee';
+export type ThemeId = 'plaza' | 'candy' | 'arena' | 'neon' | 'rooftop' | 'helipad' | 'uplink' | 'shaft' | 'race' | 'lane' | 'maze' | 'jungle' | 'servers' | 'underwater' | 'waldsee' | 'moon';
 export type VehicleKind = 'kart' | 'roller' | 'hoverboard' | 'unicorn' | 'police';
 export type RunMode = 'run' | 'quick' | 'versus' | 'bossrush' | 'brawl' | 'lane';
 export type BossKind = 'megaBlock' | 'worm' | 'rex' | 'kraken' | 'rhino' | 'dominik' | 'spider' | 'witch' | 'heli';

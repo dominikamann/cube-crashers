@@ -97,6 +97,7 @@ function drawFan(pool: InstancedPool, x: number, y: number, z: number, yaw: numb
  * - servers: pulses of data along the floor between the racks, cold steam over the racks
  * - underwater: shafts of light swaying down, light dancing over the floor
  * - waldsee (the Town): smoke from the chimneys
+ * - moon: meteors and satellites over the black sky, moon dust kicked up by every step and landing
  */
 export function buildWorldLife(t: LifeTools): WorldLife | null {
   const { ctx } = t;
@@ -557,6 +558,67 @@ export function buildWorldLife(t: LifeTools): WorldLife | null {
         dance.addScaled(g.x + Math.sin(time * 0.5 + g.seed * 20) * 0.6, 0.15, g.z + Math.cos(time * 0.4 + g.seed * 10) * 0.6, 0, 0.6 + k * 1.1, 1, 0.6 + k * 1.1, 0x9fe8ff);
       }
       void s;
+      void events;
+      void dt;
+    };
+  }
+
+  if (look === 'moon') {
+    // high over the craters: now and then a meteor streaks across the black sky and burns out, a satellite crawls
+    // over it blinking; down on the ground every step and every landing kicks up moon dust that hangs a moment in
+    // the low gravity and settles slowly (no wind to carry it off)
+    const streaks = t.light(0.9), sats = t.light(1), dust = t.soft(0.35);
+    const METEORS = 4;
+    const puffs: { x: number; z: number; at: number; size: number }[] = [];
+    const last = new Map<number, { x: number; z: number; air: number; step: number }>();
+    return (s, events, time, dt, low) => {
+      // a meteor: each of a few slots flies once in a while, from a point high up, along its own line
+      for (let i = 0; i < METEORS; i++) {
+        const period = 7 + i * 3.3;
+        const k = (time + i * 5.1) / period, n = Math.floor(k), u = (k - n) * period;
+        if (u > 1.1) continue;
+        const sx = hash(n * 7 + i, 3) * W, sz = hash(3, n * 7 + i) * H, y = 26 + hash(n, i * 11) * 10;
+        const a = hash(n * 13, i) * Math.PI * 2, len = 9 + hash(i, n * 5) * 8;
+        const x = sx + Math.cos(a) * len * u, z = sz + Math.sin(a) * len * u;
+        const fade = Math.sin(Math.PI * Math.min(1, u / 1.1));
+        streaks.addScaled(x, y - u * 3, z, -a + Math.PI / 2, 0.1 * fade, 0.1 * fade, 3.2 * fade, 0xfff4d0);
+      }
+      // two satellites, a dot with a blink, crossing the map from edge to edge
+      for (let i = 0; i < 2; i++) {
+        const u = ((time / (70 + i * 30) + i * 0.4) % 1) * 1.6 - 0.3;
+        const x = W * u, z = H * (0.2 + 0.6 * i) + Math.sin(time * 0.02 + i) * 6;
+        const on = Math.floor(time * 1.3 + i) % 2 === 0;
+        sats.addScaled(x, 40, z, 0, 0.18, 0.18, 0.18, on ? 0xff6a4a : 0xffffff);
+      }
+      if (low) return;
+      // the dust: a puff where a player lands from a jump and, every few steps, where one walks
+      for (const p of s.players) {
+        if (p.downUntil !== null) continue;
+        const was = last.get(p.id);
+        if (was) {
+          const moved = Math.hypot(p.pos.x - was.x, p.pos.z - was.z);
+          if (was.air > 0 && p.air === 0 && !p.flying) for (let k = 0; k < 4; k++) puffs.push({ x: p.pos.x + Math.cos(k * 1.57) * 0.3, z: p.pos.z + Math.sin(k * 1.57) * 0.3, at: time, size: 0.7 });
+          was.step += p.air === 0 && !p.flying && p.vehicleId === null ? moved : 0;
+          if (was.step > 1.1) {
+            was.step = 0;
+            puffs.push({ x: p.pos.x, z: p.pos.z, at: time, size: 0.4 });
+          }
+          was.x = p.pos.x;
+          was.z = p.pos.z;
+          was.air = p.air;
+        } else last.set(p.id, { x: p.pos.x, z: p.pos.z, air: p.air, step: 0 });
+      }
+      // (over the cap the oldest go first)
+      if (puffs.length > 120) puffs.splice(0, puffs.length - 120);
+      for (let i = puffs.length - 1; i >= 0; i--) {
+        const f = puffs[i], u = (time - f.at) / 2.4;
+        if (u >= 1) {
+          puffs.splice(i, 1);
+          continue;
+        }
+        const size = f.size * (0.6 + u * 1.6) * (1 - u) * nearEyes(s, f.x, f.z);
+        dust.addScaled(f.x, 0.12 + Math.sin(Math.PI * u) * 0.35, f.z, 0, size, size * 0.45, size, 0xb8b8c0);
+      }
       void events;
       void dt;
     };

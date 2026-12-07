@@ -64,8 +64,8 @@ describe('every mode and every map a server takes', () => {
         }
       }
     }
-    // 8 versus modes x (13 arenas with the hills, the rally track and 5 lanes + random), 16 floors + random, 12 brawl maps + random, 12 rush maps + own + random, the tower, 5 lanes + random
-    expect(games).toBe(8 * 20 + 17 + 13 + 14 + 1 + 6);
+    // 8 versus modes x (14 arenas with the hills and the Moon, the rally track and 5 lanes + random), 17 floors + random, 13 brawl maps + random, 13 rush maps + own + random, the tower, 5 lanes + random
+    expect(games).toBe(8 * 21 + 18 + 14 + 15 + 1 + 6);
   }, 120_000);
 
   it('with the view from above too: every mode on every map that is left, never in the Town', () => {

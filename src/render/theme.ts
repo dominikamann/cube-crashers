@@ -299,6 +299,39 @@ export function themeFor(id: string): { day: Theme; night: Theme } {
       };
       return { day: sea, night: sea };
     }
+    case 'moon': {
+      // no air: a black sky, a hard white sun with deep shadows, grey dust as far as one can see (no haze to hide the
+      // far side: the fog only fades the horizon into the dark), the Earth's blue light faintly from the side
+      const moon: Theme = {
+        ...THEMES.day,
+        background: 0x10121a,
+        skyTop: 0x000000,
+        fillColor: 0x6f8fff,
+        fillIntensity: 0.32,
+        fogNear: 46,
+        fogFar: 110,
+        hemiSky: 0xdfe4f0,
+        hemiGround: 0x3a3a44,
+        hemiIntensity: 0.7,
+        sunColor: 0xfffaf0,
+        sunIntensity: 2.6,
+        // (one grey: dust has no tiles; the grain and the craterlets are in the floor's texture)
+        roadA: 0xa6a6ad,
+        roadB: 0xa4a4ab,
+        grassA: 0x8e8e96,
+        grassB: 0x8c8c94,
+        wallA: 0x77777f,
+        wallB: 0x6c6c74,
+        laneEdge: 0x7fdcff,
+        laneEdgeIntensity: 0.8,
+        glow: 1.5,
+        pointLights: 0.4,
+        bloomStrength: 0.32,
+        bloomRadius: 0.2,
+        bloomThreshold: 0.82,
+      };
+      return { day: moon, night: moon };
+    }
     case 'shaft':
       return {
         day: { ...THEMES.night, background: 0x2a1f4a, skyTop: 0x0b0820, roadA: 0x6a7088, roadB: 0x626880, wallA: 0x3a3f5c, wallB: 0x333852 },

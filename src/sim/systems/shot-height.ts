@@ -203,7 +203,7 @@ export function monsterHead(s: SimState, e: Enemy): number {
   return up + (FLOATS[e.kind] ?? 0) + Math.max(0.35, e.radius * 2.8 - 0.45);
 }
 /** how high monsters that do not walk are drawn over the floor, at most (see entities.ts) */
-const FLOATS: Partial<Record<Enemy['kind'], number>> = { swarmer: 1.55, fish: 0.57, shark: 0.57, teleporter: 0.35 };
+const FLOATS: Partial<Record<Enemy['kind'], number>> = { swarmer: 1.55, ufo: 1.55, fish: 0.57, shark: 0.57, teleporter: 0.35 };
 
 /** How high a shot is right now, above the height shots have on the floor. */
 export function shotHeight(p: Projectile): number {

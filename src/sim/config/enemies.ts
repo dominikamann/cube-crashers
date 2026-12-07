@@ -44,6 +44,12 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   // under water: small fast fish in schools, and sharks that lunge
   fish: { hp: 6, speed: 3.8, radius: 0.25, coins: 0, score: 6, contactDamage: 7 },
   shark: { hp: 60, speed: 2.4, radius: 0.55, coins: 4, score: 50, contactDamage: 20 },
+  // on the Moon: astronauts lost up there, who bound at you in long low-gravity hops (they take a few hits)
+  astronaut: { hp: 30, speed: 2.5, radius: 0.38, coins: 2, score: 25, contactDamage: 16 },
+  // grey aliens with ray guns: they keep their distance and fire like the shooters, a little quicker on their feet
+  alien: { hp: 20, speed: 2.1, radius: 0.33, coins: 2, score: 30, contactDamage: 6 },
+  // little flying saucers: they fly over the walls and swoop at you like the bats, a little tougher
+  ufo: { hp: 12, speed: 3.6, radius: 0.34, coins: 1, score: 15, contactDamage: 9 },
   // the boss of the Sunken Arcade: crawls after you and lashes out with its tentacles
   kraken: { hp: 2000, speed: 0.9, radius: 2, coins: 0, score: 2500, contactDamage: 40 },
   megaBlock: { hp: 1800, speed: 1.3, radius: 1.6, coins: 0, score: 2000, contactDamage: 40 },

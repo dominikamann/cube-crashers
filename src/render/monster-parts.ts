@@ -140,6 +140,35 @@ export const MONSTER_PARTS: Partial<Record<EnemyKind, Part[]>> = {
     { at: [0.45, 0.05, 0], size: [0.42, 0.04, 0.3], color: 'light', anim: 'flap', amp: 0.7 },
     { at: [0, -0.02, -0.3], size: [0.06, 0.06, 0.2], color: GOLD },
   ],
+  // the astronaut: chunky boots, white arms with gloves, an antenna on the pack, and the visor's glint
+  astronaut: [
+    ...feet(0.22, -0.56, 0.22, 0.14, 0.3, 0.14),
+    ...arms(0.38, 0.08, 0.15, 0.42, 'body', 0.7),
+    { at: [0.18, 0.5, -0.27], size: [0.03, 0.32, 0.03], color: 0x9aa0aa },
+    { at: [0.18, 0.67, -0.27], size: [0.06, 0.06, 0.06], color: 0xff4a3a, glow: true },
+    { at: [-0.13, 0.27, 0.235], size: [0.08, 0.05, 0.02], color: 0xfff4c0, glow: true },
+    // a patch of colour on the chest
+    { at: [-0.17, -0.02, 0.24], size: [0.12, 0.08, 0.03], color: 0x2c58c8 },
+  ],
+  // the alien: big black slanted eyes, thin arms, a little ray gun in its hand
+  alien: [
+    ...feet(0.12, -0.53, 0.1, 0.1, 0.18),
+    ...arms(0.23, -0.12, 0.07, 0.38, 'body', 0.5),
+    { at: [-0.12, 0.2, 0.25], size: [0.17, 0.1, 0.05], color: 0x07070c, tilt: -0.45 },
+    { at: [0.12, 0.2, 0.25], size: [0.17, 0.1, 0.05], color: 0x07070c, tilt: 0.45 },
+    // (a glint in each)
+    { at: [-0.14, 0.22, 0.28], size: [0.03, 0.03, 0.01], color: 0xffffff, glow: true },
+    { at: [0.1, 0.22, 0.28], size: [0.03, 0.03, 0.01], color: 0xffffff, glow: true },
+    { at: [0.25, -0.33, 0.14], size: [0.06, 0.09, 0.22], color: 0x3a3f52 },
+    { at: [0.25, -0.31, 0.27], size: [0.05, 0.05, 0.05], color: 0xff3b8a, glow: true },
+  ],
+  // the flying saucer: a glass dome with a pilot's glow in it, lights running round the rim, a beam glow underneath
+  ufo: [
+    { at: [0, 0.1, 0], size: [0.32, 0.17, 0.32], color: 0x8ff8ff, glow: true },
+    { at: [0, 0.19, 0], size: [0.18, 0.06, 0.18], color: 0xc8fff0, glow: true },
+    ...[0, 1, 2, 3, 4, 5].map((i): Part => ({ at: [0, -0.02, 0], size: [0.07, 0.05, 0.07], color: i % 2 === 0 ? 0xffe14a : 0xff4fd8, glow: true, anim: 'orbit', ph: (i / 6) * PI * 2, amp: 0.41 })),
+    { at: [0, -0.12, 0], size: [0.22, 0.03, 0.22], color: 0x7fff9f, glow: true },
+  ],
   shielder: [
     ...feet(0.2, -0.495, 0.18, 0.14, 0.26),
     // a helmet crest, and the arm that holds the shield
@@ -307,6 +336,8 @@ export const MONSTER_LIFT: Partial<Record<EnemyKind, number>> = {
   croc: 0.12,
   monkey: 0.12,
   trex: 0.3,
+  astronaut: 0.16,
+  alien: 0.12,
 };
 
 function shade(base: number, how: Part['color']): number {

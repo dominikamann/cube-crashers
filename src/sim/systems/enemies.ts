@@ -4,8 +4,8 @@ import { ALARM_SPEED_STEP, BOMBER, BROOM, CROC, SPIDERLING, CROWD_CONTACT_SHARE,
 import { ELITE, ENEMIES } from '../config/enemies';
 import { RARE } from '../config/rare';
 import { buildFlowField, flowDir } from '../map/flowfield';
-import { BLOCKS_ENEMY, hasLos, moveCircle, nearestFree, slopeFactor } from '../map/tilemap';
-import { DT, type Enemy, type EnemyKind, type Horde, type Player, type SimState, type Tower, type Vec2 } from '../types';
+import { BLOCKS_ENEMY, hasLos, moveCircle, nearestFree, slopeFactor, Tile, tileAt } from '../map/tilemap';
+import { DT, TICK_RATE, type Enemy, type EnemyKind, type Horde, type Player, type SimState, type Tower, type Vec2 } from '../types';
 import { dist, allBosses } from '../util';
 import { damageEnemy, explode, isBossBody, solidEdge } from './combat';
 import { aloft, held } from './rare';
@@ -360,6 +360,8 @@ function think(s: SimState, e: Enemy, horde: Horde | undefined, players: Player[
     return chase;
   }
   switch (e.kind) {
+    // (the Moon's aliens fight like the shooters, with ray guns)
+    case 'alien':
     case 'shooter':
       if (los && d <= SHOOTER.fireRange && s.tick >= e.cooldownUntil) {
         startWindup(s, e, p.pos, SHOOTER.windupTicks, 'windup');
@@ -433,11 +435,15 @@ function drift(s: SimState, e: Enemy, players: Player[]): void {
 /** Swarmers fly over everything straight at the nearest player, weaving a little. */
 function flySwarmer(s: SimState, e: Enemy, players: Player[]): void {
   const target = nearestPlayer(players, e.pos);
-  if (!target) return;
-  const dir = unit(e.pos, target.p.pos);
+  if (target) flyTo(s, e, target.p.pos, 1);
+}
+
+/** a flyer on its weaving way to a point, over everything, at `factor` of its speed */
+function flyTo(s: SimState, e: Enemy, to: Vec2, factor: number): void {
+  const dir = unit(e.pos, to);
   const weave = Math.sin(s.tick * 0.15 + e.id) * 0.6;
   const slow = e.slowUntil > s.tick ? 0.5 : 1;
-  const v = e.speed * slow * DT;
+  const v = e.speed * slow * factor * DT;
   e.dir = dir;
   e.pos.x += (dir.x - dir.z * weave) * v + e.knock.x * DT;
   e.pos.z += (dir.z + dir.x * weave) * v + e.knock.z * DT;
@@ -445,6 +451,19 @@ function flySwarmer(s: SimState, e: Enemy, players: Player[]): void {
   e.knock.z *= 0.85;
   e.pos.x = Math.min(s.map.w - 0.5, Math.max(0.5, e.pos.x));
   e.pos.z = Math.min(s.map.h - 0.5, Math.max(0.5, e.pos.z));
+}
+
+/** a flying saucer fires a quick zap down at whoever it sees within reach, every so often (no wind-up: it is a small one) */
+export const UFO = { range: 6, cooldownTicks: Math.round(3.2 * TICK_RATE) };
+function ufoZap(s: SimState, e: Enemy, players: Player[]): void {
+  if (s.tick < e.cooldownUntil) return;
+  const target = nearestPlayer(players, e.pos);
+  // (its zap is a bolt like a shooter's: over a block it would hit the block, so it waits till it is over open ground)
+  if (!target || target.d > UFO.range || tileAt(s.map, e.pos.x, e.pos.z) !== Tile.Floor || !hasLos(s.map, e.pos, target.p.pos)) return;
+  e.dir = unit(e.pos, target.p.pos);
+  shoot(s, e);
+  // (each its own rhythm, so a fleet does not fire as one)
+  e.cooldownUntil = s.tick + UFO.cooldownTicks + (e.id % 7) * 6;
 }
 
 /** Monsters touching a player hurt: the strongest in full, every further one only in part, so a crowd is not instant death. */
@@ -517,7 +536,7 @@ export function updateEnemies(s: SimState): void {
         explode(s, e.pos, BOMBER.radius, { player: BOMBER.player, enemy: BOMBER.enemy, tower: BOMBER.tower }, 'explosion');
         continue;
       }
-      if (e.state === 'windup' && e.kind === 'shooter') {
+      if (e.state === 'windup' && (e.kind === 'shooter' || e.kind === 'alien')) {
         // it fires only while it still sees someone: whoever stepped behind a wall is safe from it, and it
         // comes looking instead (see think: without sight it walks toward the players)
         const sees = inSight(s, e, players).length > 0;
@@ -550,8 +569,16 @@ export function updateEnemies(s: SimState): void {
     // (on the lane of Lane Defense the flyers and the phantoms keep to the lane as well, marching on the cabinet:
     // through the walls they would skip the whole way and the defence along it)
     const onLane = s.run.mode === 'lane' && s.run.stage === 'lane';
-    if (e.kind === 'swarmer' && !onLane) {
-      if (!isHeld) flySwarmer(s, e, players);
+    if ((e.kind === 'swarmer' || e.kind === 'ufo') && !onLane) {
+      // (one of a horde that has not seen anyone yet drifts about with it, like the others: see think)
+      const horde = e.hordeId !== null ? hordes.get(e.hordeId) : undefined;
+      if (isHeld) continue;
+      if (horde && !horde.aggro) {
+        if (dist(e.pos, horde.waypoint) > 2) flyTo(s, e, horde.waypoint, ROAM_SPEED_FACTOR);
+        continue;
+      }
+      flySwarmer(s, e, players);
+      if (e.kind === 'ufo') ufoZap(s, e, players);
       continue;
     }
     if (e.kind === 'phantom' && !onLane) {

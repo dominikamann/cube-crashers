@@ -279,6 +279,7 @@ export const en = {
   'floor.race': 'Kart Rally',
   'floor.lane': 'Lane Defense',
   'floor.hills': 'Rolling Hills',
+  'floor.moon': 'The Moon',
   'floor.laneStraight': 'Neon Straight',
   'floor.laneZigzag': 'Candy Switchback',
   'floor.laneFork': 'Jungle Fork',

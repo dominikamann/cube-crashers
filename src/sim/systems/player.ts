@@ -33,7 +33,8 @@ import { quadOf } from './bounty';
 import { countHit } from './stats';
 import { CLIMB_TICKS, ladderAt } from '../map/ladders';
 import { perchable } from '../map/perch';
-import { carryingCube, coinOpRule, jumpTicks, pvpDamage, rivals, VERSUS, versusDeath } from './versus';
+import { roofAt } from '../map/heights';
+import { carryingCube, coinOpRule, jumpLift, jumpTicks, LOW_GRAVITY_MAPS, pvpDamage, rivals, VERSUS, versusDeath } from './versus';
 import { damageVehicle, parkedVehicles, VEHICLES } from './vehicles';
 import { clampAimPitch } from './shot-height';
 
@@ -230,6 +231,31 @@ function startClimb(s: SimState, p: Player, dir: Vec2): boolean {
   return true;
 }
 
+/**
+ * Low gravity: a player in mid-jump who runs into a block they can stand on (not the wall round the map) and whose
+ * feet are higher than its top lands on it, a step in from its edge, and walks on along it (see perched).
+ */
+export function jumpOnto(s: SimState, p: Player, dir: Vec2): boolean {
+  // (straight ahead, or, coming at a face at a slant, along the axis toward it: a diagonal runs along a face, the
+  // probe ahead would miss it)
+  const tries: Vec2[] = [dir];
+  if (Math.abs(dir.x) > 0.3) tries.push({ x: Math.sign(dir.x), z: 0 });
+  if (Math.abs(dir.z) > 0.3) tries.push({ x: 0, z: Math.sign(dir.z) });
+  for (const d of tries) {
+    const edge = { x: p.pos.x + d.x * (PLAYER_RADIUS + 0.12), z: p.pos.z + d.z * (PLAYER_RADIUS + 0.12) };
+    if (tileAt(s.map, edge.x, edge.z) !== Tile.Wall || !perchable(s.map, edge.x, edge.z)) continue;
+    if (jumpLift(s, p) < roofAt(s.map, edge.x, edge.z)) continue;
+    const on = { x: p.pos.x + d.x * (PLAYER_RADIUS + 0.45), z: p.pos.z + d.z * (PLAYER_RADIUS + 0.45) };
+    if (tileAt(s.map, on.x, on.z) !== Tile.Wall || !perchable(s.map, on.x, on.z) || roofAt(s.map, on.x, on.z) > jumpLift(s, p)) continue;
+    p.pos = on;
+    p.perched = true;
+    p.air = 0;
+    delete p.leap;
+    return true;
+  }
+  return false;
+}
+
 /** a throw (see Player.flung): each tick it covers `ease` of what is left, but at least `min` tiles a second; the
  *  Rhino's nine tiles take a little over half a second. Then the player lies on the floor `lieTicks` (not for a
  *  short shove: a small rammer's) before they are up again */
@@ -387,6 +413,8 @@ function updateOne(s: SimState, p: Player, it: Intent): void {
       // (the height pilot: up a hill slower, down it a little faster; in the air it makes no difference)
       const ml = Math.hypot(moveDir.x, moveDir.z), hill = p.air > 0 || ml === 0 ? 1 : slopeFactor(s.map, p.pos, { x: moveDir.x / ml, z: moveDir.z / ml });
       moveCircle(s.map, p.pos, moveDir.x * speed * hill * DT, moveDir.z * speed * hill * DT, PLAYER_RADIUS, p.air > 0 ? BLOCKS_AIR : BLOCKS_WALKER);
+      // (in low gravity a jump takes you up onto a block whose top it is higher than: you land on it)
+      if (p.air > 0 && ml > 0 && LOW_GRAVITY_MAPS.has(s.map.id)) jumpOnto(s, p, { x: moveDir.x / ml, z: moveDir.z / ml });
     }
 
     pushOutOfBosses(s, p);
@@ -397,7 +425,8 @@ function updateOne(s: SimState, p: Player, it: Intent): void {
     // flies over it, walking as well as running (one who lands on top of it is set down on the far side, the way
     // they were going: see below)
     const hop = !!moveDir && Math.min(len, 1) >= 0.15 && p.vehicleId === null && tileAt(s.map, p.pos.x, p.pos.z) === Tile.Ramp && tileAt(s.map, p.pos.x + moveDir.x * 0.9, p.pos.z + moveDir.z * 0.9) === Tile.LowWall;
-    if ((it.jump || hop) && !held && p.air === 0 && p.dashTicks === 0 && !p.flying && s.run.stage !== 'maze') {
+    // (not one who has just landed up on a block: see jumpOnto)
+    if ((it.jump || hop) && !held && p.air === 0 && !p.perched && p.dashTicks === 0 && !p.flying && s.run.stage !== 'maze') {
       p.air = jumpTicks(s);
       if (hop && !it.jump) {
         p.air = p.leap = Math.round(jumpTicks(s) * RAMP_LEAP.length);

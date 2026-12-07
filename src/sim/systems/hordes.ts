@@ -21,7 +21,14 @@ export const HORDE_COMPS: Record<string, HordeComp> = {
   school: [{ kind: 'fish', count: 10 }, { kind: 'shark', count: 2 }],
   haunting: [{ kind: 'phantom', count: 4 }, { kind: 'blob', count: 4 }],
   blinkers: [{ kind: 'teleporter', count: 4 }, { kind: 'hunter', count: 3 }],
+  // the Moon's own: astronauts on a moonwalk, the aliens and their flying saucers
+  moonwalk: [{ kind: 'astronaut', count: 7 }, { kind: 'alien', count: 2 }],
+  invasion: [{ kind: 'alien', count: 4 }, { kind: 'ufo', count: 4 }, { kind: 'blob', count: 3 }],
+  saucers: [{ kind: 'ufo', count: 6 }, { kind: 'astronaut', count: 3 }],
 };
+
+/** the horde mixes of the Moon: they come there twice as often as the others */
+export const MOON_COMPS = ['moonwalk', 'invasion', 'saucers'];
 
 export function spawnHorde(s: SimState, pos: Vec2, comp: HordeComp, opts: { rush?: boolean; eliteChance?: number } = {}): Horde {
   const horde: Horde = {

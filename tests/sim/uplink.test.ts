@@ -47,7 +47,7 @@ describe('the Uplink Dish', () => {
     expect(last).toContain('uplink');
     expect(last).toContain('rooftop');
     // every world of floor 4 comes before each world of floor 5
-    expect(pairs.size).toBe(3 * last.size);
+    expect(pairs.size).toBe(4 * last.size);
   });
 
   it('is offered everywhere the other boss floors are: Single floor, versus and the Boss Brawl (so the Boss Rush too)', () => {

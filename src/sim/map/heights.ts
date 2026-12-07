@@ -1,4 +1,5 @@
 import { HULL_TOP, heliTile } from '../config/floor-helipad';
+import { MOON } from '../config/floor-moon';
 import { perchable } from './perch';
 import { setRoofHeights, Tile, tileAt, type FloorMap } from './tilemap';
 
@@ -25,10 +26,20 @@ export function tileHash(tx: number, tz: number): number {
   return n - Math.floor(n);
 }
 
+/** the heights of the Moon's blocks (from the floor at -0.4, as wallHeight) */
+export const MOON_TOPS = { lander: 2.9, rover: 1.1, wreck: 1.6 };
+
 /** how tall the wall block at a tile is, from the floor at -0.4 (its top, where one stands, is 0.4 lower: see roofAt) */
 export function wallHeight(m: FloorMap, tx: number, tz: number): number {
   if (m.id === 'waldsee') return TOWN_BLOCK;
   if (m.id === 'helipad' && heliTile(tx, tz)) return HULL_TOP + 0.4;
+  // (on the Moon the lunar module is as high as its cabin roof, the rover as its seats, the wreck as its dome)
+  if (m.id === 'moon') {
+    const within = (r: { x0: number; x1: number; z0: number; z1: number }) => tx >= r.x0 && tx <= r.x1 && tz >= r.z0 && tz <= r.z1;
+    if (within(MOON.lander)) return MOON_TOPS.lander;
+    if (within(MOON.rover)) return MOON_TOPS.rover;
+    if (within(MOON.wreck)) return MOON_TOPS.wreck;
+  }
   return m.id === 'race' ? 0.9 : WALL_HEIGHT * WALL_STEPS[Math.floor(tileHash(tx >> 2, (tz >> 2) * 5) * WALL_STEPS.length)];
 }
 

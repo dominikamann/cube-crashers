@@ -3,6 +3,7 @@ import { Tile, type FloorMap } from '../sim/map/tilemap';
 import { ladders } from '../sim/map/ladders';
 import { logoClear } from '../sim/map/logo-spots';
 import { HELIPAD, HELI_MID, HELI_SIZE } from '../sim/config/floor-helipad';
+import { MOON } from '../sim/config/floor-moon';
 import { glowMat, InstancedPool, lambert } from './pool';
 import { DecalBuilder, PropBuilder, hash } from './props';
 
@@ -72,7 +73,20 @@ const LADDER_COLORS: Record<string, [number, number]> = {
   jungle: [0x5a3d22, 0x8a6236],
   servers: [0x454a66, 0xf4f4ff],
   underwater: [0x4a5656, 0x7a8a7a],
+  moon: [0x8a8f99, 0xd9dce2],
 };
+
+/**
+ * The wall blocks on the Moon that are props: the lunar module, the rover and the crashed saucer. decor.ts builds
+ * them over their blocks (the blocks only stop who runs into them and carry who stands on them), so the block
+ * itself is not to be drawn as a cube, like the helicopter's hull on the helipad.
+ */
+export function moonPropTile(tx: number, tz: number): boolean {
+  return (['lander', 'rover', 'wreck'] as const).some(k => {
+    const r = MOON[k];
+    return tx >= r.x0 && tx <= r.x1 && tz >= r.z0 && tz <= r.z1;
+  });
+}
 const DIRS: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 /**
@@ -1076,6 +1090,476 @@ export function buildDecor(input: DecorContext): Decor {
       } else {
         // an old anchor against the rock
         props.box(0.08, 1.0, 0.08, iron, 0, 0.5, -0.2).box(0.7, 0.08, 0.08, iron, 0, 0.15, -0.2).box(0.2, 0.2, 0.08, iron, 0, 1.05, -0.2, Math.PI / 4);
+      }
+    }
+  } else if (look === 'moon') {
+    // The Moon: the lunar module on its block at the landing site, the flag beside it and the astronauts' tracks all
+    // round, the rover parked nearby, their instruments set out on the dust; in the crater in the south-east the
+    // flying saucer that crashed there, tipped on its edge, its lights dying. Rocks along the boulders, and a radio
+    // mast blinking on a boulder or two. The three blocks under the lander, the rover and the saucer only stop who
+    // runs into them and carry who stands on them (see moonPropTile): what is drawn is built here over them.
+    const gold = lambert(0xd9a21b), goldDeep = lambert(0xb8781a), goldPale = lambert(0xf0cc5a), amber = lambert(0xc98a1c), foilDark = lambert(0x2c2822);
+    const foil = [gold, goldDeep, goldPale, amber, lambert(0xe6b535)];
+    const silver = lambert(0xc9ccd2), steel = lambert(0x8a8f99), dark = lambert(0x2b2e35), black = lambert(0x16181d), white = lambert(0xe9ebef);
+    const ascGrey = lambert(0xb4b8bf), ascLight = lambert(0xd6d9de);
+    const rocks = [lambert(0x8d8f94), lambert(0x6f7177), lambert(0xa5a7ac), lambert(0x5c5e63)];
+    const glass = new THREE.MeshStandardMaterial({ color: 0x111a28, emissive: 0x4a6a9a, emissiveIntensity: 0.35, roughness: 0.15, metalness: 0.3 });
+    const cells = lambert(0x1d2c66), cellLines = lambert(0x5a78c8);
+    const within = (r: { x0: number; x1: number; z0: number; z1: number }, tx: number, tz: number, m = 0) => tx >= r.x0 - m && tx <= r.x1 + m && tz >= r.z0 - m && tz <= r.z1 + m;
+    const nearProp = (tx: number, tz: number, m: number) => within(MOON.lander, tx, tz, m) || within(MOON.rover, tx, tz, m) || within(MOON.wreck, tx, tz, m);
+    /** a floor tile one may paint or set something on: floor, off the logos */
+    const ground = (x: number, z: number) => {
+      const tx = Math.floor(x), tz = Math.floor(z);
+      return isFloor(tx, tz) && free({ tx, tz });
+    };
+    const topOver = (r: { x0: number; x1: number; z0: number; z1: number }) => {
+      let top = 0;
+      for (let z = r.z0; z <= r.z1; z++) for (let x = r.x0; x <= r.x1; x++) top = Math.max(top, wallTopY(x, z));
+      return top;
+    };
+    /** a bar from a to b (in the frame of the last props.at), `t` thick and `w` wide (the width stays level) */
+    const beam = (a: number[], b: number[], t: number, mat: THREE.Material, w = t, into = props) => {
+      const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], hl = Math.hypot(dx, dz);
+      into.box(Math.hypot(hl, dy), t, w, mat, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, Math.atan2(-dz, dx), Math.atan2(dy, hl));
+    };
+    /**
+     * a round slab, `a` out to its flat sides: n = 2 an octagon, 4 a sixteen-gon. (Bands across it, each as wide as
+     * one side, turned a side further each time: together they are exactly the polygon. Squares turned against
+     * each other would make a star, their corners reaching out past the sides.)
+     */
+    const ngon = (a: number, h: number, mat: THREE.Material, x: number, y: number, z: number, n = 2, into = props) => {
+      const side = 2 * a * Math.tan(Math.PI / (4 * n));
+      for (let i = 0; i < 2 * n; i++) into.box(2 * a, h, side, mat, x, y, z, (i * Math.PI) / (2 * n));
+      return into;
+    };
+    // (every dish on the Moon looks at the Earth: the way to it, 0 = north, and how high it hangs)
+    const earthX = Math.sin(MOON.earth.yaw), earthZ = -Math.cos(MOON.earth.yaw);
+    const dishYaw = Math.atan2(earthZ, -earthX), dishTilt = Math.PI / 2 - MOON.earth.elevation;
+    /** the way a box tipped by `tilt` and turned by `yaw` faces (its own up) */
+    const facing = (yaw: number, tilt: number) => [-Math.sin(tilt) * Math.cos(yaw), Math.cos(tilt), Math.sin(tilt) * Math.sin(yaw)];
+    /** a dish of radius r looking at the Earth: a cross and a square at the same tilt round it off, a feed in front */
+    const dish = (x: number, y: number, z: number, r: number, mat: THREE.Material, tilt = dishTilt) => {
+      props.box(2 * r, 0.03, 1.2 * r, mat, x, y, z, dishYaw, tilt).box(1.2 * r, 0.03, 2 * r, mat, x, y, z, dishYaw, tilt).box(1.42 * r, 0.03, 1.42 * r, mat, x, y, z, dishYaw, tilt);
+      const n = facing(dishYaw, tilt);
+      beam([x, y, z], [x + n[0] * r * 0.7, y + n[1] * r * 0.7, z + n[2] * r * 0.7], 0.025, steel);
+      props.box(0.05, 0.05, 0.05, dark, x + n[0] * r * 0.7, y + n[1] * r * 0.7, z + n[2] * r * 0.7);
+    };
+
+    // ---- the lunar module, on the lander's block: the gold descent stage on its four splayed legs, the grey
+    // ascent stage on it with the crew's windows to the front (toward the flag), its cabin roof the block's top
+    const L = MOON.lander, lx = (L.x0 + L.x1 + 1) / 2, lz = (L.z0 + L.z1 + 1) / 2, LT = topOver(L);
+    props.at(lx, 0, lz);
+    // the descent engine's bell under it
+    ngon(0.16, 0.12, dark, 0, 0.49, 0);
+    ngon(0.22, 0.14, dark, 0, 0.36, 0);
+    ngon(0.27, 0.1, black, 0, 0.25, 0);
+    // the descent stage: an eight-sided drum in crinkled gold foil, a dark heat shield under it, pale foil at its rims
+    ngon(0.95, 0.9, gold, 0, 1.0, 0);
+    ngon(0.9, 0.06, foilDark, 0, 0.53, 0);
+    ngon(0.975, 0.05, goldPale, 0, 1.45, 0);
+    ngon(0.975, 0.05, amber, 0, 0.58, 0);
+    for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4, nx = Math.cos(a), nz = Math.sin(a), tx = -nz, tz = nx;
+      for (const c of [-0.19, 0.19])
+        for (const y of [0.74, 1.0, 1.27]) {
+          const h = hash(k * 7 + c * 10, y * 13);
+          // (two faces carry the black panels of the equipment bays)
+          const mat = (k === 1 || k === 5) && y === 1.0 ? foilDark : (k === 3 && y > 1.1 && c > 0) ? silver : foil[Math.floor(h * foil.length)];
+          props.box(0.35, 0.25, 0.04, mat, nx * 0.957 + tx * c, y + (h - 0.5) * 0.03, nz * 0.957 + tz * c, -(a + Q) + (h - 0.5) * 0.12, (hash(y, k + c) - 0.5) * 0.14);
+        }
+    }
+    // the four legs, splayed out to the block's corners, their round pads on the dust beyond: the main strut with its
+    // gold sleeve, two braces back to the stage, a ball joint over the pad; a contact probe trailing on the ground
+    // (not on the front leg: that one carries the ladder)
+    for (const [sx, sz] of [[1, -1], [1, 1], [-1, 1], [-1, -1]]) {
+      const ux = sx / Math.SQRT2, uz = sz / Math.SQRT2, front = sx === 1 && sz === -1;
+      const pt = (r: number, y: number, s = 0): [number, number, number] => [ux * r - uz * s, y, uz * r + ux * s];
+      beam(pt(0.9, 1.32), pt(2.2, 0.2), 0.08, silver);
+      beam(pt(0.92, 1.3), pt(1.5, 0.8), 0.13, goldPale);
+      for (const s of [-0.45, 0.45]) beam(pt(0.85, 0.62, s), pt(1.75, 0.6), 0.05, silver);
+      beam(pt(0.9, 0.95), pt(1.75, 0.6), 0.05, steel);
+      const [fx, , fz] = pt(2.3, 0);
+      ngon(0.24, 0.06, silver, fx, 0.03, fz).box(0.12, 0.12, 0.12, steel, ...pt(2.24, 0.15));
+      ngon(0.18, 0.04, steel, fx, 0.08, fz);
+      if (!front) beam(pt(2.4, 0.04, 0.1), pt(2.85, 0.03, 0.4), 0.025, silver);
+      else {
+        // the ladder down the front leg, and the porch at the hatch at its top
+        for (const s of [-0.17, 0.17]) beam(pt(1.0, 1.42, s), pt(2.06, 0.5, s), 0.04, silver);
+        for (let i = 1; i <= 8; i++) {
+          const t = i / 9, r = 1.0 + 1.06 * t, y = 1.42 - 0.92 * t;
+          beam(pt(r, y, -0.17), pt(r, y, 0.17), 0.035, silver);
+        }
+        beam(pt(0.72, 1.47), pt(1.18, 1.47), 0.04, goldPale, 0.56);
+        for (const s of [-0.27, 0.27]) beam(pt(1.16, 1.47, s), pt(1.16, 1.78, s), 0.03, silver);
+        beam(pt(1.16, 1.78, -0.27), pt(1.16, 1.78, 0.27), 0.03, silver);
+      }
+    }
+    // the ascent stage, turned to face the flag: the midsection with its tanks, the cabin on it, the slanted front
+    // with the two triangular windows over the hatch, the cheeks, the aft equipment bay, the docking tunnel on top
+    const AY = 1.475, CAB = LT - 0.03;
+    props.at(lx, 0, lz, (3 * Math.PI) / 4);
+    props.box(1.36, 0.6, 1.05, ascGrey, 0, AY + 0.3, -0.05);
+    props.box(1.12, CAB - (AY + 0.58), 0.9, ascLight, 0, (CAB + AY + 0.58) / 2, 0.05);
+    for (const side of [-1, 1]) {
+      props.box(0.12, 0.62, 0.8, ascLight, side * 0.68, 1.95, 0.12, 0, side * 0.2);
+      props.box(0.32, 0.42, 0.42, ascGrey, side * 0.78, 1.72, -0.18).box(0.32, 0.42, 0.42, ascGrey, side * 0.78, 1.72, -0.18, Q / 2);
+    }
+    const fa = [0, AY + 0.05, 0.66], fb = [0, CAB - 0.06, 0.5];
+    beam(fa, fb, 0.08, ascLight, 1.05);
+    /** a point on the slanted front, s along it (0 at the foot), `out` in front of its middle */
+    const onFront = (s: number, out: number, x = 0): [number, number, number] => {
+      const dy = fb[1] - fa[1], dz = fb[2] - fa[2], len = Math.hypot(dy, dz);
+      return [x, fa[1] + dy * s + (-dz / len) * out, fa[2] + dz * s + (dy / len) * out];
+    };
+    beam(onFront(0.45, 0.042), onFront(0.92, 0.042), 0.012, black, 0.92);
+    for (const sx of [-1, 1])
+      for (let i = 0; i < 4; i++) {
+        const w = 0.34 - i * 0.08, x = sx * (0.07 + w / 2);
+        beam(onFront(0.5 + i * 0.1, 0.05, x), onFront(0.6 + i * 0.1, 0.05, x), 0.012, glass, w);
+      }
+    beam(onFront(0.1, 0.045), onFront(0.38, 0.045), 0.014, ascGrey, 0.38);
+    props.box(0.12, 0.04, 0.04, dark, ...onFront(0.25, 0.07, 0.1));
+    props.box(1.16, 0.5, 0.3, dark, 0, 1.98, -0.72);
+    for (let i = 0; i < 5; i++) props.box(0.04, 0.46, 0.33, white, -0.46 + i * 0.23, 1.98, -0.72);
+    ngon(0.26, 0.08, ascGrey, 0, CAB + 0.01, 0);
+    ngon(0.15, 0.02, dark, 0, CAB + 0.055, 0);
+    // the thruster quads at the four corners: a housing on a strut, nozzles up, down and out
+    for (const [qx, qz] of [[0.84, 0.55], [-0.84, 0.55], [0.84, -0.6], [-0.84, -0.6]]) {
+      const y = 2.12;
+      beam([qx * 0.72, y, qz * 0.72], [qx, y, qz], 0.05, silver);
+      props.box(0.15, 0.15, 0.15, ascGrey, qx, y, qz).box(0.18, 0.02, 0.18, goldPale, qx, y + 0.085, qz);
+      props.box(0.06, 0.12, 0.06, dark, qx, y + 0.15, qz).box(0.06, 0.12, 0.06, dark, qx, y - 0.13, qz);
+      props.box(0.12, 0.06, 0.06, dark, qx + Math.sign(qx) * 0.13, y, qz).box(0.06, 0.06, 0.12, dark, qx, y, qz + Math.sign(qz) * 0.13);
+    }
+    // the antennas: the steerable dish on its boom at the back (looking at the Earth, in this frame turned with the
+    // stage: see the yaw), the rendezvous radar's small dish over the windows, two thin rods; the tracking light
+    {
+      const back = [0.48, CAB, -0.36], top = [0.62, CAB + 0.3, -0.42];
+      beam(back, top, 0.04, silver);
+      // (the frame is turned by 3/4 of a half turn: a dish that looks at the Earth is tipped against that)
+      const yaw = dishYaw - (3 * Math.PI) / 4, tilt = dishTilt, r = 0.2;
+      props.box(2 * r, 0.03, 1.2 * r, white, top[0], top[1] + 0.06, top[2], yaw, tilt).box(1.2 * r, 0.03, 2 * r, white, top[0], top[1] + 0.06, top[2], yaw, tilt).box(1.42 * r, 0.03, 1.42 * r, white, top[0], top[1] + 0.06, top[2], yaw, tilt);
+      const n = facing(yaw, tilt);
+      props.box(0.05, 0.05, 0.05, dark, top[0] + n[0] * 0.14, top[1] + 0.06 + n[1] * 0.14, top[2] + n[2] * 0.14);
+      beam([-0.3, CAB, 0.32], [-0.3, CAB + 0.12, 0.32], 0.04, silver);
+      props.box(0.24, 0.03, 0.24, white, -0.3, CAB + 0.15, 0.36, 0, -0.5).box(0.05, 0.05, 0.05, dark, -0.3, CAB + 0.2, 0.42);
+      for (const sx of [-1, 1]) beam([sx * 0.42, CAB, -0.3], [sx * 0.7, CAB + 0.42, -0.5], 0.022, silver);
+      props.box(0.07, 0.07, 0.07, strobe(0xffffff, 1.6, 0.2), 0, CAB - 0.08, 0.57);
+    }
+
+    // ---- the flag beside the lander: a pole with a bar across its top holding the flag out (it does not wave: there
+    // is no air), red and white stripes, the blue corner with white stars; a little rumpled where the bar stuck
+    {
+      const fx = MOON.flag.x, fz = MOON.flag.z, top = 1.96, fw = 0.96, fh = 0.62, rh = fh / 7, seg = fw / 4;
+      const red = lambert(0xc8283a), stripeWhite = lambert(0xf2f2f0), blue = lambert(0x22337a);
+      props.at(fx, 0, fz);
+      props.box(0.22, 0.05, 0.22, rocks[0], 0, 0.025, 0, 0.4).box(0.05, 2.02, 0.05, silver, 0, 1.01, 0).box(1.0, 0.035, 0.035, silver, 0.5, top + 0.02, 0);
+      const ruck = [0, 0.03, -0.006, 0.022];
+      for (let j = 0; j < 4; j++) {
+        const x = 0.04 + seg * (j + 0.5), z = ruck[j];
+        for (let i = 0; i < 7; i++) props.box(seg + 0.004, rh, 0.025, i % 2 ? stripeWhite : red, x, top - (i + 0.5) * rh, z);
+        if (j < 2) {
+          props.box(seg, 4 * rh, 0.035, blue, x, top - 2 * rh, z);
+          for (let c = 0; c < 2; c++) for (let r = 0; r < 3; r++) props.box(0.032, 0.032, 0.045, stripeWhite, x - seg / 4 + c * (seg / 2), top - 0.07 - r * 0.11, z);
+        }
+      }
+    }
+
+    // ---- the lunar rover on its block, nose north: a low chassis on four wire-mesh wheels under their fenders, two
+    // seats with the control console between them, the battery and electronics up front with the TV camera and the
+    // umbrella antenna on its mast looking at the Earth, the tool pallet at the back
+    {
+      const R = MOON.rover, rx = (R.x0 + R.x1 + 1) / 2, rz = (R.z0 + R.z1 + 1) / 2, RT = topOver(R);
+      const mesh = lambert(0x8e8574), fender = lambert(0xd8d4c8), webbing = lambert(0x5a6b85), console_ = lambert(0x6a6e76);
+      props.at(rx, 0, rz);
+      props.box(0.86, 0.1, 2.2, silver, 0, 0.36, 0).box(0.8, 0.04, 1.2, steel, 0, 0.43, 0);
+      for (const sx of [-1, 1]) props.box(0.06, 0.08, 2.4, steel, sx * 0.45, 0.36, 0);
+      for (const sx of [-1, 1])
+        for (const wz of [-0.92, 0.92]) {
+          const wx = sx * 0.72, wy = 0.27;
+          // (an octagon on its edge, the axle across: bands turned in the wheel's plane, see ngon)
+          for (let k = 0; k < 4; k++) props.box(0.52, 0.52 * Math.tan(Math.PI / 8), 0.2, mesh, wx, wy, wz, Q, (k * Math.PI) / 4).box(0.34, 0.34 * Math.tan(Math.PI / 8), 0.22, black, wx, wy, wz, Q, (k * Math.PI) / 4);
+          props.box(0.26, 0.1, 0.1, silver, wx, wy, wz);
+          for (let k = 0; k < 8; k++) {
+            const t = (k * Math.PI) / 4 + Math.PI / 8;
+            props.box(0.22, 0.045, 0.06, silver, wx, wy + Math.sin(t) * 0.255, wz + Math.cos(t) * 0.255, 0, 0);
+          }
+          props.box(0.27, 0.03, 0.46, fender, wx, 0.6, wz);
+          for (const e of [-1, 1]) beam([wx, 0.6, wz + e * 0.23], [wx, 0.47, wz + e * 0.36], 0.03, fender, 0.27);
+          beam([sx * 0.45, 0.4, wz], [wx, wy, wz], 0.05, steel);
+        }
+      for (const sx of [-0.24, 0.24]) {
+        props.box(0.38, 0.05, 0.36, webbing, sx, 0.5, 0.0).box(0.38, 0.2, 0.04, webbing, sx, RT - 0.11, 0.2);
+        for (const e of [-0.19, 0.19]) props.box(0.03, 0.26, 0.03, silver, sx + e, RT - 0.14, 0.2).box(0.03, 0.03, 0.38, silver, sx + e, 0.53, 0.01);
+        props.box(0.3, 0.03, 0.12, steel, sx, 0.47, -0.36);
+      }
+      props.box(0.06, 0.2, 0.06, silver, 0, 0.52, -0.45).box(0.36, 0.14, 0.08, console_, 0, RT - 0.07, -0.47);
+      for (let i = 0; i < 3; i++) props.box(0.05, 0.035, 0.02, glowMat([0xffb020, 0x5dff8a, 0xff5a3a][i], 0.7), -0.1 + i * 0.1, RT - 0.06, -0.425);
+      props.box(0.04, 0.12, 0.04, dark, 0, 0.53, -0.27).box(0.12, 0.03, 0.03, dark, 0, 0.6, -0.27);
+      props.box(0.7, 0.16, 0.34, ascGrey, 0, 0.49, -0.85);
+      for (const sx of [-0.18, 0.18]) props.box(0.32, 0.02, 0.3, white, sx, 0.58, -0.85);
+      // the TV camera on its post at the front right, the helix antenna by it
+      beam([0.3, 0.57, -0.95], [0.3, 0.92, -0.95], 0.04, silver);
+      props.box(0.16, 0.14, 0.28, white, 0.3, 0.99, -0.98).box(0.09, 0.09, 0.06, black, 0.3, 0.99, -1.14).box(0.06, 0.06, 0.02, glass, 0.3, 0.99, -1.17);
+      beam([0.42, 0.57, -0.62], [0.5, 1.2, -0.56], 0.025, silver);
+      for (let i = 0; i < 4; i++) props.box(0.06, 0.02, 0.06, steel, 0.43 + i * 0.016, 0.72 + i * 0.13, -0.61 + i * 0.01);
+      // the umbrella antenna on its mast at the front left
+      beam([-0.3, 0.57, -0.72], [-0.3, 1.28, -0.72], 0.04, silver);
+      dish(-0.3, 1.32, -0.72, 0.36, lambert(0xeef0f2));
+      // the pallet at the back: a tool rack, sample bags, the scoop's handle
+      props.box(0.7, 0.18, 0.38, steel, 0, 0.5, 0.88).box(0.16, 0.12, 0.14, white, -0.2, 0.65, 0.88).box(0.14, 0.1, 0.12, goldPale, 0.05, 0.64, 0.92);
+      beam([0.22, 0.56, 0.8], [0.3, 0.95, 1.05], 0.03, silver);
+    }
+
+    // ---- the crashed saucer in its crater: a silver disc tipped about 17 degrees, its leading edge dug into the dust
+    // with a heap of it pushed up, the glass dome cracked, a breach in its hull sparking, the lights round its rim
+    // blinking weakly or dead, green goo leaking out. The disc is a group of its own (it is tipped as a whole).
+    {
+      const S = MOON.wreck, sx0 = (S.x0 + S.x1 + 1) / 2, sz0 = (S.z0 + S.z1 + 1) / 2, ST = topOver(S);
+      const hull = lambert(0xc9ced6), hullLight = lambert(0xdfe3ea), hullDark = lambert(0x9aa0a8), seam = lambert(0x5a5f68), dead = lambert(0x3a403c), crack = lambert(0xe8fff4);
+      const dome = new THREE.MeshStandardMaterial({ color: 0x8fe8c8, emissive: 0x1a5a40, emissiveIntensity: 0.3, roughness: 0.1, transparent: true, opacity: 0.34, depthWrite: false });
+      const goo = glowMat(0x5dff6a, 1);
+      breathers.push(goo);
+      const TIP = 0.3, YAW = 0.7, DOME_TOP = 0.8;
+      // (the dome's top is the block's top: whoever jumps up stands on it)
+      const cy = ST - DOME_TOP * Math.cos(TIP);
+      const outer = new THREE.Group(), inner = new THREE.Group();
+      outer.position.set(sx0, cy, sz0);
+      outer.rotation.y = YAW;
+      inner.rotation.z = TIP;
+      outer.add(inner);
+      group.add(outer);
+      const sp = new PropBuilder();
+      sp.at(0, 0, 0);
+      ngon(1.45, 0.14, hull, 0, 0, 0, 4, sp);
+      ngon(1.48, 0.04, seam, 0, 0, 0, 4, sp);
+      ngon(1.15, 0.12, hullLight, 0, 0.12, 0, 4, sp);
+      ngon(0.82, 0.12, hull, 0, 0.22, 0, 4, sp);
+      ngon(1.15, 0.12, hullDark, 0, -0.12, 0, 4, sp);
+      ngon(0.78, 0.12, hullDark, 0, -0.22, 0, 4, sp);
+      ngon(0.42, 0.1, flicker(0x8a5cff, 0.5, 3), 0, -0.31, 0, 2, sp);
+      // the panel seams on its top, out from the middle
+      for (let k = 0; k < 12; k++) {
+        const t = (k / 12) * Math.PI * 2;
+        sp.box(0.32, 0.012, 0.025, seam, Math.cos(t) * 0.99, 0.185, Math.sin(t) * 0.99, -t);
+      }
+      // the lights round the rim: some blink weakly and slowly, some buzz, some are dead
+      for (let k = 0; k < 14; k++) {
+        const t = (k / 14) * Math.PI * 2, kind = k % 5;
+        let mat: THREE.Material;
+        if (kind === 1 || kind === 3) mat = dead;
+        else if (kind === 0) {
+          const m = glowMat(0x7dffb0, 0.7);
+          blinkers.push({ mat: m, base: 0.7, speed: 0.9 + hash(k, 3) * 0.6, phase: k * 1.7 });
+          mat = m;
+        } else mat = flicker(kind === 2 ? 0x7dffb0 : 0xffd27a, 0.6, 20 + k);
+        sp.box(0.11, 0.08, 0.11, mat, Math.cos(t) * 1.47, 0, Math.sin(t) * 1.47, -t);
+      }
+      // the dome, cracked: white lines zig-zagging over its steps, a shard broken out of it lying on the hull
+      ngon(0.6, 0.2, dome, 0, 0.36, 0, 2, sp);
+      ngon(0.48, 0.16, dome, 0, 0.54, 0, 2, sp);
+      ngon(0.32, 0.12, dome, 0, 0.68, 0, 2, sp);
+      ngon(0.16, 0.06, dome, 0, DOME_TOP - 0.03, 0, 2, sp);
+      for (const [x, y, z, len, yaw] of [[0.3, 0.466, 0.25, 0.3, 0.5], [0.42, 0.466, 0.05, 0.2, -0.7], [0.2, 0.626, 0.18, 0.24, 0.9], [0.05, 0.746, 0.1, 0.18, -0.4], [-0.25, 0.626, -0.2, 0.22, 2.2], [0.14, 0.806, 0.02, 0.12, 1.4]])
+        sp.box(len, 0.012, 0.018, crack, x, y, z, yaw);
+      sp.box(0.22, 0.03, 0.16, dome, 0.95, 0.2, -0.35, 0.8, 0.2).box(0.12, 0.03, 0.1, dome, 1.1, 0.16, -0.12, -0.4, -0.15);
+      // the alien's seat inside, empty, and its console still glowing now and then
+      sp.box(0.2, 0.24, 0.2, black, -0.12, 0.42, 0).box(0.26, 0.07, 0.12, flicker(0x5dff8a, 0.9, 11), 0.22, 0.33, 0);
+      // the breach on the high side: a dark hole, plates torn up round it, sparks
+      sp.box(0.4, 0.012, 0.3, black, 0.95, 0.186, 0.35);
+      sp.box(0.3, 0.03, 0.18, hullLight, 1.02, 0.26, 0.55, 0.4, 0.7).box(0.24, 0.03, 0.16, hull, 0.78, 0.25, 0.2, -0.6, -0.8);
+      for (let i = 0; i < 4; i++) sp.box(0.05, 0.05, 0.05, flicker(i % 2 ? 0xfff4a0 : 0x9ffcff, 2.2, 40 + i * 7), 0.85 + hash(i, 1) * 0.25, 0.24 + hash(i, 2) * 0.16, 0.25 + hash(i, 3) * 0.25);
+      sp.box(0.18, 0.04, 0.14, goo, 0.92, 0.2, 0.42);
+      sp.build(inner);
+      // (its place in the decoration's frame, for whoever reads its corners before the first frame is drawn)
+      outer.updateMatrixWorld(true);
+      // (in the world's frame from here: the disc's low edge, and the way it came skidding in from)
+      const lowX = sx0 - Math.cos(YAW) * 1.3, lowZ = sz0 + Math.sin(YAW) * 1.3, tanX = Math.sin(YAW), tanZ = Math.cos(YAW);
+      props.at(0, 0, 0);
+      // the heap of dust its edge pushed up as it dug in
+      for (let i = 0; i < 9; i++) {
+        const s = (i - 4) * 0.26, h = hash(i, 17), out = 0.15 + h * 0.3;
+        const x = lowX + tanX * s - Math.cos(YAW) * out, z = lowZ + tanZ * s + Math.sin(YAW) * out;
+        const hh = 0.16 + Math.max(0, 1 - Math.abs(s) / 1.2) * 0.2;
+        props.box(0.4 + h * 0.3, hh, 0.35 + h * 0.2, rocks[i % 4], x, hh / 2 - 0.04, z, h * 3);
+      }
+      // green goo leaking out under it, in puddles
+      for (let i = 0; i < 4; i++) {
+        const s = (hash(i, 23) - 0.5) * 2.2, out = 0.7 + hash(i, 29) * 0.7;
+        const x = lowX + tanX * s - Math.cos(YAW) * out, z = lowZ + tanZ * s + Math.sin(YAW) * out;
+        if (ground(x, z)) props.box(0.36 + hash(i, 31) * 0.3, 0.025, 0.28 + hash(i, 37) * 0.25, goo, x, 0.015, z, hash(i, 41) * 3);
+      }
+      // the furrow it ploughed, back the other way: a dark trough with pale dust thrown up on either side
+      for (let d = 1.75; d < 6.5; d += 0.3) {
+        const x = sx0 + Math.cos(YAW) * d, z = sz0 - Math.sin(YAW) * d, w = 1.1 - d * 0.1;
+        if (!ground(x, z)) continue;
+        decals.rect(x, z, w, 0.32, 0x3e4046, -YAW + Q);
+        for (const e of [-1, 1]) if (ground(x + tanX * e * w * 0.6, z + tanZ * e * w * 0.6)) decals.rect(x + tanX * e * w * 0.6, z + tanZ * e * w * 0.6, 0.18, 0.3, 0xb4b6bb, -YAW + Q);
+      }
+      // hull plates thrown off and strewn round it, and a broken strut
+      for (let i = 0, placed = 0; i < 24 && placed < 8; i++) {
+        const a = hash(i, 47) * Math.PI * 2, r = 2.1 + hash(i, 53) * 1.8, x = sx0 + Math.cos(a) * r, z = sz0 + Math.sin(a) * r;
+        if (!ground(x, z) || !clear(Math.floor(x), Math.floor(z))) continue;
+        placed++;
+        const h = hash(i, 59);
+        props.box(0.35 + h * 0.35, 0.035, 0.25 + h * 0.2, [hull, hullLight, hullDark][i % 3], x, 0.05, z, a * 2, (h - 0.5) * 0.3);
+        if (i % 3 === 0) props.box(0.08, 0.06, 0.08, dead, x + 0.1, 0.09, z);
+        if (i % 4 === 1) beam([x - 0.3, 0.04, z + 0.2], [x + 0.25, 0.14, z - 0.15], 0.05, seam);
+      }
+    }
+
+    // ---- the astronauts' boot prints: a loop round the lander, out to the flag and round it, over to the rover and
+    // to the instruments: pairs of soles with their heels, stepping along
+    const prints = (path: number[][], seed: number) => {
+      for (let i = 0; i + 1 < path.length; i++) {
+        const [ax, az] = path[i], [bx, bz] = path[i + 1], len = Math.hypot(bx - ax, bz - az);
+        const dx = (bx - ax) / len, dz = (bz - az) / len, yaw = Math.atan2(-dx, dz);
+        for (let d = 0, n = 0; d < len; d += 0.3, n++) {
+          const side = n % 2 ? 1 : -1, j = hash(seed + i, n) - 0.5;
+          const x = ax + dx * d - dz * side * 0.08 + j * 0.04, z = az + dz * d + dx * side * 0.08;
+          if (!ground(x, z)) continue;
+          const c = j > 0 ? 0x4a4c52 : 0x55575d;
+          decals.rect(x + dx * 0.035, z + dz * 0.035, 0.085, 0.11, c, yaw + j * 0.3).rect(x - dx * 0.075, z - dz * 0.075, 0.075, 0.055, c, yaw + j * 0.3);
+        }
+      }
+    };
+    const ring = (cx: number, cz: number, r: number, n: number, from = 0, to = Math.PI * 2) => Array.from({ length: n + 1 }, (_, i) => {
+      const a = from + ((to - from) * i) / n;
+      return [cx + Math.cos(a) * r * (1 + 0.06 * Math.sin(a * 3)), cz + Math.sin(a) * r];
+    });
+    const ladderFoot = [lx + 1.95, lz - 1.95];
+    prints(ring(lx, lz, 2.85, 28), 1);
+    prints([ladderFoot, [MOON.flag.x - 0.3, MOON.flag.z + 0.5]], 2);
+    prints(ring(MOON.flag.x + 0.3, MOON.flag.z, 0.85, 10, Q, Q + Math.PI * 1.8), 3);
+    prints([[lx + 2.7, lz + 0.8], [MOON.rover.x0 - 0.5, MOON.rover.z0 + 0.8], [MOON.rover.x0 - 0.4, MOON.rover.z1 + 0.6]], 4);
+
+    // ---- the instruments they set out on free ground near the lander: a seismometer under its foil with its solar
+    // wings and the central station it reports to, the laser reflector looking at the Earth, the solar wind sail
+    const spots: { x: number; z: number }[] = [];
+    {
+      const cand: { tx: number; tz: number; h: number }[] = [];
+      for (let tz = L.z0 - 6; tz <= L.z1 + 6; tz++)
+        for (let tx = L.x0 - 6; tx <= L.x1 + 6; tx++) {
+          const d = Math.hypot(tx + 0.5 - lx, tz + 0.5 - lz);
+          if (d < 3.6 || d > 6.5 || Math.hypot(tx + 0.5 - MOON.flag.x, tz + 0.5 - MOON.flag.z) < 2 || nearProp(tx, tz, 1)) continue;
+          let ok = clear(tx, tz) && !onLadder(tx, tz);
+          for (let oz = -1; oz <= 1 && ok; oz++) for (let ox = -1; ox <= 1 && ok; ox++) ok = isFloor(tx + ox, tz + oz) && free({ tx: tx + ox, tz: tz + oz });
+          if (ok) cand.push({ tx, tz, h: hash(tx * 3, tz * 5) });
+        }
+      cand.sort((a, b) => a.h - b.h);
+      for (const c of cand) if (spots.length < 3 && spots.every(s => Math.hypot(s.x - c.tx - 0.5, s.z - c.tz - 0.5) > 2.4)) spots.push({ x: c.tx + 0.5, z: c.tz + 0.5 });
+    }
+    spots.forEach((s, i) => {
+      const dx = s.x - lx, dz = s.z - lz, d = Math.hypot(dx, dz);
+      prints([[lx + (dx / d) * 2.85, lz + (dz / d) * 2.85], [s.x - (dx / d) * 0.7, s.z - (dz / d) * 0.7]], 10 + i);
+      props.at(s.x, 0, s.z);
+      if (i === 0) {
+        // the seismometer: a drum under a foil skirt, its two solar wings with their cells; the station beside it
+        ngon(0.32, 0.03, goldPale, 0, 0.015, 0).box(0.44, 0.03, 0.44, silver, 0, 0.04, 0, 0.3);
+        ngon(0.14, 0.3, lambert(0xd8d8d0), 0, 0.2, 0).box(0.2, 0.05, 0.2, dark, 0, 0.375, 0);
+        for (const e of [-1, 1]) {
+          // (each wing tipped down outward a little; its cell lines lie on it)
+          const t = -e * 0.25, ux = Math.cos(t), uy = Math.sin(t), nx = -Math.sin(t), ny = Math.cos(t), cx = e * 0.42, cy = 0.3;
+          props.box(0.5, 0.03, 0.34, cells, cx, cy, 0, 0, t).box(0.02, 0.06, 0.34, silver, e * 0.17, 0.29, 0);
+          props.box(0.5, 0.03, 0.02, cellLines, cx + nx * 0.006, cy + ny * 0.006, 0, 0, t);
+          for (const g of [-0.125, 0, 0.125]) props.box(0.02, 0.03, 0.34, cellLines, cx + ux * g + nx * 0.006, cy + uy * g + ny * 0.006, 0, 0, t);
+        }
+        props.box(0.44, 0.24, 0.3, white, 0.05, 0.12, 0.75).box(0.5, 0.03, 0.36, silver, 0.05, 0.42, 0.75).box(0.03, 0.18, 0.03, silver, -0.15, 0.32, 0.88).box(0.03, 0.18, 0.03, silver, 0.25, 0.32, 0.88);
+        props.box(0.05, 0.05, 0.02, blink(0x5dff8a, 1.4, i), 0.15, 0.16, 0.91);
+        beam([0.05, 0.42, 0.75], [0.05 - earthX * 0.15, 0.85, 0.75 - earthZ * 0.15], 0.03, silver);
+        for (let k = 0; k < 4; k++) props.box(0.08, 0.02, 0.08, steel, 0.05 - earthX * (0.04 + k * 0.035), 0.55 + k * 0.08, 0.75 - earthZ * (0.04 + k * 0.035));
+        decals.rect(s.x + 0.02, s.z + 0.4, 0.03, 0.62, 0x3a3c42);
+      } else if (i === 1) {
+        // the laser reflector: a tilted panel full of little glowing prisms, on its base and its struts
+        const shine = glowMat(0x9fe0ff, 1);
+        breathers.push(shine);
+        const tilt = 0.75, cy = 0.32, u = [Math.cos(tilt) * Math.cos(dishYaw), Math.sin(tilt), -Math.cos(tilt) * Math.sin(dishYaw)], v = [Math.sin(dishYaw), 0, Math.cos(dishYaw)], n = facing(dishYaw, tilt);
+        props.box(0.8, 0.08, 0.6, silver, 0, 0.04, 0).box(0.82, 0.02, 0.62, goldPale, 0, 0.09, 0);
+        for (const e of [-1, 1]) beam([v[0] * e * 0.2 - n[0] * 0.05, 0.1, v[2] * e * 0.2 - n[2] * 0.05], [v[0] * e * 0.2 - n[0] * 0.03, cy - n[1] * 0.03, v[2] * e * 0.2 - n[2] * 0.03], 0.04, steel);
+        props.box(0.7, 0.05, 0.52, ascGrey, 0, cy, 0, dishYaw, tilt);
+        for (let a = 0; a < 6; a++)
+          for (let b = 0; b < 4; b++) {
+            const ou = -0.27 + a * 0.108, ov = -0.18 + b * 0.12;
+            props.box(0.075, 0.02, 0.075, shine, u[0] * ou + v[0] * ov + n[0] * 0.03, cy + u[1] * ou + n[1] * 0.03, u[2] * ou + v[2] * ov + n[2] * 0.03, dishYaw, tilt);
+          }
+      } else {
+        // the solar wind sail: a foil sheet hung from a bar on a pole, to catch what the Sun blows out
+        props.box(0.04, 1.35, 0.04, silver, 0, 0.675, 0).box(0.46, 0.04, 0.04, silver, 0, 1.33, 0).box(0.42, 0.82, 0.015, lambert(0xeeeee6), 0, 0.9, 0.03);
+        props.box(0.14, 0.04, 0.14, steel, 0, 0.02, 0);
+      }
+    });
+
+    // ---- rocks along the boulders: grey stones in heaps, a slab, a patch of orange soil, now and then a lost tool
+    // or a shard of something green and not from here
+    /** one glowing material for every crystal shard (they breathe together) */
+    let shardMat: THREE.MeshStandardMaterial | null = null;
+    const bagWhite = lambert(0xeeeee6);
+    for (const s of edgeSpots(0.3, 23)) {
+      if (nearProp(s.tx, s.tz, 1) || Math.hypot(s.x - MOON.flag.x, s.z - MOON.flag.z) < 1.4) continue;
+      props.at(s.x, 0, s.z, s.yaw, AGAINST_WALL);
+      const k = Math.floor(s.r * 6), h = hash(s.tx * 5, s.tz * 3);
+      if (k <= 2) {
+        const n = 2 + Math.floor(h * 3);
+        for (let i = 0; i < n; i++) {
+          const q = hash(s.tx + i * 3, s.tz - i), w = 0.16 + q * 0.28;
+          const rh = w * (0.5 + q * 0.4);
+          props.box(w, rh, w * (0.8 + q * 0.3), rocks[(i + k) % 4], (q - 0.5) * 0.5, rh / 2 - 0.03, -0.1 + hash(i, s.tz) * 0.25, q * 3, (q - 0.5) * 0.2);
+        }
+      } else if (k === 3) {
+        props.box(0.7, 0.12, 0.45, rocks[1], 0, 0.04, -0.05, h, 0.12).box(0.18, 0.14, 0.16, rocks[2], 0.25, 0.07, 0.2, h * 2);
+        if (ground(s.x, s.z)) decals.rect(s.x + Math.sin(s.yaw) * 0.25, s.z + Math.cos(s.yaw) * 0.25, 0.5, 0.35, 0xc97a3a, h * 3).rect(s.x + Math.sin(s.yaw) * 0.32, s.z + Math.cos(s.yaw) * 0.32, 0.3, 0.22, 0xe09a4a, h * 3 + 0.5);
+      } else if (k === 4) {
+        props.box(0.5, 0.34, 0.42, rocks[3], 0, 0.15, -0.05, h * 2, 0.1).box(0.3, 0.16, 0.24, rocks[0], 0.05, 0.36, -0.08, h * 3);
+      } else if (h > 0.55) {
+        // a shard of glowing green crystal: what fell out of the saucer, flung far
+        if (!shardMat) breathers.push((shardMat = glowMat(0x6dff7a, 0.9)));
+        const shard = shardMat!;
+        props.box(0.12, 0.42, 0.12, shard, 0, 0.18, 0, 0.4, 0.25).box(0.08, 0.26, 0.08, shard, 0.12, 0.1, 0.06, 1.2, -0.4).box(0.3, 0.06, 0.26, rocks[1], 0, 0.03, 0);
+      } else {
+        // a hammer and a sample bag the astronauts left behind
+        props.box(0.34, 0.03, 0.03, silver, 0, 0.03, 0, 0.6).box(0.06, 0.06, 0.12, steel, 0.14, 0.04, -0.1, 0.6).box(0.18, 0.12, 0.14, bagWhite, -0.2, 0.06, 0.15, 0.3).box(0.18, 0.02, 0.14, dark, -0.2, 0.13, 0.15, 0.3);
+      }
+    }
+
+    // ---- a radio mast or two on top of a boulder: a lattice mast on guy wires, a little dish at the Earth, a solar
+    // panel and its box at the foot, the red light blinking at the top. (A boulder is two by two tiles: no tile of
+    // it has walls on all four sides, so topSpots never finds one; the masts stand in the middle of a whole one)
+    {
+      const tops: { x: number; z: number; y: number; h: number }[] = [];
+      for (const c of ctx.wallTiles) {
+        const { tx, tz } = c;
+        if (onBorder(tx, tz) || onBorder(tx + 1, tz + 1) || nearProp(tx, tz, 2) || isWall(tx - 1, tz) || isWall(tx, tz - 1)) continue;
+        if (!isWall(tx + 1, tz) || !isWall(tx, tz + 1) || !isWall(tx + 1, tz + 1) || isWall(tx + 2, tz) || isWall(tx, tz + 2)) continue;
+        if (!free({ tx: tx + 1, tz }) || !free({ tx, tz: tz + 1 }) || !free({ tx: tx + 1, tz: tz + 1 })) continue;
+        const y = wallTopY(tx, tz);
+        if (wallTopY(tx + 1, tz) !== y || wallTopY(tx, tz + 1) !== y || wallTopY(tx + 1, tz + 1) !== y) continue;
+        tops.push({ x: tx + 1, z: tz + 1, y, h: hash(tx * 11, tz * 13) });
+      }
+      tops.sort((a, b) => a.h - b.h);
+      const masts: typeof tops = [];
+      for (const t of tops) if (masts.length < 2 && masts.every(m => Math.hypot(m.x - t.x, m.z - t.z) > 20)) masts.push(t);
+      masts.forEach((m, i) => {
+        const H = 2.3;
+        props.at(m.x, m.y, m.z, m.h * Math.PI);
+        for (let k = 0; k < 3; k++) {
+          const a = (k / 3) * Math.PI * 2;
+          beam([Math.cos(a) * 0.45, 0.02, Math.sin(a) * 0.45], [Math.cos(a) * 0.08, 0.5, Math.sin(a) * 0.08], 0.05, steel);
+          beam([Math.cos(a) * 0.08, 0.3, Math.sin(a) * 0.08], [Math.cos(a) * 0.08, H, Math.sin(a) * 0.08], 0.035, silver);
+          beam([Math.cos(a + 0.5) * 0.85, 0.02, Math.sin(a + 0.5) * 0.85], [0, H * 0.7, 0], 0.012, steel);
+        }
+        for (let y = 0.45; y < H - 0.1; y += 0.3) for (let k = 0; k < 3; k++) {
+          const a0 = (k / 3) * Math.PI * 2, a1 = ((k + 1) / 3) * Math.PI * 2;
+          beam([Math.cos(a0) * 0.08, y, Math.sin(a0) * 0.08], [Math.cos(a1) * 0.08, y + 0.15, Math.sin(a1) * 0.08], 0.02, silver);
+        }
+        props.box(0.12, 0.08, 0.12, dark, 0, H + 0.02, 0).box(0.1, 0.1, 0.1, blink(0xff2a2a, 2.2, i * 1.3), 0, H + 0.11, 0).box(0.02, 0.4, 0.02, silver, 0.03, H + 0.35, 0);
+        props.box(0.28, 0.24, 0.2, white, 0.4, 0.12, -0.3).box(0.04, 0.04, 0.02, blink(0x5dff8a, 1.1, i), 0.5, 0.18, -0.19);
+        props.box(0.5, 0.03, 0.34, cells, -0.45, 0.32, 0.1, 0, 0.45).box(0.04, 0.3, 0.04, steel, -0.45, 0.15, 0.1);
+      });
+      // (the dishes in the world's frame: the mast's own is turned)
+      for (const m of masts) {
+        props.at(m.x, m.y, m.z);
+        beam([-earthX * 0.06, 1.55, -earthZ * 0.06], [-earthX * 0.3, 1.55, -earthZ * 0.3], 0.03, silver);
+        dish(-earthX * 0.32, 1.55, -earthZ * 0.32, 0.2, white);
       }
     }
   }

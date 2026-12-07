@@ -695,7 +695,7 @@ export const MAX_COIN_STREAK_STEPS = 12;
 export const MAX_MAZE_STREAK_STEPS = 24;
 const SEMITONE = 1.059;
 
-const WINDUP: Partial<Record<EnemyKind, SoundId>> = { witchling: 'witchShriek', shooter: 'windup_shooter', bomber: 'windup_bomber', rammer: 'windup_rammer', teleporter: 'windup_shooter', croc: 'growl_croc', monkey: 'screech_monkey', trex: 'roar_rex' };
+const WINDUP: Partial<Record<EnemyKind, SoundId>> = { witchling: 'witchShriek', shooter: 'windup_shooter', alien: 'windup_shooter', bomber: 'windup_bomber', rammer: 'windup_rammer', teleporter: 'windup_shooter', croc: 'growl_croc', monkey: 'screech_monkey', trex: 'roar_rex' };
 
 /** how far from where a sword was swung a hit can still be its own (the longest blade, and a little more) */
 const SWORD_HIT_REACH = 4;

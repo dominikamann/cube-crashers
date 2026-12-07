@@ -237,6 +237,31 @@ const SHAPES: Partial<Record<BodyKind, Shape>> = {
   splitling: { n: [5, 5, 5], inside: (u, v, w) => round(u, v, w, 3, 1.4) },
   // a thin body under a wide head
   shooter: { n: [6, 11, 6], inside: (u, v, w) => (v > 0.15 ? round(u, (v - 0.55) / 0.45, w, 4) : Math.abs(u) < 0.6 && Math.abs(w) < 0.6), tone: (_u, v) => (v > 0.15 ? 1 : 0.8) },
+  // the Moon's astronaut: a round helmet with a gold visor on a boxy white suit, the life-support pack on its back,
+  // a dark belt (its arms, boots and antenna are parts)
+  astronaut: {
+    n: [9, 13, 8],
+    inside: (u, v, w) =>
+      v > 0.28 ? (u / 0.78) ** 2 + ((v - 0.64) / 0.37) ** 2 + ((w - 0.06) / 0.76) ** 2 <= 1 : Math.abs(u) <= 0.84 && v >= -1 && (Math.abs(w) <= 0.6 || (w < 0 && w >= -1 && v > -0.55 && Math.abs(u) <= 0.66)),
+    tone: (u, v, w) =>
+      v > 0.46 && v < 0.84 && w > 0.3 && Math.abs(u) < 0.56 ? (v > 0.72 && u < -0.2 ? [1.1, 0.95, 0.6] : [0.66, 0.44, 0.1]) : w < -0.62 ? 0.84 : Math.abs(v + 0.32) < 0.09 ? 0.55 : v > 0.28 ? 1.04 : 1,
+  },
+  // a grey-green alien: a big bald head on a thin body
+  alien: {
+    n: [8, 12, 7],
+    inside: (u, v, w) => (v > 0.05 ? (u / 0.98) ** 2 + ((v - 0.56) / 0.47) ** 2 + (w / 0.82) ** 2 <= 1 : Math.abs(u) <= 0.42 && Math.abs(w) <= 0.4),
+    tone: (_u, v, w) => (v > 0.05 ? (w > 0.5 && v < 0.3 ? 0.85 : 1.08) : 0.86),
+  },
+  // a flying saucer: a flat disc, thicker in the middle, with a dark band round its rim (the glass dome and its
+  // lights are parts)
+  ufo: {
+    n: [12, 4, 12],
+    inside: (u, v, w) => {
+      const r2 = u * u + w * w;
+      return r2 <= 1.1 && Math.abs(v) <= 0.3 + 0.75 * (1 - r2 / 1.1);
+    },
+    tone: (u, v, w) => (u * u + w * w > 0.78 ? 0.68 : v < -0.2 ? 0.8 : 1.1),
+  },
   // a ball, like a bomb, with a dark band
   bomber: { n: [8, 8, 8], inside: (u, v, w) => round(u, v, w, 2, 1.15), tone: (_u, v) => (Math.abs(v) < 0.25 ? 0.6 : 1) },
   // a heavy wedge with its head down

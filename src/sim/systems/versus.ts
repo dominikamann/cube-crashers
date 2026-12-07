@@ -112,9 +112,12 @@ export function coinOpRule(s: SimState): CoinOpRule | null {
   return s.versus?.coinop?.rule ?? null;
 }
 
-/** how long a jump lasts: longer on the moon */
+/** the map of the Moon: low gravity there, every jump as long and high as with coin-op chaos's moon rule */
+export const LOW_GRAVITY_MAPS = new Set(['moon']);
+
+/** how long a jump lasts: longer on the moon (coin-op chaos's moon rule, or the Moon itself) */
 export function jumpTicks(s: SimState): number {
-  return coinOpRule(s) === 'moon' ? Math.round(JUMP_TICKS * VERSUS.moonJump) : JUMP_TICKS;
+  return coinOpRule(s) === 'moon' || LOW_GRAVITY_MAPS.has(s.map.id) ? Math.round(JUMP_TICKS * VERSUS.moonJump) : JUMP_TICKS;
 }
 
 /** how high a jumping player's feet are: up and down again over the jump, higher on the moon */

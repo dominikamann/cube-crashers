@@ -12,6 +12,7 @@ import { createPickups } from './pickups';
 import { createLockOn } from './lock-on';
 import { createMarks } from './marks';
 import { blendTheme, THEMES, themeFor } from './theme';
+import { MOON } from '../sim/config/floor-moon';
 import { createWorld } from './world';
 import { createViewModel } from './viewmodel';
 import { createCockpit } from './cockpit';
@@ -104,16 +105,72 @@ function makeSky(): { mesh: THREE.Mesh; material: THREE.ShaderMaterial } {
     side: THREE.BackSide,
     depthWrite: false,
     fog: false,
-    uniforms: { top: { value: new THREE.Color() }, horizon: { value: new THREE.Color() } },
+    uniforms: {
+      top: { value: new THREE.Color() },
+      horizon: { value: new THREE.Color() },
+      // (in space, on the Moon: 1 draws the stars, the Milky Way and the Earth over the gradient)
+      space: { value: 0 },
+      earthDir: { value: new THREE.Vector3(0, 0.3, -1).normalize() },
+      sunDir: { value: new THREE.Vector3(0.4, 0.8, 0.3).normalize() },
+    },
     vertexShader: /* glsl */ `
       varying vec3 vDir;
       void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */ `
-      uniform vec3 top, horizon;
+      uniform vec3 top, horizon, earthDir, sunDir;
+      uniform float space;
       varying vec3 vDir;
-      void main() { gl_FragColor = vec4(mix(horizon, top, smoothstep(-0.05, 0.6, vDir.y)), 1.0); }`,
+      float hash3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+      float noise3(vec3 p) {
+        vec3 i = floor(p), f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(mix(hash3(i), hash3(i + vec3(1, 0, 0)), f.x), mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y),
+                   mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x), mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+      }
+      float fbm(vec3 p) { return 0.5 * noise3(p) + 0.25 * noise3(p * 2.03) + 0.125 * noise3(p * 4.01) + 0.0625 * noise3(p * 8.07); }
+      void main() {
+        vec3 d = normalize(vDir);
+        vec3 col = mix(horizon, top, smoothstep(-0.05, 0.6, d.y));
+        if (space > 0.0) {
+          // the stars: a point in some of the cells round the sky, of different brightness and a little colour
+          vec3 p = d * 220.0;
+          vec3 c = floor(p);
+          float h = hash3(c);
+          float star = step(0.986, h) * (1.0 - smoothstep(0.0, 0.42, length(fract(p) - 0.5))) * (0.35 + 0.65 * hash3(c + 7.0));
+          vec3 tint = mix(vec3(0.75, 0.85, 1.0), vec3(1.0, 0.9, 0.75), hash3(c + 3.0));
+          // the Milky Way: a faint band of haze and many more small stars along a great circle
+          float bd = dot(d, normalize(vec3(0.35, 0.55, 0.76))) * 4.2;
+          float band = exp(-bd * bd);
+          float haze = band * (0.55 * fbm(d * 7.0) + 0.25);
+          vec3 p2 = d * 520.0;
+          float dust = step(0.993 - 0.03 * band, hash3(floor(p2))) * (1.0 - smoothstep(0.0, 0.5, length(fract(p2) - 0.5))) * 0.5;
+          col += space * ((star * tint + dust) * smoothstep(-0.02, 0.08, d.y) + haze * vec3(0.16, 0.15, 0.22) * smoothstep(0.0, 0.2, d.y));
+          // the Earth: a big blue ball, lit from the sun's side, its night side dark, with a thin glow of air round it
+          vec3 e = normalize(earthDir);
+          float r = 0.085;
+          float a = acos(clamp(dot(d, e), -1.0, 1.0));
+          vec3 ex = normalize(cross(vec3(0.0, 1.0, 0.0), e)), ey = cross(e, ex);
+          vec2 q = vec2(dot(d, ex), dot(d, ey)) / r;
+          float q2 = dot(q, q);
+          if (q2 < 1.0 && dot(d, e) > 0.0) {
+            vec3 n = normalize(ex * q.x + ey * q.y + e * -sqrt(1.0 - q2));
+            // (turned so the land is not the same as the sky's grid; the poles are white)
+            vec3 g = vec3(n.x * 0.8 + n.z * 0.6, n.y, n.z * 0.8 - n.x * 0.6) * 2.2;
+            float land = smoothstep(0.52, 0.58, fbm(g + vec3(3.1, 1.7, 0.4)));
+            vec3 ground = mix(vec3(0.07, 0.24, 0.62), mix(vec3(0.2, 0.46, 0.18), vec3(0.62, 0.52, 0.32), smoothstep(0.5, 0.75, fbm(g * 2.3))), land);
+            ground = mix(ground, vec3(0.95), smoothstep(0.78, 0.9, abs(n.y)));
+            float cloud = smoothstep(0.5, 0.72, fbm(g * 1.7 + vec3(9.0, 0.0, 4.0)));
+            ground = mix(ground, vec3(1.0), cloud * 0.85);
+            float lit = smoothstep(-0.08, 0.25, dot(n, normalize(sunDir)));
+            vec3 earth = ground * (0.03 + 1.15 * lit) + vec3(0.25, 0.45, 1.0) * pow(1.0 - abs(dot(n, -e)), 3.0) * 0.6 * lit;
+            col = mix(col, earth, space * (1.0 - smoothstep(0.96, 1.0, q2)));
+          }
+          col += space * vec3(0.3, 0.5, 1.0) * 0.35 * exp(-max(0.0, a - r) * 90.0) * smoothstep(r * 0.9, r * 1.02, a);
+        }
+        gl_FragColor = vec4(col, 1.0);
+      }`,
   });
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(100, 24, 16), material);
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(100, 48, 32), material);
   mesh.renderOrder = -1;
   return { mesh, material };
 }
@@ -339,6 +396,14 @@ export function createRenderer(canvas: HTMLCanvasElement, map: FloorMap): GameRe
 
       sky.material.uniforms.top.value.setHex(theme.skyTop);
       sky.material.uniforms.horizon.value.setHex(theme.background);
+      // (in space: the stars and the Earth where the Moon has it, lit by the sun from where the sun light comes)
+      const inSpace = s.theme === 'moon';
+      sky.material.uniforms.space.value = inSpace ? 1 : 0;
+      if (inSpace) {
+        const { yaw, elevation } = MOON.earth;
+        sky.material.uniforms.earthDir.value.set(Math.sin(yaw) * Math.cos(elevation), Math.sin(elevation), -Math.cos(yaw) * Math.cos(elevation));
+        sky.material.uniforms.sunDir.value.copy(sun.position).sub(sun.target.position).normalize();
+      }
       const fog = scene.fog as THREE.Fog;
       fog.color.setHex(theme.background);
       fog.near = theme.fogNear;
