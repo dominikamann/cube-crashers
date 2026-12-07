@@ -41,6 +41,7 @@ import { placeStartKarts } from './vehicles';
 import { placeHiddenHeart } from './heart';
 import { planWildBoss, releaseWildBoss } from './wild-boss';
 import { HORDE_COMPS, hordeMembers, MOON_COMPS, spawnHorde, type HordeComp } from './hordes';
+import { startLook } from './daytime';
 import { spreadWitchlings } from './witch';
 
 const eliteBonus = (s: SimState) => floorDef(s.map.id)?.eliteBonus ?? 0;
@@ -138,7 +139,7 @@ export function setupFloor(s: SimState): void {
     placeStartCrates(s);
     placeStartKarts(s);
     s.nextPowerupAt = s.tick + POWERUP.firstTicks;
-    s.look = 'day';
+    startLook(s);
     return;
   }
   // Boss Rush: every floor is a boss fight, whatever map it is on
@@ -165,7 +166,8 @@ export function setupFloor(s: SimState): void {
     placeStartCrates(s, rushBoss ? undefined : DIFFICULTY[s.difficulty].crates.start);
     placeStartKarts(s);
     s.nextPowerupAt = s.tick + POWERUP.firstTicks;
-    s.look = rushBoss === 'dominik' ? 'night' : 'day';
+    // (Angry Dominik comes at night, in a thunderstorm)
+    startLook(s, rushBoss === 'dominik' ? 'night' : undefined);
     return;
   }
   const spots = shuffled(s, s.map.nestSpots).slice(0, NESTS_PER_FLOOR);
@@ -181,7 +183,7 @@ export function setupFloor(s: SimState): void {
   for (const n of s.nests) spawnHorde(s, besideNest(s, n), roamingComp(s, GUARD_FACTOR));
   const far = shuffled(s, s.map.waypoints.filter(w => dist(w, s.map.spawn) > START_CLEAR_RADIUS + 3));
   for (const w of far.slice(0, ROAMING_HORDES)) spawnHorde(s, w, roamingComp(s), { eliteChance: 0.25 + eliteBonus(s) });
-  s.look = s.theme === 'neon' ? 'night' : 'day';
+  startLook(s);
   s.eliteCrates = DIFFICULTY[s.difficulty].crates.elites;
   placeStartCrates(s, DIFFICULTY[s.difficulty].crates.start);
   placeStartKarts(s);
@@ -380,5 +382,6 @@ export function updateAlarm(s: SimState): void {
       }
     }
   }
-  s.look = s.alarm.level >= ALARM_MAX || s.theme === 'neon' ? 'night' : 'day';
+  // (the overload brings the night, whatever time of day the floor started at)
+  s.look = s.alarm.level >= ALARM_MAX ? 'night' : (s.lookBase ?? 'day');
 }

@@ -102,7 +102,7 @@ const COLOR_KEYS = new Set<keyof Theme>([
   'laneEdge',
 ]);
 
-function mixColor(a: number, b: number, t: number): number {
+export function mixColor(a: number, b: number, t: number): number {
   let out = 0;
   for (const shift of [16, 8, 0]) {
     const ca = (a >> shift) & 255, cb = (b >> shift) & 255;
@@ -340,4 +340,22 @@ export function themeFor(id: string): { day: Theme; night: Theme } {
     default:
       return THEMES;
   }
+}
+
+/**
+ * The light at sunset, strongest halfway between day and night (`night` 0.5: dusk): a warm glow on the horizon, a
+ * violet sky over it, the sun low and orange. Not in a world with a time of day of its own (its palette is its light).
+ */
+export function withSunset(theme: Theme, night: number, settled = 1): Theme {
+  // (`settled`: how near the light is to where it is going: a quick switch from day to night passes no sunset)
+  const k = Math.max(0, 1 - Math.abs(night - 0.5) * 2.2) * settled;
+  if (k <= 0) return theme;
+  return {
+    ...theme,
+    background: mixColor(theme.background, 0xff9a6c, 0.55 * k),
+    skyTop: mixColor(theme.skyTop, 0x3c2a78, 0.5 * k),
+    sunColor: mixColor(theme.sunColor, 0xff9850, 0.6 * k),
+    hemiSky: mixColor(theme.hemiSky, 0xffb48c, 0.3 * k),
+    fillColor: mixColor(theme.fillColor, 0x7a64ff, 0.3 * k),
+  };
 }

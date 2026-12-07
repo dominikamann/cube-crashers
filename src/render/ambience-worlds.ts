@@ -1,3 +1,4 @@
+import { SUN_FROM } from './sky';
 import { Tile } from '../sim/map/tilemap';
 import type { SimEvent, SimState } from '../sim/types';
 import { WALDSEE_FOUNTAIN } from '../sim/config/waldsee-town';
@@ -543,14 +544,26 @@ export function buildWorldLife(t: LifeTools): WorldLife | null {
   }
 
   if (look === 'underwater') {
+    // (the shafts lean toward the sun: turned by SUN_YAW, then tilted by SUN_LEAN, in the pool's own order, see pool.ts)
+    const SUN_LEAN = Math.atan2(Math.hypot(SUN_FROM.x, SUN_FROM.z), SUN_FROM.y), SUN_YAW = Math.atan2(SUN_FROM.z, -SUN_FROM.x), SHAFT = 60;
     // shafts of light from the surface, swaying, and light dancing over the sea floor (caustics)
-    const shafts = t.light(0.12), dance = t.soft(0.3, true);
+    // (three pieces each, fainter the higher they are, so a shaft fades away up in the water instead of ending)
+    const shafts = [t.light(0.12), t.light(0.065), t.light(0.028)], dance = t.soft(0.3, true);
     const rays = Array.from({ length: 12 }, (_, i) => ({ x: hash(i, 5) * W, z: hash(5, i) * H, seed: hash(i, 9) }));
     const glints = Array.from({ length: 140 }, (_, i) => ({ x: hash(i, 15) * W, z: hash(15, i) * H, seed: hash(i, 29) }));
     return (s, events, time, dt, low) => {
+      // (each one a long column from the sea bed up toward the sun over the surface, see sky.ts: all slanted the same
+      // way, swaying a little, its top lost far up in the haze of the water)
       for (const r of rays) {
-        const lean = 0.25 + Math.sin(time * 0.3 + r.seed * 9) * 0.08;
-        shafts.addScaled(r.x + Math.sin(time * 0.2 + r.seed * 7) * 1.5, 6, r.z, r.seed * 2, 1.2 + r.seed, 14, 0.5, 0xbfefff, 0, lean);
+        const lean = SUN_LEAN + Math.sin(time * 0.3 + r.seed * 9) * 0.04;
+        const ux = -Math.sin(lean) * Math.cos(SUN_YAW), uy = Math.cos(lean), uz = Math.sin(lean) * Math.sin(SUN_YAW);
+        const w = 1.2 + r.seed, bx = r.x + Math.sin(time * 0.2 + r.seed * 7) * 1.2, piece = SHAFT / shafts.length;
+        // (on the lowest graphics only the bright bottom piece)
+        shafts.forEach((pool, k) => {
+          if (low && k > 0) return;
+          const mid = piece * (k + 0.5);
+          pool.addScaled(bx + ux * mid, uy * mid - 1, r.z + uz * mid, SUN_YAW, w, piece, w * 0.6, 0xbfefff, 0, lean);
+        });
       }
       if (low) return;
       for (const g of glints) {

@@ -995,7 +995,10 @@ export interface SimState {
   /** a versus match (PvP), or null in the co-op modes */
   versus?: VersusState | null;
   phase: 'playing' | 'won' | 'lost';
-  look: 'day' | 'night';
+  /** the time of day it is played at (only the picture: see daytime.ts) */
+  look: 'day' | 'dusk' | 'night';
+  /** the time of day the floor or match started at, which the alarm's night gives way to again (host only) */
+  lookBase?: 'day' | 'dusk' | 'night';
   nextId: number;
   events: SimEvent[];
   /** flow field toward the players and the tick it was built; derived data, rebuilt on demand */

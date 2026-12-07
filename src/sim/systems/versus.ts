@@ -1,3 +1,4 @@
+import { startLook } from './daytime';
 import { spawnWild, WILD } from './wild-boss';
 import { clearSpot, spotClear } from './ground';
 import { JUMP_TICKS, MAX_PLAYERS, PLAYER_RADIUS } from '../config/balance';
@@ -337,6 +338,8 @@ export function setupVersus(s: SimState, mode: VersusMode, rule: VersusRule, cha
   s.alarm.nextAt = Number.MAX_SAFE_INTEGER;
   s.nests = [];
   s.boss = null;
+  // (each match at a time of day of its own: see daytime.ts)
+  startLook(s);
   s.versus = {
     mode,
     rule,

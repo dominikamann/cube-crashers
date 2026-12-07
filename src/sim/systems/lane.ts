@@ -7,6 +7,7 @@ import { dist } from '../util';
 import { backIn, hordeScale, loseGame, spawnPoint } from './coop';
 import { spawnEnemy } from './enemies';
 import { openShop } from './shop';
+import { startLook } from './daytime';
 
 export const LANE = {
   /** 90 seconds */
@@ -114,8 +115,8 @@ export function enterLane(s: SimState): void {
   if (s.run.mode === 'run') s.map = runLane(s.seed);
   else if (floorDef(s.map.id)?.kind !== 'lane') s.map = floorLane;
   s.theme = floorDef(s.map.id)?.theme ?? 'lane';
-  // (the arcade hall of the straight lane at night; the lanes in a world's look in its daylight)
-  s.look = s.theme === 'lane' ? 'night' : 'day';
+  // (the arcade hall of the straight lane at night; the lanes in a world at a time of day of their own, see daytime.ts)
+  startLook(s);
   s.enemies = [];
   s.hordes = [];
   s.projectiles = [];

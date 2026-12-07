@@ -18,8 +18,11 @@ export interface SkyStyle {
   /** stars by day (a dark sky), and by night */
   stars: number;
   nightStars: number;
-  /** a moon over the world at night */
-  moon: boolean;
+  /** a moon over the world at night (`always`: a world where it is always night has it up all the time) */
+  moon: boolean | 'always';
+  /** the Milky Way across the night sky: how clear it is at night (less over a city's lights), and by day */
+  milky: number;
+  milkyDay: number;
   /** what stands on the horizon all round, how high it reaches (radians) and its colour by day and by night */
   horizon: 'none' | 'city' | 'mountains' | 'dunes' | 'canopy' | 'candy';
   horizonHigh: number;
@@ -36,14 +39,14 @@ export interface SkyStyle {
 }
 
 const NONE: SkyStyle = {
-  clouds: 0, cloudDay: 0xffffff, cloudNight: 0x30304a, sun: 0, stars: 0, nightStars: 0, moon: false,
+  clouds: 0, cloudDay: 0xffffff, cloudNight: 0x30304a, sun: 0, stars: 0, nightStars: 0, moon: false, milky: 0, milkyDay: 0,
   horizon: 'none', horizonHigh: 0, horizonDay: 0, horizonNight: 0, windows: 0, windowsDay: 0, windowsNight: 0, below: 'ground', surface: 0,
 };
 /** an open sky over the land: some clouds, the sun, stars and the moon at night */
-const OPEN: SkyStyle = { ...NONE, clouds: 0.42, cloudDay: 0xffffff, cloudNight: 0x2a2c48, sun: 1, nightStars: 1, moon: true };
+const OPEN: SkyStyle = { ...NONE, clouds: 0.42, cloudDay: 0xffffff, cloudNight: 0x2a2c48, sun: 1, nightStars: 1, moon: true, milky: 1 };
 /** a city at night all round */
 const CITY_NIGHT: SkyStyle = {
-  ...NONE, clouds: 0.25, cloudDay: 0x3a2a5a, cloudNight: 0x3a2a5a, stars: 0.35, nightStars: 0.35,
+  ...NONE, clouds: 0.25, cloudDay: 0x3a2a5a, cloudNight: 0x3a2a5a, stars: 0.75, nightStars: 0.75, moon: 'always', milky: 0.6, milkyDay: 0.6,
   horizon: 'city', horizonHigh: 0.14, horizonDay: 0x0c0a22, horizonNight: 0x0c0a22, windows: 0xffd27a, windowsDay: 0.85, windowsNight: 0.85,
 };
 
@@ -60,10 +63,10 @@ export const SKY_STYLES: Record<ThemeId, SkyStyle> = {
   // high over the city on a clear day
   helipad: { ...OPEN, clouds: 0.28, horizon: 'city', horizonHigh: 0.06, horizonDay: 0x7d93b8, horizonNight: 0x141834, windows: 0xffd890, windowsDay: 0.1, windowsNight: 0.8, below: 'city' },
   // the dish on a mountain at dusk: the first stars, the range all round
-  uplink: { ...OPEN, clouds: 0.18, cloudDay: 0xf0a890, stars: 0.35, horizon: 'mountains', horizonHigh: 0.09, horizonDay: 0x2c2c5c, horizonNight: 0x0c0c22 },
+  uplink: { ...OPEN, clouds: 0.14, cloudDay: 0xf0a890, sun: 0, stars: 0.75, moon: 'always', milkyDay: 0.6, horizon: 'mountains', horizonHigh: 0.09, horizonDay: 0x2c2c5c, horizonNight: 0x0c0c22 },
   shaft: NONE,
   // dusk over the hills round the track
-  race: { ...OPEN, clouds: 0.16, cloudDay: 0x5a3a6a, stars: 0.4, sun: 0, horizon: 'mountains', horizonHigh: 0.07, horizonDay: 0x14102e, horizonNight: 0x0a0820 },
+  race: { ...OPEN, clouds: 0.12, cloudDay: 0x5a3a6a, stars: 1, sun: 0, moon: 'always', milkyDay: 1, horizon: 'mountains', horizonHigh: 0.07, horizonDay: 0x14102e, horizonNight: 0x0a0820 },
   // the arcade's lane: the city's lights outside
   lane: CITY_NIGHT,
   maze: NONE,
@@ -76,8 +79,12 @@ export const SKY_STYLES: Record<ThemeId, SkyStyle> = {
   // the Town has the land round it of its own: only the sky over it
   waldsee: { ...OPEN, clouds: 0.38 },
   // space: the stars all round, the Earth (see the shader)
-  moon: { ...NONE, stars: 1, nightStars: 1, below: 'space' },
+  moon: { ...NONE, stars: 1, nightStars: 1, milky: 1, milkyDay: 1, below: 'space' },
 };
+
+/** where the sun stands, seen from the middle of the view (the sun light shines from there, see renderer.ts): the sky
+ *  draws it there, and the light shafts under the sea come from there */
+export const SUN_FROM = { x: 9, y: 22, z: 8 };
 
 const HORIZONS: Record<SkyStyle['horizon'], number> = { none: 0, city: 1, mountains: 2, dunes: 3, canopy: 4, candy: 5 };
 const BELOW: Record<SkyStyle['below'], number> = { ground: 0, space: 1, city: 2 };
@@ -106,6 +113,7 @@ export function makeSky(): Sky {
       sunDisc: { value: 0 },
       stars: { value: 0 },
       moonOn: { value: 0 },
+      milky: { value: 0 },
       hzKind: { value: 0 },
       hzHigh: { value: 0 },
       hzCol: { value: new THREE.Color() },
@@ -122,7 +130,7 @@ export function makeSky(): Sky {
       void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */ `
       uniform vec3 top, horizon, earthDir, sunDir, cloudCol, hzCol, winCol, surfaceCol;
-      uniform float space, time, night, clouds, sunDisc, stars, moonOn, hzKind, hzHigh, winOn, below, surface, detail;
+      uniform float space, time, night, clouds, sunDisc, stars, moonOn, milky, hzKind, hzHigh, winOn, below, surface, detail;
       varying vec3 vDir;
       const float PI = 3.14159265;
       float hash3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
@@ -175,14 +183,17 @@ export function makeSky(): Sky {
           float up = max(space, smoothstep(0.0, 0.12, d.y));
           col += star * tint * stars * up;
         }
-        if (space > 0.0) {
-          // the Milky Way: a faint band of haze and many more small stars along a great circle
+        // the Milky Way: a faint band of haze and many more small stars along a great circle (in space all round, over
+        // a world above the horizon only)
+        if (milky > 0.0) {
           float bd = dot(d, normalize(vec3(0.35, 0.55, 0.76))) * 4.2;
           float band = exp(-bd * bd);
-          float haze = band * (0.55 * fbm3(d * 7.0) + 0.25);
+          float haze = band * (0.55 * (detail > 0.5 ? fbm3(d * 7.0) : noise3(d * 7.0)) + 0.25);
           vec3 p2 = d * 520.0;
           float dust = step(0.993 - 0.03 * band, hash3(floor(p2))) * (1.0 - smoothstep(0.0, 0.5, length(fract(p2) - 0.5))) * 0.5;
-          col += space * (dust + haze * vec3(0.16, 0.15, 0.22));
+          col += milky * max(space, smoothstep(0.0, 0.15, d.y)) * (dust + haze * vec3(0.16, 0.15, 0.22));
+        }
+        if (space > 0.0) {
           // the Earth: a big blue ball, lit from the sun's side, its night side dark, with a thin glow of air round it
           vec3 e = normalize(earthDir);
           float r = 0.085;
@@ -209,16 +220,26 @@ export function makeSky(): Sky {
           float s = dot(d, sd);
           col += vec3(1.0, 0.95, 0.82) * (smoothstep(0.9988, 0.9993, s) * 1.4 + pow(max(s, 0.0), 80.0) * 0.35) * sunDisc * (1.0 - night);
         }
-        // the moon at night, over the side the sun is not: grey, with darker seas
-        if (moonOn * night > 0.0) {
-          vec3 md = normalize(vec3(-sd.x, 0.42, -sd.z));
-          vec3 q = disc(d, md, 0.04);
+        // the moon at night, over the side the sun is not: a big ball lit from one side (waxing), grey with its dark seas
+        // and bright craters, a soft glow round it
+        if (moonOn > 0.0) {
+          vec3 md = normalize(vec3(-sd.x, 0.36, -sd.z));
+          float r = 0.065;
+          vec3 q = disc(d, md, r);
           if (q.z < 1.0) {
-            float seas = smoothstep(0.45, 0.62, fbm2(q.xy * 2.2 + 4.0));
-            vec3 face = vec3(0.92, 0.92, 0.86) * (1.0 - 0.28 * seas) * (0.75 + 0.25 * sqrt(1.0 - q.z));
-            col = mix(col, face, moonOn * night * (1.0 - smoothstep(0.92, 1.0, q.z)));
+            vec3 ex = normalize(cross(vec3(0.0, 1.0, 0.0), md)), ey = cross(md, ex);
+            vec3 n = normalize(ex * q.x + ey * q.y - md * sqrt(1.0 - q.z));
+            vec3 g = n * 2.6 + vec3(5.0, 1.0, 3.0);
+            float seas = smoothstep(0.48, 0.6, fbm3(g));
+            float craters = smoothstep(0.66, 0.74, noise3(n * 11.0 + 2.0)) * 0.6 + smoothstep(0.7, 0.78, noise3(n * 23.0)) * 0.4;
+            vec3 face = vec3(0.86, 0.86, 0.8) * (1.0 - 0.32 * seas) * (1.0 + 0.25 * craters);
+            // (the light from the side: the lit part, the edge of the shadow soft, the dark side faintly earthlit)
+            float lit = smoothstep(-0.1, 0.25, dot(n, normalize(ex * 0.95 - md * 0.3)));
+            vec3 moon = face * (0.05 + 1.05 * lit);
+            // (its dark side shows only against a dark sky: in a bright one there is nothing but its lit part)
+            col = mix(col, moon, moonOn * (1.0 - smoothstep(0.95, 1.0, q.z)) * max(lit, night));
           }
-          col += vec3(0.6, 0.65, 0.8) * 0.18 * moonOn * night * exp(-max(0.0, acos(clamp(dot(d, md), -1.0, 1.0)) - 0.04) * 25.0);
+          col += vec3(0.6, 0.65, 0.8) * 0.14 * moonOn * exp(-max(0.0, acos(clamp(dot(d, md), -1.0, 1.0)) - r) * 18.0);
         }
         // the clouds: a layer overhead seen in perspective, drifting slowly, thinning out toward the horizon
         if (clouds > 0.0 && d.y > 0.0) {
@@ -236,6 +257,9 @@ export function makeSky(): Sky {
           // (soft patches of light that drift and change, where two ripple patterns meet)
           float c = noise2(uv * 2.2 + vec2(time * 0.05, time * 0.03)) * 0.6 + noise2(uv * 3.4 - vec2(time * 0.04, -time * 0.05)) * 0.4;
           col += surfaceCol * (smoothstep(0.58, 0.85, c) * 0.22 + pow(max(d.y, 0.0), 6.0) * 0.28) * smoothstep(0.15, 0.7, d.y) * surface;
+          // the sun shining down through the water: a bright blur where the shafts of light come from
+          float sw = max(dot(d, sd), 0.0);
+          col += surfaceCol * (pow(sw, 40.0) * 0.8 + pow(sw, 8.0) * 0.25) * surface;
         }
         // high up: the city far below past the edge, its streets and windows lit, lost in the haze toward the horizon
         if (below > 1.5 && d.y < 0.0) {
@@ -303,7 +327,9 @@ export function updateSky(sky: Sky, theme: ThemeId, colors: { skyTop: number; ba
   mix(st.cloudDay, st.cloudNight, night, u.cloudCol.value);
   u.sunDisc.value = st.sun;
   u.stars.value = st.stars + (st.nightStars - st.stars) * night;
-  u.moonOn.value = st.moon ? 1 : 0;
+  // (at dusk the moon is only just coming out: it shows once the sky is dark enough, see the shader)
+  u.moonOn.value = st.moon === 'always' ? 1 : st.moon ? Math.max(0, Math.min(1, (night - 0.3) / 0.5)) : 0;
+  u.milky.value = st.milkyDay + (st.milky - st.milkyDay) * night;
   u.hzKind.value = HORIZONS[st.horizon];
   u.hzHigh.value = st.horizonHigh;
   mix(st.horizonDay, st.horizonNight, night, u.hzCol.value);

@@ -29,3 +29,19 @@ describe('the sky round each world', () => {
     for (const t of ['servers', 'maze', 'shaft'] as const) expect(SKY_STYLES[t].clouds + SKY_STYLES[t].stars + SKY_STYLES[t].nightStars + SKY_STYLES[t].sun, t).toBe(0);
   });
 });
+
+describe('the night sky', () => {
+  it('the open worlds get the Moon\'s sky at night: the Milky Way and a moon; the worlds where it is always night have them all the time', () => {
+    for (const t of ['plaza', 'candy', 'arena', 'jungle', 'waldsee', 'rooftop', 'helipad'] as const) {
+      expect(SKY_STYLES[t].milky, t).toBe(1);
+      expect(SKY_STYLES[t].milkyDay, t).toBe(0);
+    }
+    for (const t of ['neon', 'lane', 'race', 'uplink'] as const) {
+      expect(SKY_STYLES[t].moon, t).toBe('always');
+      expect(SKY_STYLES[t].milkyDay, t).toBeGreaterThan(0.5);
+    }
+    // (the Moon has the Earth, not a moon)
+    expect(SKY_STYLES.moon.moon).toBe(false);
+    expect(SKY_STYLES.moon.milkyDay).toBe(1);
+  });
+});

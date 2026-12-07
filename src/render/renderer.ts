@@ -11,8 +11,9 @@ import { createFx } from './fx';
 import { createPickups } from './pickups';
 import { createLockOn } from './lock-on';
 import { createMarks } from './marks';
-import { blendTheme, THEMES, themeFor } from './theme';
-import { makeSky, updateSky } from './sky';
+import { blendTheme, THEMES, themeFor, withSunset } from './theme';
+import { fixedLook, nightAmount } from '../sim/systems/daytime';
+import { makeSky, SUN_FROM, updateSky } from './sky';
 import { createWorld } from './world';
 import { createViewModel } from './viewmodel';
 import { createCockpit } from './cockpit';
@@ -284,6 +285,8 @@ export function createRenderer(canvas: HTMLCanvasElement, map: FloorMap): GameRe
   function build(s: SimState) {
     // (taken as built even if building fails: else every frame would start it again, the loading screen flashing)
     mapId = s.map.id;
+    // (a new map starts at its own time of day straight away, without the light going over to it)
+    night = nightAmount(s);
     world.dispose();
     world = createWorld(scene, s.map);
     world.setDetail(quality === 'low');
@@ -312,12 +315,14 @@ export function createRenderer(canvas: HTMLCanvasElement, map: FloorMap): GameRe
     },
     render(s, _alpha, events, frameDt) {
       time += frameDt;
-      const wantNight = s.look === 'night' ? 1 : 0;
+      // (the time of day: the one the game started at, later toward its end, see daytime.ts)
+      const wantNight = nightAmount(s);
       const step = frameDt / LOOK_BLEND_SECONDS;
       night = wantNight > night ? Math.min(1, night + step) : Math.max(0, night - step);
       if (s.map.id !== mapId) build(s);
       const palette = themeFor(s.theme);
-      const theme = blendTheme(palette.day, palette.night, night);
+      const settled = 1 - Math.min(1, Math.max(0, (Math.abs(wantNight - night) - 0.08) / 0.2));
+      const theme = fixedLook(s.theme) ? blendTheme(palette.day, palette.night, night) : withSunset(blendTheme(palette.day, palette.night, night), night, settled);
 
       // (the sky of the world: its gradient, and what belongs to it, see sky.ts)
       updateSky(sky, s.theme, theme, night, time, skySun.copy(sun.position).sub(sun.target.position).normalize(), quality === 'low');
@@ -503,7 +508,7 @@ export function createRenderer(canvas: HTMLCanvasElement, map: FloorMap): GameRe
       }
       // (the height pilot: over the hills as high above the land as over a flat floor, so the light falls the same)
       const land = terrainY(mid.x, mid.z);
-      sun.position.set(mid.x + 9, 22 + land, mid.z + 8);
+      sun.position.set(mid.x + SUN_FROM.x, SUN_FROM.y + land, mid.z + SUN_FROM.z);
       sun.target.position.copy(mid);
       fill.position.set(mid.x - 10, 12 + land, mid.z - 6);
       fill.target.position.copy(mid);
