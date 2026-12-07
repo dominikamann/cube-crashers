@@ -949,7 +949,8 @@ export function createWorld(scene: THREE.Scene, map: FloorMap): World {
   outer.rotation.x = -Math.PI / 2;
   outer.position.set(map.w / 2, -0.42, map.h / 2);
   outer.receiveShadow = true;
-  addToScene(outer);
+  // (not on the Moon: there the map is a piece of land out in space, the stars all round it, below it as well)
+  if (look !== 'moon') addToScene(outer);
 
   // ---- walls: blocks with a darker foot, a light top and a bright trim along the outer edges
   const wallGeo = new THREE.BoxGeometry(1, 1, 1);

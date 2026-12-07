@@ -131,6 +131,8 @@ function makeSky(): { mesh: THREE.Mesh; material: THREE.ShaderMaterial } {
       void main() {
         vec3 d = normalize(vDir);
         vec3 col = mix(horizon, top, smoothstep(-0.05, 0.6, d.y));
+        // (in space the dark goes on below the horizon: only the last glow of the horizon's colour at its edge)
+        col = mix(col, top, space * (1.0 - smoothstep(-0.3, -0.02, d.y)));
         if (space > 0.0) {
           // the stars: a point in some of the cells round the sky, of different brightness and a little colour
           vec3 p = d * 220.0;
@@ -144,7 +146,8 @@ function makeSky(): { mesh: THREE.Mesh; material: THREE.ShaderMaterial } {
           float haze = band * (0.55 * fbm(d * 7.0) + 0.25);
           vec3 p2 = d * 520.0;
           float dust = step(0.993 - 0.03 * band, hash3(floor(p2))) * (1.0 - smoothstep(0.0, 0.5, length(fract(p2) - 0.5))) * 0.5;
-          col += space * ((star * tint + dust) * smoothstep(-0.02, 0.08, d.y) + haze * vec3(0.16, 0.15, 0.22) * smoothstep(0.0, 0.2, d.y));
+          // (all round, below the horizon too: past the edge of the land one looks out into space)
+          col += space * ((star * tint + dust) + haze * vec3(0.16, 0.15, 0.22));
           // the Earth: a big blue ball, lit from the sun's side, its night side dark, with a thin glow of air round it
           vec3 e = normalize(earthDir);
           float r = 0.085;
