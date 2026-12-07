@@ -1,3 +1,4 @@
+import { SKY_STYLES } from './sky';
 import * as THREE from 'three';
 import { BLOCKS_WALKER, groundAt, reachable, Tile, type FloorMap } from '../sim/map/tilemap';
 import { plinthY, setTerrain, terrainY } from './terrain';
@@ -949,8 +950,8 @@ export function createWorld(scene: THREE.Scene, map: FloorMap): World {
   outer.rotation.x = -Math.PI / 2;
   outer.position.set(map.w / 2, -0.42, map.h / 2);
   outer.receiveShadow = true;
-  // (not on the Moon: there the map is a piece of land out in space, the stars all round it, below it as well)
-  if (look !== 'moon') addToScene(outer);
+  // (not where the sky goes on below the edge: the Moon out in space, the roofs high over the city, see sky.ts)
+  if (SKY_STYLES[look].below === 'ground') addToScene(outer);
 
   // ---- walls: blocks with a darker foot, a light top and a bright trim along the outer edges
   const wallGeo = new THREE.BoxGeometry(1, 1, 1);
