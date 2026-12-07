@@ -1122,6 +1122,7 @@ docs/         gameplay GIF and screenshots
 - [x] Lane Defense as a mode of its own: waves without end on five lanes, alone, on the LAN and online
 - [x] Rolling Hills, blocks with real heights to stand and shoot from, a thrown Thunder Hammer and banana, leaps off ramps, versus on the race track and the lanes: version 1.6.24
 - [x] The Moon: craters, low gravity, the lunar module, astronauts, aliens and flying saucers: version 1.6.28
+- [x] A sky for every world: clouds, sun, stars and a moon at night, a skyline, dunes, mountains or treetops on the horizon, the city far below the roofs: version 1.6.30
 - [ ] More in [IDEAS.md](IDEAS.md): new floors and bosses, plugins. Add your own!
 
 ## Contributing
