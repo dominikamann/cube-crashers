@@ -47,7 +47,7 @@ export function buildWinterDecor(props: PropBuilder, group: THREE.Group, wallTop
     blinks.push({ mat, phase: i * (Math.PI / 2) });
     return mat;
   });
-  const wreath = lambert(0x2f6a3a), bow = lambert(0xd8262a);
+  const wreath = lambert(0x2f6a3a), bow = lambert(0xd8262a), fur0 = lambert(0xf6f2ea);
   const wood = HOUSE_COLORS.map(c => lambert(c));
   const trimOf = (c: number) => (c === 5 ? lambert(0x8a5a3a) : white);
 
@@ -189,6 +189,23 @@ export function buildWinterDecor(props: PropBuilder, group: THREE.Group, wallTop
     props.at((T.x0 + T.x1 + 1) / 2 + Math.cos(a) * r, 0, (T.z0 + T.z1 + 1) / 2 + Math.sin(a) * r, a);
     props.box(s, s, s, presents[k % 4], 0, s / 2, 0).box(s + 0.01, s + 0.01, 0.04, gold, 0, s / 2, 0).box(0.04, s + 0.01, s + 0.01, gold, 0, s / 2, 0);
   }
+
+  // ---- snowmen the children built: three balls of snow, coal eyes and buttons, a carrot nose, a hat, a scarf and
+  // stick arms (as big as a child, a little bigger than the snowmen that fight)
+  const coal = lambert(0x18181c), carrot = lambert(0xff7a1a), stick = lambert(0x5a3a22);
+  const scarves = [lambert(0xd02a2a), lambert(0x2f8a4a), lambert(0x3a6ad8)];
+  WINTER.snowmen.forEach(([tx, tz], i) => {
+    props.at(tx + 0.5, 0, tz + 0.5, (hash(i, 9) - 0.5) * 1.2);
+    for (const [y, r] of [[0.38, 0.42], [0.98, 0.32], [1.45, 0.24]] as const) {
+      props.box(r * 2, r * 1.7, r * 2, snow, 0, y, 0).box(r * 1.6, r * 2, r * 1.6, snow, 0, y, 0).box(r * 1.7, r * 1.7, r * 1.7, snowShade, 0, y, 0, Math.PI / 4);
+    }
+    props.box(0.06, 0.06, 0.04, coal, -0.09, 1.52, 0.23).box(0.06, 0.06, 0.04, coal, 0.09, 1.52, 0.23).box(0.06, 0.06, 0.22, carrot, 0, 1.45, 0.3);
+    for (const y of [1.08, 0.95, 0.82]) props.box(0.06, 0.06, 0.04, coal, 0, y, 0.33);
+    props.box(0.56, 0.1, 0.5, scarves[i % 3], 0, 1.22, 0).box(0.12, 0.3, 0.06, scarves[i % 3], 0.14, 1.06, 0.27);
+    if (i % 2) props.box(0.44, 0.04, 0.44, coal, 0, 1.68, 0).box(0.3, 0.3, 0.3, coal, 0, 1.84, 0).box(0.31, 0.06, 0.31, bow, 0, 1.73, 0);
+    else props.box(0.4, 0.14, 0.4, scarves[(i + 1) % 3], 0, 1.7, 0).box(0.12, 0.12, 0.12, fur0, 0, 1.82, 0);
+    props.box(0.05, 0.5, 0.05, stick, -0.45, 1.05, 0, 0, 0.9).box(0.05, 0.5, 0.05, stick, 0.45, 1.05, 0, 0, -0.9);
+  });
 
   // ---- the sleigh: red, gold trim, curling runners, presents piled in the back
   const red = lambert(0xc0242a), redDark = lambert(0x8a1a20), fur = glowMat(0xf6f2ea, 0.28), black = lambert(0x1a1a1e);

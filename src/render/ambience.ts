@@ -109,6 +109,8 @@ interface Feather {
 /** what a bird is like in each world: pigeons in the town and on the plaza, parrots in the jungle, gulls on the roofs */
 const BIRDS: Record<string, { n: number; body: number[]; head: number[]; wing: number[]; size: number; high: number }> = {
   plaza: { n: 9, body: [0x8a909c, 0x9aa0aa, 0x7a7f8a], head: [0x5c6a80, 0x55607a], wing: [0x6f7480, 0x80848e], size: 1, high: 4 },
+  // (in the village pigeons too, on the snow of its square and its roofs)
+  winter: { n: 14, body: [0x8a909c, 0x9aa0aa, 0x7a7f8a, 0xd8d4cc], head: [0x5c6a80, 0x55607a], wing: [0x6f7480, 0x80848e], size: 1, high: 6 },
   waldsee: { n: 12, body: [0x8a909c, 0x9aa0aa, 0x7a7f8a, 0xd8d4cc], head: [0x5c6a80, 0x55607a], wing: [0x6f7480, 0x80848e], size: 1, high: 6 },
   rooftop: { n: 7, body: [0xf2f2ee, 0xe6e6e2], head: [0xf8f8f4], wing: [0xb8bcc4, 0x9aa0aa], size: 1.25, high: 5 },
   jungle: { n: 8, body: [0xe0302a, 0x2aa0e0, 0x3ac04a, 0xf2c02a], head: [0xf2c02a, 0x2a4ae0, 0xe0302a], wing: [0x2a4ae0, 0x3ac04a, 0xe0302a], size: 1.1, high: 5 },
@@ -217,12 +219,12 @@ export function buildAmbience(ctx: AmbienceContext): Ambience {
   // ---- cats in the Town: they stroll about, sit and wash, and dash off when someone comes near; a shot or a blast
   // that catches one: a puff of fur, and it is back a while later
   const cats: Cat[] = [];
-  const furs = look === 'waldsee' ? solid() : null;
+  const furs = look === 'waldsee' || look === 'winter' ? solid() : null;
   if (furs) {
     const lanes = ctx.floorTiles.filter(c => ctx.tileOf(c.tx, c.tz) === Tile.Floor && hash(c.tx * 31 + 7, c.tz * 3) < 0.05 && clearOf(c.tx + 0.5, c.tz + 0.5, 4));
-    for (let i = 0; i < 2 && lanes.length; i++) {
+    for (let i = 0; i < (look === 'winter' ? 4 : 2) && lanes.length; i++) {
       const c = lanes[Math.floor(hash(i, 61) * lanes.length) % lanes.length];
-      cats.push({ x: c.tx + 0.5, z: c.tz + 0.5, yaw: hash(i, 5) * 6, from: { x: c.tx + 0.5, z: c.tz + 0.5 }, to: { x: c.tx + 0.5, z: c.tz + 0.5 }, t: 1, span: 1, state: 'sit', wait: 2 + i * 3, startled: -10, seed: hash(i, 71), coat: i ? [0xe08a3a, 0xf6e6d0] : [0x2a2a2e, 0xf2f2f2], lanes });
+      cats.push({ x: c.tx + 0.5, z: c.tz + 0.5, yaw: hash(i, 5) * 6, from: { x: c.tx + 0.5, z: c.tz + 0.5 }, to: { x: c.tx + 0.5, z: c.tz + 0.5 }, t: 1, span: 1, state: 'sit', wait: 2 + i * 3, startled: -10, seed: hash(i, 71), coat: [[0x2a2a2e, 0xf2f2f2], [0xe08a3a, 0xf6e6d0], [0x8a8a90, 0xe8e8ec], [0x5a3a22, 0xe0c8a0]][i % 4] as [number, number], lanes });
     }
   }
   /** off along open floor to a spot some way away it can walk to in a line (not through a house); false: none found */

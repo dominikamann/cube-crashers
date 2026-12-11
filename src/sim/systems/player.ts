@@ -346,6 +346,8 @@ function updateOne(s: SimState, p: Player, it: Intent): void {
   if (p.flung && (p.vehicleId !== null || p.climb || p.perched || flying)) p.flung = undefined;
   const turbo = coinOpRule(s) === 'turbo' ? VERSUS.turbo : 1;
 
+  // (off the ice the slide is over, however one left it)
+  if (!onIce(s, p)) delete p.glide;
   // vehicles move their driver (see vehicles.ts)
   if (p.climb) {
     // up the ladder, hand over hand; at the top you stand on the wall
@@ -413,7 +415,8 @@ function updateOne(s: SimState, p: Player, it: Intent): void {
       // on the frozen lake: smooth as a mirror; the feet get only a little grip, so one slides on the way one was
       // going, turns slowly and comes to a stop only slowly
       const boost = s.tick < p.boostUntil ? BOOST_FACTOR : 1;
-      const want = moveDir ? PLAYER_SPEED * (1 + 0.12 * p.perks.speed) * boost * turbo * Math.min(len, 1) : 0;
+      const carry = carryingCube(s, p) ? VERSUS.carrySpeed : 1;
+      const want = moveDir ? PLAYER_SPEED * (1 + 0.12 * p.perks.speed) * boost * carry * turbo * webSlow(s, p) * (s.tick < (p.slowUntil ?? 0) ? SLOWED : 1) * Math.min(len, 1) : 0;
       const ml = moveDir ? Math.hypot(moveDir.x, moveDir.z) || 1 : 1;
       const g = (p.glide ??= { x: 0, z: 0 });
       if (moveDir) {
@@ -429,7 +432,6 @@ function updateOne(s: SimState, p: Player, it: Intent): void {
       if (Math.abs(p.pos.x - before.x) < Math.abs(g.x * DT) * 0.5) g.x = 0;
       if (Math.abs(p.pos.z - before.z) < Math.abs(g.z * DT) * 0.5) g.z = 0;
     } else if (moveDir) {
-      delete p.glide;
       const boost = s.tick < p.boostUntil ? BOOST_FACTOR : 1;
       const carry = carryingCube(s, p) ? VERSUS.carrySpeed : 1;
       const speed = PLAYER_SPEED * (1 + 0.12 * p.perks.speed) * boost * carry * turbo * webSlow(s, p) * (s.tick < (p.slowUntil ?? 0) ? SLOWED : 1) * Math.min(len, 1);

@@ -136,11 +136,15 @@ export function aimShot(s: SimState, p: Projectile): void {
   const seen = looked ? lift + looked.slope * Math.max(SHOT_HEIGHT.near, low) : 0;
   let end = aimed && looked && up > SHOT_HEIGHT.floor && seen >= up - SHOT_HEIGHT.floor - 0.3 ? up : 0;
   const high = [...foes.filter(upInTheAir).map(x => ({ pos: x.pos, h: flightHeight(s, x) })), ...s.enemies.filter(e => witchAloft(s, e)).map(e => ({ pos: e.pos, h: SHOT_HEIGHT.fly }))];
-  const toHigh = high.length ? aimedReach(from, dir, high.map(x => x.pos)) : Infinity;
+  // (the nearest one in its way, and as high as that one flies)
+  let toHigh = Infinity, highH = SHOT_HEIGHT.fly;
+  for (const x of high) {
+    const r = aimedReach(from, dir, [x.pos]);
+    if (r < toHigh) [toHigh, highH] = [r, x.h];
+  }
   if (toHigh < Math.min(reach, SHOT_HEIGHT.reach)) {
     reach = toHigh;
-    // (as high as the one it goes to flies)
-    end = high.reduce((a, x) => (Math.abs(aimedReach(from, dir, [x.pos]) - toHigh) < 1e-6 ? x.h : a), SHOT_HEIGHT.fly);
+    end = highH;
   } else if (looked && !aimed) {
     reach = looked.reach;
     end = looked.end;

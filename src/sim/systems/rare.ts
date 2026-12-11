@@ -1,5 +1,5 @@
 import { spotClear } from './ground';
-import { carryingCube, jumpTicks, pvpDamage, rivals } from './versus';
+import { carryingCube, jumpLift, jumpTicks, pvpDamage, rivals } from './versus';
 import { perchable } from '../map/perch';
 import { roofAt } from '../map/heights';
 import { fightSpots } from '../map/fight-spots';
@@ -24,7 +24,8 @@ const SAFE_HEIGHT = 0.5;
 export function aloft(s: SimState, p: Player): boolean {
   if (p.flying) return true;
   // sinking down from a flight: out of reach for the upper half of the way
-  if ((p.descent ?? 0) > 0) return p.descent! > (p.descentTotal ?? JETPACK.descentTicks) / 2;
+  // (as long as it always was, however high the flight went: a long glide down from high up is no free shield)
+  if ((p.descent ?? 0) > 0) return p.descent! > (p.descentTotal ?? JETPACK.descentTicks) - JETPACK.descentTicks / 2;
   if (p.air <= 0) return false;
   // (a leap off a ramp is longer than a jump: reckoned over its own length, as jumpLift draws it)
   return Math.sin(Math.PI * (1 - Math.min(1, p.air / (p.leap ?? jumpTicks(s))))) > SAFE_HEIGHT;
@@ -249,8 +250,8 @@ export function updateFlight(s: SimState, p: Player, wantsToFly: boolean): boole
   // a cube carrier cannot fly
   const canFly = wantsToFly && !carryingCube(s, p) && p.jetpack && p.jetFuel > 0 && (p.flying || p.flyHold >= JETPACK.takeoffTicks) && p.vehicleId === null && p.downUntil === null;
   if (canFly) {
-    // (taking off: from where one stands, the floor or a roof)
-    if (!p.flying) p.alt = (p.descent ?? 0) > 0 ? flightHeight(s, p) : p.perched ? roofAt(s.map, p.pos.x, p.pos.z) : 0;
+    // (taking off: from where one is, the floor, a roof, or as high as the jump it began with has carried one)
+    if (!p.flying) p.alt = (p.descent ?? 0) > 0 ? flightHeight(s, p) : p.perched ? roofAt(s.map, p.pos.x, p.pos.z) : jumpLift(s, p);
     climb(s, p);
     p.flying = true;
     p.perched = false;

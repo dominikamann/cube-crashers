@@ -1,3 +1,4 @@
+import { flightHeight } from '../sim/systems/rare';
 import * as THREE from 'three';
 import { terrainY } from './terrain';
 import { CANDY, falloff, MAGNET, MINE, SWATTER, SWORD } from '../sim/config/weapons';
@@ -40,7 +41,7 @@ const HAND = 0.9;
  * roof they stand on, or up in a jump. What they swing, pull or fire from the hand is that much higher too.
  */
 export function bodyLift(s: SimState, p: Player): number {
-  if (p.flying || (p.descent ?? 0) > 0) return SHOT_HEIGHT.fly;
+  if (p.flying || (p.descent ?? 0) > 0) return flightHeight(s, p);
   return (p.perched ? wallTop(s.map, p.pos.x, p.pos.z) : 0) + jumpLift(s, p);
 }
 
@@ -808,7 +809,7 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
           let endY = HAND;
           if (muzzle) {
             // (in first person it ends where the view's line is at its end: up in the sky, or down on the floor)
-            const lift = who ? (who.flying ? 2.5 : who.perched ? wallTop(s.map, who.pos.x, who.pos.z) : 0) : 0;
+            const lift = who ? (who.flying ? flightHeight(s, who) : who.perched ? wallTop(s.map, who.pos.x, who.pos.z) : 0) : 0;
             // (over hills: its line in the air, from the shooter's ground, and drawn over the ground under its end)
             const g0 = who ? terrainY(who.pos.x, who.pos.z) : 0;
             const start = g0 + SHOT_HEIGHT.floor + lift;

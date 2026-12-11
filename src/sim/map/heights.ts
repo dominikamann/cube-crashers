@@ -33,7 +33,7 @@ export const MOON_TOPS = { lander: 2.9, rover: 1.1, wreck: 1.6 };
 /** the heights of the village's blocks (from the floor at -0.4, as wallHeight): a house to its eaves (where one
  *  stands on its roof), the sleigh and the reindeer, the firs and the big Christmas tree (high: nothing is seen
  *  through a tree) */
-export const WINTER_TOPS = { house: 3.6, big: 4.6, sleigh: 1.3, reindeer: 1.7, tree: 4.2, bigTree: 6.5 };
+export const WINTER_TOPS = { house: 3.6, big: 4.6, sleigh: 1.3, reindeer: 1.7, tree: 4.2, bigTree: 6.5, snowman: 2.1 };
 
 /** how tall the wall block at a tile is, from the floor at -0.4 (its top, where one stands, is 0.4 lower: see roofAt) */
 export function wallHeight(m: FloorMap, tx: number, tz: number): number {
@@ -52,6 +52,7 @@ export function wallHeight(m: FloorMap, tx: number, tz: number): number {
     if (inRect(WINTER.sleigh, tx, tz)) return WINTER_TOPS.sleigh;
     if (inSleigh(tx, tz)) return WINTER_TOPS.reindeer;
     if (inRect(WINTER.tree, tx, tz)) return WINTER_TOPS.bigTree;
+    if (WINTER.snowmen.some(([x, z]) => x === tx && z === tz)) return WINTER_TOPS.snowman;
     if (tx > 0 && tz > 0 && tx < m.w - 1 && tz < m.h - 1) return WINTER_TOPS.tree;
   }
   return m.id === 'race' ? 0.9 : WALL_HEIGHT * WALL_STEPS[Math.floor(tileHash(tx >> 2, (tz >> 2) * 5) * WALL_STEPS.length)];

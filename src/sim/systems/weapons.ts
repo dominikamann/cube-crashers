@@ -8,7 +8,7 @@ import { BLOCKS_WALKER, hasLos, moveCircle, Tile, tileAt, groundAt } from '../ma
 import { DT, type HeldWeapon, type Intent, type Player, type Projectile, type SimState, type Vec2 } from '../types';
 import { dist, nearestEnemies, targets } from '../util';
 import { hitMany, isBossBody } from './combat';
-import { airborne, fireRare } from './rare';
+import { airborne, fireRare, flightHeight } from './rare';
 
 function rotate(v: Vec2, rad: number): Vec2 {
   const c = Math.cos(rad), si = Math.sin(rad);
@@ -86,7 +86,7 @@ function fire(s: SimState, p: Player, w: HeldWeapon): boolean {
       // (in first person the beam goes along the view: up into the sky over the heads of those in its way, or
       // down into the floor, where it stops)
       const tilt = p.aimPitch !== undefined ? Math.tan(clampAimPitch(p.aimPitch)) : 0;
-      const eye = SHOT_HEIGHT.eye + (upInTheAir(p) ? SHOT_HEIGHT.fly : p.perched ? roofAt(s.map, p.pos.x, p.pos.z) : 0) - SHOT_HEIGHT.floor;
+      const eye = SHOT_HEIGHT.eye + (upInTheAir(p) ? flightHeight(s, p) : p.perched ? roofAt(s.map, p.pos.x, p.pos.z) : 0) - SHOT_HEIGHT.floor;
       // (on a flat map it meets the floor here; over hills the land itself decides, see below)
       // (not from a roof: the roofs are drawn higher than the rules count them, so where the view meets the floor
       // is not known here; the beam then hits all on its line, as far as a wall)
@@ -95,7 +95,7 @@ function fire(s: SimState, p: Player, w: HeldWeapon): boolean {
       // (the height pilot: over hills the beam is a line in the air, from the eyes along the view in first person,
       // else from the hand to the ground at the crosshair; a hill in its way ends it, and it hits only what is on it)
       const m = s.map, g0 = groundAt(m, p.pos.x, p.pos.z);
-      const hand = g0 + (p.aimPitch !== undefined ? eye : 0) + SHOT_HEIGHT.floor + (p.aimPitch === undefined ? (upInTheAir(p) ? SHOT_HEIGHT.fly : 0) : 0);
+      const hand = g0 + (p.aimPitch !== undefined ? eye : 0) + SHOT_HEIGHT.floor + (p.aimPitch === undefined ? (upInTheAir(p) ? flightHeight(s, p) : 0) : 0);
       const toAim = Math.max(1, Math.hypot(p.aimPoint.x - p.pos.x, p.aimPoint.z - p.pos.z));
       const slope = p.aimPitch !== undefined ? tilt : (groundAt(m, p.aimPoint.x, p.aimPoint.z) + SHOT_HEIGHT.floor - hand) / toAim;
       const lineAt = (along: number) => hand + slope * along;
@@ -114,7 +114,7 @@ function fire(s: SimState, p: Player, w: HeldWeapon): boolean {
         return tilt <= 0 || beamAt(along) <= head;
       };
       hitMany(s, targets(s).filter(e => onLine(e.pos, e.radius, monsterHead(s, e))), damage, w.kind, p.id);
-      for (const r of rivals(s, p.id)) if (onLine(r.pos, PLAYER_RADIUS, SHOT_HEIGHT.split + (upInTheAir(r) ? SHOT_HEIGHT.fly : jumpLift(s, r)))) damagePlayer(s, r, pvpDamage(damage), 'shot', p.id);
+      for (const r of rivals(s, p.id)) if (onLine(r.pos, PLAYER_RADIUS, SHOT_HEIGHT.split + (upInTheAir(r) ? flightHeight(s, r) : jumpLift(s, r)))) damagePlayer(s, r, pvpDamage(damage), 'shot', p.id);
       s.events.push({ type: 'railFired', from: { ...p.pos }, to: { x: p.pos.x + p.aim.x * reach, z: p.pos.z + p.aim.z * reach }, playerId: p.id });
       return true;
     }

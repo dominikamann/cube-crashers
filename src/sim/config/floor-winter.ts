@@ -75,9 +75,10 @@ export const WINTER = {
   firs: [] as [number, number][],
   /** Christmas trees hung with lights (single tiles), by the houses */
   xmasTrees: [
-    [35, 30], [43, 25], [53, 27], [62, 30], [26, 40], [71, 42], [35, 62], [43, 66], [54, 67], [62, 62], [38, 46], [58, 46],
-    [41, 17], [54, 17],
+    [36, 35], [44, 32], [53, 32], [36, 42], [61, 43], [37, 55], [43, 61], [55, 58], [38, 46], [58, 46], [38, 19], [54, 44],
   ] as [number, number][],
+  /** snowmen that children built, standing about the village (single tiles: blocks nobody gets onto) */
+  snowmen: [[44, 52], [60, 76], [22, 22], [74, 40], [36, 88], [30, 66]] as [number, number][],
 };
 
 /** the frozen lake: inside its ellipse (with `m`, that much bigger) */
@@ -105,7 +106,12 @@ export const houseAt = (tx: number, tz: number): number => WINTER.houses.findInd
 
 /** the nest spots, the spawn, the vehicles and the like: kept clear of trees */
 const NESTS: [number, number][] = [[18, 18], [88, 34], [12, 48], [78, 80], [48, 62]];
-const KEEP: [number, number][] = [...NESTS, [48, 91], [48, 93], [44, 89], [52, 89]];
+/** the power-ups, crates and the monsters' waypoints (none of them out on the ice) */
+const POWER: [number, number][] = [[24, 36], [72, 36], [48, 54], [36, 74], [78, 64], [86, 18]];
+const CRATES: [number, number][] = [[34, 38], [62, 38], [48, 30], [16, 62], [82, 52], [48, 76], [34, 82], [70, 22]];
+const WAYS: [number, number][] = [[6, 6], [48, 8], [89, 6], [6, 48], [89, 48], [6, 89], [89, 89], [48, 44], [24, 6], [72, 6], [6, 24], [89, 64], [34, 70],
+  [70, 70], [48, 70], [34, 52], [62, 52], [78, 30], [30, 20], [40, 86], [60, 88]];
+const KEEP: [number, number][] = [...NESTS, [48, 91], [48, 93], [44, 89], [52, 89], ...POWER, ...CRATES, ...WAYS];
 
 // the firs: a band round the edge of the map, thinner further in; never on the hill, on the lake
 // or its bank, by a house, on the village square or by the nests and the spawn
@@ -118,19 +124,19 @@ for (let tz = 3; tz < H - 3; tz++)
     const chance = hill < WINTER.hill.r + 1 ? 0 : edge <= 3 ? 0.3 : edge <= 6 ? 0.1 : 0;
     if (hash(tx, tz) >= chance) continue;
     if (onLake(tx + 0.5, tz + 0.5, 1.25) || Math.hypot(tx - C.x, tz - C.z) < 24) continue;
-    if (WINTER.houses.some(h => nearRect(h, tx, tz, 2)) || KEEP.some(([x, z]) => Math.abs(x - tx) < 5 && Math.abs(z - tz) < 5)) continue;
+    if (WINTER.houses.some(h => nearRect(h, tx, tz, 2)) || KEEP.some(([x, z]) => Math.abs(x - tx) < 3 && Math.abs(z - tz) < 3) || NESTS.some(([x, z]) => Math.abs(x - tx) < 5 && Math.abs(z - tz) < 5)) continue;
     // (one tile apart at least, so the forest can be walked through)
     if (WINTER.firs.some(([x, z]) => Math.abs(x - tx) <= 1 && Math.abs(z - tz) <= 1)) continue;
     WINTER.firs.push([tx, tz]);
   }
-const treeSet = new Set([...WINTER.firs, ...WINTER.xmasTrees].map(([x, z]) => z * W + x));
+const treeSet = new Set([...WINTER.firs, ...WINTER.xmasTrees, ...WINTER.snowmen].map(([x, z]) => z * W + x));
 
-/** a tree (a fir, a Christmas tree or the big one): nobody stands on it */
+/** a tree (a fir, a Christmas tree or the big one), or one of the snowmen: nobody stands on it */
 export const inTree = (tx: number, tz: number): boolean => inRect(WINTER.tree, tx, tz) || treeSet.has(tz * W + tx);
 
 for (const h of WINTER.houses) b.fill(h.x0, h.x1, h.z0, h.z1, '#');
 for (const r of [WINTER.sleigh, WINTER.reindeer, WINTER.tree]) b.fill(r.x0, r.x1, r.z0, r.z1, '#');
-b.put('#', ...WINTER.firs, ...WINTER.xmasTrees);
+b.put('#', ...WINTER.firs, ...WINTER.xmasTrees, ...WINTER.snowmen);
 
 // the road in from the south, where everyone arrives
 b.put('S', [48, 91]).put('E', [48, 93]);
@@ -139,10 +145,9 @@ b.autoNestSurroundings();
 // (no build pad out on the ice: nothing stands on it)
 for (let z = 1; z < H - 1; z++) for (let x = 1; x < W - 1; x++) if (b.at(x, z) === 'p' && onLake(x + 0.5, z + 0.5, 1.1)) b.put('.', [x, z]);
 b.put('V', [44, 89], [52, 89]);
-b.put('*', [24, 36], [72, 36], [48, 54], [22, 70], [78, 64], [86, 18], [19, 78]);
-b.put('c', [34, 38], [62, 38], [48, 30], [16, 62], [82, 52], [48, 76], [30, 76], [70, 22]);
-b.put('w', [6, 6], [48, 8], [89, 6], [6, 48], [89, 48], [6, 89], [89, 89], [48, 44], [24, 6], [72, 6], [6, 24], [89, 64], [26, 72],
-  [70, 70], [48, 70], [34, 52], [62, 52], [78, 30], [30, 20], [19, 78], [60, 88]);
+b.put('*', ...POWER);
+b.put('c', ...CRATES);
+b.put('w', ...WAYS);
 
 const smooth = (e0: number, e1: number, v: number) => {
   const t = Math.max(0, Math.min(1, (v - e0) / (e1 - e0)));
@@ -167,19 +172,19 @@ function height(x: number, z: number): number {
 const parsed = parseMap('winter', b.rows());
 
 /** what is built stands level: every house, the sleigh, the big tree, the nests and the build pads */
-const TERRACES: { x: number; z: number; flat: number }[] = [
+const TERRACES = [
   ...WINTER.houses.map(h => ({ x: (h.x0 + h.x1 + 1) / 2, z: (h.z0 + h.z1 + 1) / 2, flat: Math.max(h.x1 - h.x0, h.z1 - h.z0) / 2 + 1.6 })),
   ...NESTS.map(([x, z]) => ({ x: x + 0.5, z: z + 0.5, flat: 3 })),
   ...parsed.pads.map(p => ({ x: p.pos.x, z: p.pos.z, flat: 1.6 })),
-];
+].map(t => ({ ...t, at: height(t.x, t.z) }));
 function terraced(x: number, z: number): number {
   let h = height(x, z);
   if (onLake(x, z)) return h;
   for (const t of TERRACES) {
     const d = Math.hypot(x - t.x, z - t.z);
+    if (d > t.flat + 2.5) continue;
     const k = Math.max(0, Math.min(1, (d - t.flat) / 2.5));
-    const at = height(t.x, t.z);
-    h = at + (h - at) * k * k * (3 - 2 * k);
+    h = t.at + (h - t.at) * k * k * (3 - 2 * k);
   }
   return h;
 }
