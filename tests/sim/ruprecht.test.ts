@@ -76,6 +76,19 @@ describe('Knecht Ruprecht', () => {
     expect(s.crates.some(c => c.golden)).toBe(false);
   });
 
+  it('his rod and quake come with him as he walks: their marks on the floor move along with him', () => {
+    const s = withRuprecht();
+    const e = body(s);
+    s.blasts.push({ id: s.nextId++, pos: { x: e.pos.x + 2, z: e.pos.z }, radius: 1.2, createdAt: s.tick, at: s.tick + 600, damage: 10, follow: { id: e.id, dx: 2, dz: 0 } });
+    const b = s.blasts[s.blasts.length - 1];
+    const start = { ...e.pos };
+    s.boss!.nextAttackAt = Number.MAX_SAFE_INTEGER;
+    for (let i = 0; i < 60; i++) stepSim(s, []);
+    // (he has walked on, toward the player, and the mark with him: one tick behind at most)
+    expect(Math.hypot(e.pos.x - start.x, e.pos.z - start.z)).toBeGreaterThan(1);
+    expect(Math.hypot(b.pos.x - (e.pos.x + 2), b.pos.z - e.pos.z)).toBeLessThan(0.1);
+  });
+
   it('the Boss Rush gets to him and on to Angry Dominik', () => {
     const s = createSim(floor01, 5, { mode: 'bossrush', players: 1 });
     expect(s.run.floors[BOSS_RUSH.length - 2]).toBe(BOSS_RUSH[BOSS_RUSH.length - 2].map);

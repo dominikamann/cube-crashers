@@ -37,7 +37,7 @@ export const RUPRECHT = {
   haste: 0.65,
 };
 
-type Telegraph = (s: SimState, pos: Vec2, radius: number, damage: number, delay?: number, more?: Pick<Blast, 'fling' | 'hidden' | 'bolt' | 'coal' | 'homing'>) => void;
+type Telegraph = (s: SimState, pos: Vec2, radius: number, damage: number, delay?: number, more?: Pick<Blast, 'fling' | 'hidden' | 'bolt' | 'coal' | 'homing' | 'follow'>) => void;
 
 /** one of Knecht Ruprecht's attacks, on those he sees (`alive`); `warn`: the ticks of warning a blow has */
 export function ruprechtAttack(s: SimState, b: BossState, body: Enemy, alive: Player[], telegraph: Telegraph, warn: number): void {
@@ -54,7 +54,9 @@ export function ruprechtAttack(s: SimState, b: BossState, body: Enemy, alive: Pl
       const n = Math.round(r * 2.4);
       for (let i = 0; i < n; i++) {
         const a = ((i + (k % 2) * 0.5) / n) * Math.PI * 2;
-        telegraph(s, { x: body.pos.x + Math.cos(a) * r, z: body.pos.z + Math.sin(a) * r }, 1.2, RUPRECHT.quakeDamage, warn + k * 18, { fling: { from: { ...body.pos }, dist: RUPRECHT.quakeFling } });
+        const dx = Math.cos(a) * r, dz = Math.sin(a) * r;
+        // (the rings stay round him while he walks on: one cannot just step out of them)
+        telegraph(s, { x: body.pos.x + dx, z: body.pos.z + dz }, 1.2, RUPRECHT.quakeDamage, warn + k * 18, { fling: { from: { ...body.pos }, dist: RUPRECHT.quakeFling }, follow: { id: body.id, dx, dz } });
       }
     });
   } else if (roll < 0.22 && elves < RUPRECHT.elvesCap) {
@@ -74,8 +76,9 @@ export function ruprechtAttack(s: SimState, b: BossState, body: Enemy, alive: Pl
       const c = Math.cos(turn), sn = Math.sin(turn);
       const arm = { x: dir.x * c - dir.z * sn, z: dir.x * sn + dir.z * c };
       for (let i = 1; i <= RUPRECHT.rodLine; i++) {
-        const at = { x: body.pos.x + arm.x * (body.radius + i * RUPRECHT.rodStep - 0.6), z: body.pos.z + arm.z * (body.radius + i * RUPRECHT.rodStep - 0.6) };
-        telegraph(s, at, 1.2, RUPRECHT.rodDamage, warn + i * 3, { fling: { from: { ...body.pos }, dist: RUPRECHT.rodFling } });
+        const dx = arm.x * (body.radius + i * RUPRECHT.rodStep - 0.6), dz = arm.z * (body.radius + i * RUPRECHT.rodStep - 0.6);
+        // (his sweep comes with him as he strides on)
+        telegraph(s, { x: body.pos.x + dx, z: body.pos.z + dz }, 1.2, RUPRECHT.rodDamage, warn + i * 3, { fling: { from: { ...body.pos }, dist: RUPRECHT.rodFling }, follow: { id: body.id, dx, dz } });
       }
     }
     s.events.push({ type: 'bossAttack', kind: 'ruprecht' });

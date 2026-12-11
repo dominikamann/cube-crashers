@@ -572,6 +572,7 @@ export const en = {
   'toast.creditLost': 'Life lost – {credits} left',
   'toast.powerup': '{name} appeared',
   'toast.crateCoins': '+{coins} coins',
+  'toast.ruprecht': 'You were naughty this year! Knecht Ruprecht has come to punish you!',
   'toast.grantlerSteal': 'The Frostgrantler took {coins} coins! Catch him',
   'toast.grantlerCaught': '{coins} coins back from the Frostgrantler',
   'toast.card': '{name} Lv {level}',

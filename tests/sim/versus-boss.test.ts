@@ -1,3 +1,5 @@
+import { BOSS } from '../../src/sim/systems/boss';
+import { RUPRECHT } from '../../src/sim/systems/ruprecht';
 import { describe, expect, it } from 'vitest';
 import { FLOORS } from '../../src/sim/config/floors';
 import { createSim, stepSim } from '../../src/sim/sim';
@@ -24,7 +26,9 @@ describe('versus chaos with a boss', () => {
     expect(['rex', 'rhino', 'ruprecht']).toContain(s.boss!.kind);
     expect(s.boss!.wild).toBe(true);
     expect(s.boss!.waiting).toBeUndefined();
-    expect(s.boss!.maxHp).toBeLessThan(1000);
+    // (well under the real one's health)
+    const full = { rex: BOSS.rexHp, rhino: BOSS.rhinoHp, ruprecht: RUPRECHT.hp }[s.boss!.kind as 'rex'];
+    expect(s.boss!.maxHp).toBeLessThan(full * 0.5);
   });
 
   it('beating it does not end the match, and the next one takes its time', () => {

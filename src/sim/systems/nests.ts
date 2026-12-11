@@ -337,6 +337,12 @@ export const BOSS_TOWER_SHARE = 0.5;
 export function updateBlasts(s: SimState): void {
   s.blasts = s.blasts.filter(b => {
     if (s.tick < b.at) {
+      // (one that moves with its monster: where it was from it, wherever it has got to)
+      const by = b.follow && s.enemies.find(e => e.id === b.follow!.id && e.hp > 0);
+      if (by) {
+        b.pos = { x: by.pos.x + b.follow!.dx, z: by.pos.z + b.follow!.dz };
+        if (b.fling) b.fling.from = { ...by.pos };
+      }
       // (a missile that steers: its ring creeps after its player, slower than they run, so running still gets away)
       const p = b.homing && s.players.find(q => q.id === b.homing!.target && q.downUntil === null && q.hp > 0);
       if (p) {

@@ -515,6 +515,8 @@ export function createHud(root: HTMLElement, onShop: ShopActions): Hud {
           case 'bossSpawn':
             // (he does not arrive, he joins)
             if (e.kind === 'dominik') toast(t('toast.dominikJoined'), 'final');
+            // (Knecht Ruprecht has come for the naughty ones)
+            else if (e.kind === 'ruprecht') toast(t('toast.ruprecht'), 'final');
             else if (isFinalFloor(s)) toast(t('toast.finalBoss', { name: bossLabel(e.kind) }), 'final');
             else toast(t('toast.boss', { name: bossLabel(e.kind) }), 'warn');
             break;

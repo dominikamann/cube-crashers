@@ -474,6 +474,9 @@ export interface Blast {
   towers?: boolean;
   /** a snowball, thrown from here (a snowman's): drawn flying in from there, a puff of snow where it bursts */
   snow?: Vec2;
+  /** it moves with this monster until it lands, keeping where it was from it (Knecht Ruprecht's rod and quake: they
+   *  come with him as he walks) */
+  follow?: { id: number; dx: number; dz: number };
   /** a lump of coal Knecht Ruprecht threw from here: drawn flying in (no warning ring: the lump is the warning) */
   coal?: Vec2;
   /** it creeps after this player until it lands, this many tiles a tick at most (the helicopter's missiles) */

@@ -671,7 +671,10 @@ export function createEntities(scene: THREE.Scene, overlay: THREE.Scene): Entiti
         // lean into a run or a charge, rear back before one (the Rhino lowers its head and points its horn ahead); a hit makes it wobble; a tank sways under its weight
         // a T-Rex throws its head back for the roar
         let lean = kneel > 0.001 ? kneel * KNEEL.lean : held ? 0 : rhinoBoss && (e.state === 'charge' || winding) ? (winding ? 0.16 : 0.26) : e.state === 'charge' ? 0.4 : e.kind === 'rammer' && winding ? -0.18 : e.kind === 'hunter' ? 0.22 : e.kind === 'trex' && attack === 1 ? (boss ? -0.08 * roarEase : -0.22) : e.kind === 'trex' && attack === 2 ? (boss ? 0.06 : 0.15) : 0;
-        const tilt = (flashing ? Math.sin(time * 45) * 0.2 : 0) + ((e.kind === 'tank' || e.kind === 'trex') && !held ? Math.sin(time * 3 + e.id) * (boss ? 0.02 : 0.05) : 0) + wobble;
+        // (a boss does not light up white when hit: it takes the blow, a jolt back and a shudder, and goes on)
+        const jolt = boss && flashing ? Math.max(0, ((flashUntil.get(e.id) ?? 0) - time) / FLASH_SECONDS) : 0;
+        lean -= jolt * 0.14;
+        const tilt = (flashing ? Math.sin(time * 45) * (boss ? 0.04 : 0.2) : 0) + ((e.kind === 'tank' || e.kind === 'trex') && !held ? Math.sin(time * 3 + e.id) * (boss ? 0.02 : 0.05) : 0) + wobble;
         y -= kneel * KNEEL.drop * scale;
         if (tumble) {
           lean += tumble.a;
@@ -683,7 +686,7 @@ export function createEntities(scene: THREE.Scene, overlay: THREE.Scene): Entiti
         const blinkOut = scared && maze!.powerUntil - s.tick < 120 && Math.floor(time * 8) % 2 === 0;
         // a teleporter about to blink flickers
         const blinking = e.kind === 'teleporter' && winding && Math.floor(time * 20) % 2 === 0;
-        const tint = flashing || blinking ? FLASH : scared ? (blinkOut ? 0xffffff : 0x3d6bff) : e.state === 'stunned' ? 0x777777 : slowed(e.slowUntil) && e.kind !== 'ghost' ? 0x9fe8ff : undefined;
+        const tint = (flashing && !boss) || blinking ? FLASH : scared ? (blinkOut ? 0xffffff : 0x3d6bff) : e.state === 'stunned' ? 0x777777 : slowed(e.slowUntil) && e.kind !== 'ghost' ? 0x9fe8ff : undefined;
         const pulse = winding ? 1 + 0.12 * Math.abs(Math.sin(time * (e.state === 'fuse' ? 40 : 20))) : 1;
         if (dominik) domHeads.addScaled(e.pos.x, y * pulse, e.pos.z, yaw, scale * pulse * sxz * flap, scale * pulse * squash, scale * pulse * sxz, tint, lean, tilt);
         if (spiderBoss) spiderLegs.add(e.id, e.pos.x, y * pulse, e.pos.z, yaw, scale, groundAt, frameDt, !!leapOf(e.id), tint);
