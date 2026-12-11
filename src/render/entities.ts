@@ -16,6 +16,7 @@ import { allBosses } from '../sim/util';
 import { ridesBroom } from '../sim/systems/enemies';
 import { SHOT_HEIGHT } from '../sim/systems/shot-height';
 import { WITCH } from '../sim/systems/witch';
+import { SANTA } from '../sim/systems/santa';
 import { wallTop } from './world';
 import { softPool } from './ambience';
 import { createSpiderLegs } from './spider-legs';
@@ -58,11 +59,11 @@ export const ENEMY_LOOK: Record<EnemyKind, { w: number; h: number; d: number; da
   ufo: { w: 0.85, h: 0.3, d: 0.85, day: 0xb8c2d0, night: 0xc8d4ff, eyeY: 0.2, eyeX: 0, eye: 0 },
   // Winter Wonderland's: a snowman of three balls with coal eyes, a little elf in green, the shaggy ice-blue
   // Frostgrantler with his cap and sack
-  snowman: { w: 0.8, h: 1.25, d: 0.72, day: 0xf4f8ff, night: 0xe8f0ff, eyeY: 0.9, eyeX: 0.1, eye: 0x101018 },
-  elf: { w: 0.4, h: 0.62, d: 0.36, day: 0x3fae4a, night: 0x5fd06a, eyeY: 0.68, eyeX: 0.08, eye: 0x101018 },
+  snowman: { w: 0.8, h: 1.25, d: 0.72, day: 0xf4f8ff, night: 0xe8f0ff, eyeY: 0.9, eyeX: 0.1, eye: 0 },
+  elf: { w: 0.4, h: 0.62, d: 0.36, day: 0x3fae4a, night: 0x5fd06a, eyeY: 0.68, eyeX: 0.08, eye: 0 },
   // Knecht Ruprecht: a big hooded figure in a long brown coat, a grey beard
-  ruprecht: { w: 1.3, h: 2.3, d: 1.0, day: 0x5a3a22, night: 0x6e4a2e, eyeY: 1.75, eyeX: 0.16, eye: 0xffd24a },
-  grantler: { w: 0.62, h: 0.95, d: 0.55, day: 0x7fb6d8, night: 0x9fd4f4, eyeY: 0.7, eyeX: 0.12, eye: 0xffe24a },
+  ruprecht: { w: 1.3, h: 2.3, d: 1.0, day: 0x5a3a22, night: 0x6e4a2e, eyeY: 1.75, eyeX: 0.16, eye: 0 },
+  grantler: { w: 0.62, h: 0.95, d: 0.55, day: 0x7fb6d8, night: 0x9fd4f4, eyeY: 0.7, eyeX: 0.12, eye: 0 },
 };
 
 const KINDS = Object.keys(ENEMY_LOOK) as EnemyKind[];
@@ -290,6 +291,10 @@ export function createEntities(scene: THREE.Scene, overlay: THREE.Scene): Entiti
   const crateTex = makeCrateTexture();
   const crateMat = new THREE.MeshStandardMaterial({ map: crateTex, emissive: 0xffffff, emissiveMap: crateTex, emissiveIntensity: 0.35 });
   const crates = new InstancedPool(scene, new THREE.BoxGeometry(0.85, 0.85, 0.85), crateMat, 32);
+  // a golden crate out of Santa's sack: the same crate in gold, shining
+  const goldTex = makeCrateTexture({ o: '#3a2406', p: '#fff0a0', d: '#d99a1a', y: '#ffffff' });
+  const goldMat = new THREE.MeshStandardMaterial({ map: goldTex, emissive: 0xffffff, emissiveMap: goldTex, emissiveIntensity: 0.6, metalness: 0.4, roughness: 0.35 });
+  const goldCrates = new InstancedPool(scene, new THREE.BoxGeometry(0.85, 0.85, 0.85), goldMat, 8);
   // a treasure chest of coins: wood and gold, and the treasure shining through the crack under the lid
   const chestMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.15, emissive: 0x2a1806, emissiveIntensity: 0.5 });
   chestMat.userData.baseGlow = 0.5;
@@ -836,6 +841,11 @@ export function createEntities(scene: THREE.Scene, overlay: THREE.Scene): Entiti
       for (const b of s.blasts) {
         // (no warning on the floor for Angry Dominik's thrown hammer: the hammer in the air is the warning)
         if (b.hidden) continue;
+        // (a snowman's snowball: on its way in an arc from his hands to where it will burst)
+        if (b.snow) {
+          const u = Math.min(1, Math.max(0, (s.tick - b.createdAt) / (b.at - b.createdAt)));
+          partsLit.addScaled(b.snow.x + (b.pos.x - b.snow.x) * u, 0.9 + 2.4 * u * (1 - u) - 0.6 * u, b.snow.z + (b.pos.z - b.snow.z) * u, time * 7, 0.24, 0.24, 0.24, 0xf8fbff);
+        }
         blastRings.add(b.pos.x, 0.06, b.pos.z, 0, b.radius);
         blastFills.add(b.pos.x, 0.05, b.pos.z, 0, b.radius * Math.max(0.05, (s.tick - b.createdAt) / (b.at - b.createdAt)));
       }
@@ -934,9 +944,19 @@ export function createEntities(scene: THREE.Scene, overlay: THREE.Scene): Entiti
       chests.begin();
       chestShine.begin();
       chestMat.emissiveIntensity = 0.5 * theme.glow;
+      goldCrates.begin();
+      goldMat.emissiveIntensity = (0.55 + 0.25 * Math.sin(time * 4)) * theme.glow;
       for (const c of s.crates) {
         if (!c.coins) {
-          crates.add(c.pos.x, 0.5 + Math.sin(time * 3 + c.id) * 0.1, c.pos.z, time * 1.2);
+          const pool = c.golden ? goldCrates : crates;
+          // (one of Santa's still in the air: on its way in a high arc from his hand, tumbling)
+          const u = c.thrownAt !== undefined && c.from ? (s.tick - c.thrownAt) / SANTA.flightTicks : 1;
+          if (u < 1 && c.from) {
+            const k = Math.max(0, u);
+            pool.add(c.from.x + (c.pos.x - c.from.x) * k, 1.9 * (1 - k) + 0.5 * k + 3.2 * k * (1 - k), c.from.z + (c.pos.z - c.from.z) * k, time * 9);
+            continue;
+          }
+          pool.add(c.pos.x, 0.5 + Math.sin(time * 3 + c.id) * 0.1, c.pos.z, time * 1.2);
           continue;
         }
         // (a chest floats a little over the floor, bobbing, and turns slowly, so its lock and its gold catch the
@@ -947,6 +967,7 @@ export function createEntities(scene: THREE.Scene, overlay: THREE.Scene): Entiti
         chestShine.add(c.pos.x, y, c.pos.z, time * 0.8 + c.id, size);
       }
       crates.end();
+      goldCrates.end();
       chests.end();
       chestShine.end();
     },
@@ -954,7 +975,7 @@ export function createEntities(scene: THREE.Scene, overlay: THREE.Scene): Entiti
 }
 
 /** 16x16 pixel face of the token chest: purple with a gold star (original art). */
-function makeCrateTexture(): THREE.CanvasTexture {
+function makeCrateTexture(pal: Record<string, string> = { o: '#1b1440', p: '#b07cff', d: '#5a2fa8', y: '#ffc928' }): THREE.CanvasTexture {
   const rows = [
     'oooooooooooooooo',
     'oppppppppppppppo',
@@ -973,7 +994,6 @@ function makeCrateTexture(): THREE.CanvasTexture {
     'oppppppppppppppo',
     'oooooooooooooooo',
   ];
-  const pal: Record<string, string> = { o: '#1b1440', p: '#b07cff', d: '#5a2fa8', y: '#ffc928' };
   const c = document.createElement('canvas');
   c.width = c.height = 16;
   const ctx = c.getContext('2d')!;

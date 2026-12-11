@@ -1,3 +1,4 @@
+import { buildWinterDecor, winterPropTile, type WinterDecor } from './winter-decor';
 import * as THREE from 'three';
 import { Tile, type FloorMap } from '../sim/map/tilemap';
 import { ladders } from '../sim/map/ladders';
@@ -74,6 +75,7 @@ const LADDER_COLORS: Record<string, [number, number]> = {
   servers: [0x454a66, 0xf4f4ff],
   underwater: [0x4a5656, 0x7a8a7a],
   moon: [0x8a8f99, 0xd9dce2],
+  winter: [0x5a3a22, 0x9a6a3e],
 };
 
 /**
@@ -81,6 +83,8 @@ const LADDER_COLORS: Record<string, [number, number]> = {
  * them over their blocks (the blocks only stop who runs into them and carry who stands on them), so the block
  * itself is not to be drawn as a cube, like the helicopter's hull on the helipad.
  */
+export { winterPropTile };
+
 export function moonPropTile(tx: number, tz: number): boolean {
   return (['lander', 'rover', 'wreck'] as const).some(k => {
     const r = MOON[k];
@@ -196,6 +200,8 @@ export function buildDecor(input: DecorContext): Decor {
 
   const props = new PropBuilder();
   const decals = new DecalBuilder();
+  /** Winter Wonderland's village (see winter-decor.ts): its lights blink and Santa waves */
+  let winter: WinterDecor | null = null;
   const blink = (color: number, speed: number, phase: number) => {
     const mat = glowMat(color, 1.5);
     blinkers.push({ mat, base: 1.5, speed, phase });
@@ -1092,6 +1098,8 @@ export function buildDecor(input: DecorContext): Decor {
         props.box(0.08, 1.0, 0.08, iron, 0, 0.5, -0.2).box(0.7, 0.08, 0.08, iron, 0, 0.15, -0.2).box(0.2, 0.2, 0.08, iron, 0, 1.05, -0.2, Math.PI / 4);
       }
     }
+  } else if (look === 'winter') {
+    winter = buildWinterDecor(props, group, wallTopY);
   } else if (look === 'moon') {
     // The Moon: the lunar module on its block at the landing site, the flag beside it and the astronauts' tracks all
     // round, the rover parked nearby, their instruments set out on the dust; in the crater in the south-east the
@@ -1581,6 +1589,7 @@ export function buildDecor(input: DecorContext): Decor {
     group,
     ladders: ladderGroup,
     update(time, glow) {
+      winter?.update(time, glow);
       for (const b of blinkers) b.mat.emissiveIntensity = (Math.sin(time * b.speed + b.phase) > 0.3 ? 1 : 0.08) * b.base * glow;
       const step = Math.floor(time * 12);
       for (const f of flickers) {

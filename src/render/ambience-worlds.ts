@@ -5,6 +5,8 @@ import { WALDSEE_FOUNTAIN } from '../sim/config/waldsee-town';
 import type { AmbienceContext, LifeSound } from './ambience';
 import type { InstancedPool } from './pool';
 import { hash } from './props';
+import { WINTER } from '../sim/config/floor-winter';
+import { chimneyTop } from './winter-decor';
 
 /** what a world's own life needs from ambience.ts: pools to draw into (lit boxes, glowing boxes, see-through glow) */
 export interface LifeTools {
@@ -99,6 +101,7 @@ function drawFan(pool: InstancedPool, x: number, y: number, z: number, yaw: numb
  * - underwater: shafts of light swaying down, light dancing over the floor
  * - waldsee (the Town): smoke from the chimneys
  * - moon: meteors and satellites over the black sky, moon dust kicked up by every step and landing
+ * - winter: snow falling all the time, smoke from every chimney, shooting stars, and sleigh bells now and then
  */
 export function buildWorldLife(t: LifeTools): WorldLife | null {
   const { ctx } = t;
@@ -631,6 +634,89 @@ export function buildWorldLife(t: LifeTools): WorldLife | null {
         }
         const size = f.size * (0.6 + u * 1.6) * (1 - u) * nearEyes(s, f.x, f.z);
         dust.addScaled(f.x, 0.12 + Math.sin(Math.PI * u) * 0.35, f.z, 0, size, size * 0.45, size, 0xb8b8c0);
+      }
+      void events;
+      void dt;
+    };
+  }
+
+  if (look === 'winter') {
+    const flakes = t.light(0.92), smoke = t.soft(0.42), streaks = t.light(0.95), puffs = t.soft(0.5);
+    const chimneys = WINTER.houses.map(h => ({ ...chimneyTop(h, ctx.wallTopY(h.x0, h.z0)), seed: hash(h.x0, h.z0) }));
+    const FLAKES = 900, BOX = 34, TOP = 11;
+    const sleigh = { x: (WINTER.sleigh.x0 + WINTER.reindeer.x1 + 1) / 2, z: (WINTER.sleigh.z0 + WINTER.sleigh.z1 + 1) / 2 };
+    let nextBells = 6;
+    /** snow kicked up where someone lands or slides */
+    const kicked: { x: number; z: number; at: number }[] = [];
+    const last = new Map<number, number>();
+    return (s, events, time, dt, low) => {
+      // the snow falls round wherever the players are (the view follows them): flakes in a box about them that
+      // drift down in the wind, each its own wobble; above the box they start again from the top
+      let cx = 0, cz = 0;
+      for (const p of s.players) {
+        cx += p.pos.x;
+        cz += p.pos.z;
+      }
+      cx = s.players.length ? cx / s.players.length : W / 2;
+      cz = s.players.length ? cz / s.players.length : H / 2;
+      const n = low ? FLAKES / 3 : FLAKES;
+      for (let i = 0; i < n; i++) {
+        const fall = 0.55 + hash(i, 7) * 0.5;
+        const y = TOP - ((time * fall + hash(i, 3) * TOP) % TOP);
+        const wind = (TOP - y) * 0.35;
+        // (the box wraps round the centre: a flake that leaves it on one side comes in on the other)
+        const x = cx - BOX / 2 + ((((hash(i, 11) * BOX + wind + Math.sin(time * 0.9 + i) * 0.4 - cx) % BOX) + BOX) % BOX);
+        const z = cz - BOX / 2 + ((((hash(11, i) * BOX + Math.cos(time * 0.7 + i * 1.3) * 0.4 - cz) % BOX) + BOX) % BOX);
+        // (small, and smaller still high up, where they pass close to a camera that looks down from above)
+        // (and none right in front of anyone's eyes: close to a player they shrink away, up to well over their head)
+        const k = (0.035 + hash(i, 19) * 0.035) * (y > 7 ? 1 - (y - 7) / 6 : 1) * (y < 6 ? nearEyes(s, x, z) : 1);
+        if (k <= 0.004) continue;
+        flakes.addScaled(x, y, z, time + i, k, k, k, 0xffffff);
+      }
+      // smoke from every chimney, curling up and leaning in the wind
+      for (const c of chimneys) {
+        for (let k = 0; k < (low ? 2 : 6); k++) {
+          const u = (time * 0.14 + c.seed * 5 + k / 6) % 1;
+          const size = (0.35 + u * 1.6) * Math.min(1, u * 6);
+          smoke.addScaled(c.x + u * 1.8 + Math.sin(time * 0.6 + k) * 0.2, c.y + 0.15 + u * 4.2, c.z + u * 0.5, 0, size, 1, size, [0xdfe4ee, 0xc8cfdc, 0xeef1f6][k % 3]);
+        }
+      }
+      // shooting stars high over the village, now and then one
+      for (let i = 0; i < 3; i++) {
+        const period = 9 + i * 4.1;
+        const k = (time + i * 6.3) / period, m = Math.floor(k), u = (k - m) * period;
+        if (u > 0.9) continue;
+        const sx = hash(m * 5 + i, 9) * W, sz = hash(9, m * 5 + i) * H * 0.6, y = 30 + hash(m, i * 7) * 8;
+        const a = 0.4 + hash(m * 3, i) * 0.8, len = 12 + hash(i, m) * 8;
+        const x = sx + Math.cos(a) * len * u, z = sz + Math.sin(a) * len * u * 0.4;
+        const fade = Math.sin(Math.PI * Math.min(1, u / 0.9));
+        streaks.addScaled(x, y - u * 4, z, -a + Math.PI / 2, 0.09 * fade, 0.09 * fade, 3.4 * fade, 0xfff8e0);
+        streaks.addScaled(x - Math.cos(a) * 0.4, y - u * 4 + 0.1, z, -a + Math.PI / 2, 0.16 * fade, 0.16 * fade, 0.4 * fade, 0xffffff);
+      }
+      // the sleigh's bells, now and then (heard near it)
+      if (time > nextBells) {
+        nextBells = time + 11 + hash(Math.floor(time), 3) * 10;
+        t.sound('sleighBells', sleigh.x, sleigh.z);
+      }
+      // a puff of snow where someone comes down from a jump or a roof
+      if (!low) {
+        for (const p of s.players) {
+          const was = last.get(p.id) ?? 0;
+          if (was > 0 && p.air === 0 && !p.flying) kicked.push({ x: p.pos.x, z: p.pos.z, at: time });
+          last.set(p.id, p.air);
+        }
+        if (kicked.length > 40) kicked.splice(0, kicked.length - 40);
+        for (let i = kicked.length - 1; i >= 0; i--) {
+          const f = kicked[i], u = (time - f.at) / 1.2;
+          if (u >= 1) {
+            kicked.splice(i, 1);
+            continue;
+          }
+          for (let k = 0; k < 4; k++) {
+            const a = k * 1.57 + f.at, r = 0.2 + u * 0.6, size = 0.5 * (1 - u) * nearEyes(s, f.x, f.z);
+            puffs.addScaled(f.x + Math.cos(a) * r, 0.1 + Math.sin(Math.PI * u) * 0.3, f.z + Math.sin(a) * r, 0, size, 1, size, 0xf4f8ff);
+          }
+        }
       }
       void events;
       void dt;

@@ -79,6 +79,71 @@ function spiderLegs(reach: number, rise: number, foot: number, at: number[], thi
   return legs;
 }
 export const MONSTER_PARTS: Partial<Record<EnemyKind, Part[]>> = {
+  // a snowman: coal eyes and buttons, a carrot nose, a black top hat, a red scarf, stick arms that wave
+  snowman: [
+    { at: [-0.07, 0.48, 0.17], size: [0.05, 0.05, 0.03], color: 0x101014 },
+    { at: [0.07, 0.48, 0.17], size: [0.05, 0.05, 0.03], color: 0x101014 },
+    { at: [0, 0.43, 0.24], size: [0.05, 0.05, 0.16], color: 0xff7a1a },
+    ...[0.2, 0.08, -0.12, -0.26].map((y): Part => ({ at: [0, y, y > 0 ? 0.27 : 0.36], size: [0.05, 0.05, 0.03], color: 0x101014 })),
+    { at: [0, 0.32, 0], size: [0.36, 0.08, 0.34], color: 0xd02a2a },
+    { at: [0.12, 0.22, 0.18], size: [0.08, 0.2, 0.04], color: 0xd02a2a },
+    { at: [0, 0.64, 0], size: [0.34, 0.03, 0.34], color: 0x18181c },
+    { at: [0, 0.74, 0], size: [0.22, 0.2, 0.22], color: 0x18181c },
+    { at: [0, 0.67, 0], size: [0.23, 0.04, 0.23], color: 0xc02a2a },
+    { at: [-0.3, 0.16, 0], size: [0.04, 0.4, 0.04], color: 0x5a3a22, anim: 'arm', ph: PI, amp: 0.5, tilt: 0.9 },
+    { at: [0.3, 0.16, 0], size: [0.04, 0.4, 0.04], color: 0x5a3a22, anim: 'arm', ph: 0, amp: 0.5, tilt: -0.9 },
+  ],
+  // an elf: a round face under a pointed red-and-green hat with a bell, pointed ears, curled shoes
+  elf: [
+    ...feet(0.08, -0.33, 0.1, 0.08, 0.18, 0.14),
+    ...arms(0.17, 0.0, 0.07, 0.22, 'body', 0.8),
+    { at: [0, 0.22, 0.02], size: [0.24, 0.22, 0.22], color: 0xf2c8a2 },
+    { at: [-0.15, 0.24, 0], size: [0.08, 0.06, 0.04], color: 0xf2c8a2, tilt: 0.5 },
+    { at: [0.15, 0.24, 0], size: [0.08, 0.06, 0.04], color: 0xf2c8a2, tilt: -0.5 },
+    { at: [-0.05, 0.24, 0.13], size: [0.04, 0.04, 0.02], color: 0x101014 },
+    { at: [0.05, 0.24, 0.13], size: [0.04, 0.04, 0.02], color: 0x101014 },
+    { at: [0, 0.18, 0.13], size: [0.05, 0.04, 0.03], color: 0xe88a7a },
+    { at: [0, 0.35, 0], size: [0.26, 0.05, 0.24], color: 0xf4f0e8 },
+    { at: [0, 0.42, -0.02], size: [0.2, 0.1, 0.18], color: 0xd02a2a },
+    { at: [0, 0.5, -0.06], size: [0.13, 0.09, 0.12], color: 0xd02a2a },
+    { at: [0, 0.56, -0.12], size: [0.07, 0.07, 0.07], color: 0xd02a2a },
+    { at: [0, 0.6, -0.17], size: [0.06, 0.06, 0.06], color: GOLD, glow: true },
+  ],
+  // the Frostgrantler: yellow eyes glowing out of the fur, a wide grumpy mouth with crooked teeth, a crumpled
+  // dark cap, a sack on his back, big flat feet and long arms
+  grantler: [
+    ...feet(0.16, -0.48, 0.18, 0.08, 0.26, 0.16),
+    ...arms(0.33, -0.02, 0.1, 0.42, 'body', 0.9),
+    { at: [-0.1, 0.16, 0.26], size: [0.08, 0.05, 0.03], color: 0xffe24a, glow: true },
+    { at: [0.1, 0.16, 0.26], size: [0.08, 0.05, 0.03], color: 0xffe24a, glow: true },
+    { at: [-0.1, 0.21, 0.27], size: [0.1, 0.03, 0.02], color: 0x2a4a6a, tilt: -0.4 },
+    { at: [0.1, 0.21, 0.27], size: [0.1, 0.03, 0.02], color: 0x2a4a6a, tilt: 0.4 },
+    { at: [0, 0.0, 0.27], size: [0.24, 0.05, 0.03], color: 0x1a2030 },
+    { at: [-0.06, 0.03, 0.28], size: [0.03, 0.04, 0.02], color: 0xf4f0d8 },
+    { at: [0.07, 0.03, 0.28], size: [0.03, 0.03, 0.02], color: 0xf4f0d8 },
+    { at: [0, 0.44, 0], size: [0.34, 0.1, 0.32], color: 0x1e2a4a },
+    { at: [0.05, 0.54, -0.04], size: [0.2, 0.1, 0.2], color: 0x1e2a4a, tilt: -0.3 },
+    { at: [0.14, 0.58, -0.08], size: [0.08, 0.08, 0.08], color: 0xc8d8f0 },
+    { at: [0, 0.06, -0.3], size: [0.34, 0.4, 0.2], color: 0x7a5a36 },
+    { at: [0, 0.28, -0.28], size: [0.12, 0.06, 0.1], color: 0x4a3420 },
+  ],
+  // Knecht Ruprecht: eyes glinting out of his hood, a long grey beard, a birch rod in his right hand that he swings,
+  // his sack on his back, a chain round his middle
+  ruprecht: [
+    ...feet(0.24, -1.12, 0.24, 0.1, 0.34, 0.1),
+    { at: [-0.13, 0.42, 0.44], size: [0.08, 0.05, 0.03], color: 0xffd24a, glow: true },
+    { at: [0.13, 0.42, 0.44], size: [0.08, 0.05, 0.03], color: 0xffd24a, glow: true },
+    { at: [0, 0.2, 0.46], size: [0.36, 0.3, 0.08], color: 0xb8b4ac },
+    { at: [0, -0.02, 0.46], size: [0.24, 0.22, 0.07], color: 0xa8a49c },
+    { at: [0, -0.18, 0.45], size: [0.12, 0.14, 0.06], color: 0x9a968e },
+    { at: [-0.62, 0.3, 0], size: [0.2, 0.72, 0.2], color: 'body', anim: 'arm', ph: PI, amp: 0.4 },
+    { at: [0.62, 0.3, 0], size: [0.2, 0.72, 0.2], color: 'body', anim: 'arm', ph: 0, amp: 1.0 },
+    ...[-0.06, 0, 0.06].map((dx, i): Part => ({ at: [0.66 + dx, -0.2, 0.36], size: [0.03, 1.05, 0.03], color: i === 1 ? 0x4a3020 : 0x6a4a2a, anim: 'arm', ph: 0, amp: 1.0, tilt: dx * 3 })),
+    { at: [0.66, -0.55, 0.36], size: [0.12, 0.06, 0.12], color: 0xd02a2a },
+    { at: [0, 0.32, -0.6], size: [0.8, 0.95, 0.42], color: 0x7a5a36 },
+    { at: [0, 0.82, -0.56], size: [0.3, 0.14, 0.26], color: 0x4a3420 },
+    ...[-0.5, -0.25, 0, 0.25, 0.5].map((x): Part => ({ at: [x, -0.04, 0.5], size: [0.16, 0.1, 0.06], color: 0x8a8a92 })),
+  ],
   // one of the Tarantula Queen's brood: eight quick legs, two red eyes
   spiderling: [
     ...spiderLegs(0.5, 0.14, 0.26, [0.2, 0.08, -0.04, -0.16], 0.05, 0xd9701e),
@@ -322,6 +387,8 @@ export const MONSTER_PARTS: Partial<Record<EnemyKind, Part[]>> = {
 
 /** how far the body is lifted off the ground to stand on its legs (tiles, before scaling) */
 export const MONSTER_LIFT: Partial<Record<EnemyKind, number>> = {
+  elf: 0.12,
+  grantler: 0.1,
   spiderling: 0.12,
   blob: 0.14,
   hunter: 0.16,

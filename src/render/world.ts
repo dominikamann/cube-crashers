@@ -14,7 +14,7 @@ import { logoSpots, type LogoSpot } from '../sim/map/logo-spots';
 import { logoAwake } from '../sim/systems/logo-spin';
 import markUrl from './amannlabs-mark.png';
 import { hash } from './props';
-import { buildDecor, moonPropTile } from './decor';
+import { buildDecor, moonPropTile, winterPropTile } from './decor';
 import { RAMP_TOP, WALL_HEIGHT, wallHeight as simWallHeight } from '../sim/map/heights';
 export { WALL_HEIGHT };
 import { buildAmbience, type LifeSound } from './ambience';
@@ -135,6 +135,17 @@ function wallSideTexture(look: string): THREE.CanvasTexture {
       g.fillRect(0, 58, 64, 6);
       g.fillStyle = '#8a90a8';
       for (let y = 10; y < 52; y += 6) g.fillRect(12, y, 40, 2);
+    } else if (look === 'winter') {
+      // a hedge round the village: dark leaves, lighter tips, and the snow lying on it along the top
+      g.fillStyle = '#ffffff';
+      g.fillRect(0, 0, 64, 64);
+      g.fillStyle = '#b8c8bc';
+      for (let i = 0; i < 40; i++) g.fillRect(Math.floor(hash(i, 31) * 60), 12 + Math.floor(hash(31, i) * 50), 4, 3);
+      g.fillStyle = '#e8f0e8';
+      for (let i = 0; i < 18; i++) g.fillRect(Math.floor(hash(i, 37) * 61), 14 + Math.floor(hash(37, i) * 46), 3, 2);
+      g.fillStyle = '#fbfdff';
+      g.fillRect(0, 0, 64, 10);
+      for (let i = 0; i < 8; i++) g.fillRect(i * 8 + Math.floor(hash(i, 41) * 3), 10, 5, 2 + Math.floor(hash(41, i) * 5));
     } else if (look === 'moon') {
       // grey moon rock: rough blotches, pits and cracks
       g.fillStyle = '#e6e6ea';
@@ -325,6 +336,35 @@ function paintFloorTile(g: CanvasRenderingContext2D, look: string, tx: number, t
     if (h < 0.1) {
       g.fillStyle = 'rgba(10,14,30,0.3)';
       for (let k = 5; k < px - 4; k += 4) for (let j = 5; j < px - 4; j += 4) g.fillRect(x + k, y + j, 2, 2);
+    }
+    return;
+  }
+  if (look === 'winter') {
+    // fresh snow: a soft sparkle, faint blue hollows, and here and there footprints or the track of a sledge
+    g.fillStyle = 'rgba(120,140,200,0.07)';
+    for (let k = 0; k < 7; k++) {
+      g.beginPath();
+      g.ellipse(x + hash(tx + k, tz * 3) * px, y + hash(tz + k * 5, tx) * px, px * (0.12 + 0.18 * hash(k, tx + tz)), px * 0.08, hash(tx * k, tz) * 3, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.fillStyle = 'rgba(255,255,255,0.85)';
+    for (let k = 0; k < 10; k++) g.fillRect(x + Math.floor(hash(tx * 7 + k, tz) * (px - 1)), y + Math.floor(hash(tz * 7 + k, tx) * (px - 1)), 1, 1);
+    if (h < 0.06) {
+      // footprints, a pair after a pair
+      g.fillStyle = 'rgba(90,110,170,0.22)';
+      const a = hash(tx, tz * 9) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+      for (let k = -2; k <= 2; k++)
+        for (const side of [-1, 1]) {
+          const fx = x + px / 2 + ca * k * px * 0.2 - sa * side * px * 0.07, fy = y + px / 2 + sa * k * px * 0.2 + ca * side * px * 0.07;
+          g.beginPath();
+          g.ellipse(fx, fy, px * 0.05, px * 0.03, a, 0, Math.PI * 2);
+          g.fill();
+        }
+    } else if (h > 0.97) {
+      // the two runners of a sledge
+      g.fillStyle = 'rgba(90,110,170,0.18)';
+      g.fillRect(x, y + px * 0.38, px, 2);
+      g.fillRect(x, y + px * 0.6, px, 2);
     }
     return;
   }
@@ -740,7 +780,8 @@ export function createWorld(scene: THREE.Scene, map: FloorMap): World {
   // (the helicopter's hull and tail boom on the helipad are wall blocks and barriers too, but not drawn: decor.ts
   // builds the helicopter over them, and the pad goes on under it)
   // (so are the Moon's lunar module, rover and crashed saucer: decor.ts builds them over their blocks)
-  const hull = (tx: number, tz: number) => (look === 'helipad' && heliTile(tx, tz, true)) || (look === 'moon' && moonPropTile(tx, tz));
+  // (and the houses, trees and Santa's sleigh in Winter Wonderland: see winterPropTile)
+  const hull = (tx: number, tz: number) => (look === 'helipad' && heliTile(tx, tz, true)) || (look === 'moon' && moonPropTile(tx, tz)) || (look === 'winter' && winterPropTile(tx, tz));
   const floorTiles = cells.filter(c => level(c.tile) || hull(c.tx, c.tz) || (map.id === 'waldsee' && c.tile === Tile.LowWall));
   // (the cobbles go on behind a barrier, where the street is only painted on: it is drawn as floor, but no
   // props grow there and it casts no shadow of its own)
@@ -1335,7 +1376,7 @@ export function createWorld(scene: THREE.Scene, map: FloorMap): World {
         if (trimMesh.instanceColor) trimMesh.instanceColor.needsUpdate = true;
         // (round the Town lies the lake: where the map ends there is water, into the haze)
         // (round the Town the streets go on, the lake lies on them: see waldsee-look.ts)
-        outerMat.color.setHex(town ? 0xb3ada0 : look === 'moon' ? theme.grassA : theme.hemiGround).multiplyScalar(town ? 1 : look === 'moon' ? 0.62 : 0.75);
+        outerMat.color.setHex(town ? 0xb3ada0 : look === 'moon' || look === 'winter' ? theme.grassA : theme.hemiGround).multiplyScalar(town ? 1 : look === 'moon' ? 0.62 : look === 'winter' ? 0.92 : 0.75);
       }
       const maze = s.run.maze;
       if (mazePixels) {

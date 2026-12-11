@@ -332,6 +332,60 @@ export function themeFor(id: string): { day: Theme; night: Theme } {
       };
       return { day: moon, night: moon };
     }
+    case 'winter': {
+      // a Christmas evening in the snow: the blue of the dusk going into the night, the snow lit blue by the sky and
+      // warm where the windows and the lights fall on it; the hedges round the village dark green
+      const evening: Theme = {
+        ...THEMES.day,
+        background: 0x8c9ed0,
+        skyTop: 0x22346f,
+        fillColor: 0x8fb0ff,
+        fillIntensity: 0.5,
+        fogNear: 30,
+        fogFar: 70,
+        hemiSky: 0xc8d6ff,
+        hemiGround: 0x8a96bc,
+        hemiIntensity: 0.95,
+        sunColor: 0xffc08a,
+        sunIntensity: 1.05,
+        roadA: 0xeff4fc,
+        roadB: 0xedf2fb,
+        grassA: 0xe2eaf7,
+        grassB: 0xdfe8f6,
+        wallA: 0x3f6b55,
+        wallB: 0x37604c,
+        laneEdge: 0xffd68a,
+        laneEdgeIntensity: 1.2,
+        glow: 1.9,
+        pointLights: 0.7,
+        bloomStrength: 0.36,
+        bloomRadius: 0.22,
+        bloomThreshold: 0.76,
+      };
+      const night: Theme = {
+        ...evening,
+        background: 0x1d2650,
+        skyTop: 0x050a1f,
+        fillColor: 0x5a6cff,
+        fillIntensity: 0.45,
+        hemiSky: 0x8696d8,
+        hemiGround: 0x2a3152,
+        hemiIntensity: 0.95,
+        sunColor: 0xa6b8ff,
+        sunIntensity: 0.85,
+        roadA: 0x98a5cd,
+        roadB: 0x96a3cb,
+        grassA: 0x8a97c0,
+        grassB: 0x8895be,
+        wallA: 0x24423a,
+        wallB: 0x1f3a33,
+        glow: 2.5,
+        pointLights: 1,
+        bloomStrength: 0.4,
+        bloomThreshold: 0.68,
+      };
+      return { day: evening, night };
+    }
     case 'shaft':
       return {
         day: { ...THEMES.night, background: 0x2a1f4a, skyTop: 0x0b0820, roadA: 0x6a7088, roadB: 0x626880, wallA: 0x3a3f5c, wallB: 0x333852 },

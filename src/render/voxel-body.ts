@@ -262,6 +262,34 @@ const SHAPES: Partial<Record<BodyKind, Shape>> = {
     },
     tone: (u, v, w) => (u * u + w * w > 0.78 ? 0.68 : v < -0.2 ? 0.8 : 1.1),
   },
+  // Winter Wonderland's: a snowman of three balls of snow, the lower ones a little blue in their shade
+  snowman: {
+    n: [8, 13, 8],
+    inside: (u, v, w) => {
+      const x = u * 0.4, y = v * 0.625, z = w * 0.36;
+      return [[-0.27, 0.36], [0.13, 0.27], [0.43, 0.19]].some(([c, r]) => x * x + (y - c) ** 2 + z * z <= r * r);
+    },
+    tone: (_u, v, w) => (v < -0.6 ? 0.88 : w < -0.5 ? 0.93 : 1.02),
+  },
+  // an elf: a tunic, belted, that widens toward its hem (the head, hat and ears are parts)
+  elf: {
+    n: [6, 8, 6],
+    inside: (u, v, w) => v <= 0.3 && Math.abs(u) <= 0.62 + 0.3 * (0.3 - v) / 1.3 && Math.abs(w) <= 0.7 + 0.2 * (0.3 - v) / 1.3,
+    tone: (_u, v) => (Math.abs(v + 0.2) < 0.12 ? 0.35 : v < -0.8 ? [1.4, 0.5, 0.5] : 1),
+  },
+  // the Frostgrantler: a shaggy heap of ice-blue fur, its fringe ragged, tufts lighter and darker
+  grantler: {
+    n: [9, 12, 8],
+    inside: (u, v, w) => (u / 0.95) ** 2 + ((v + 0.05) / 0.98) ** 2 + (w / 0.92) ** 2 <= 1 - 0.18 * Math.abs(Math.sin(u * 9 + v * 13) * Math.cos(w * 7 + v * 5)),
+    tone: (u, v, w) => 0.82 + 0.3 * Math.abs(Math.sin(u * 17 + v * 11 + w * 5)),
+  },
+  // Knecht Ruprecht: a long brown coat to the ground, wide at the hem, a deep hood, his face in its shadow, a belt
+  ruprecht: {
+    n: [10, 18, 8],
+    inside: (u, v, w) =>
+      v > 0.5 ? (u / 0.62) ** 2 + ((v - 0.68) / 0.32) ** 2 + ((w + 0.05) / 0.78) ** 2 <= 1 : Math.abs(u) <= 0.72 + 0.26 * (0.5 - v) / 1.5 && Math.abs(w) <= 0.66 + 0.24 * (0.5 - v) / 1.5,
+    tone: (u, v, w) => (v > 0.56 && v < 0.84 && w > 0.42 && Math.abs(u) < 0.42 ? 0.22 : Math.abs(v + 0.02) < 0.06 ? 0.4 : v > 0.5 ? 0.85 : Math.abs(w) > 0.6 && Math.abs(u) < 0.08 ? 0.7 : 1),
+  },
   // a ball, like a bomb, with a dark band
   bomber: { n: [8, 8, 8], inside: (u, v, w) => round(u, v, w, 2, 1.15), tone: (_u, v) => (Math.abs(v) < 0.25 ? 0.6 : 1) },
   // a heavy wedge with its head down

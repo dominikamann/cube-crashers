@@ -34,7 +34,7 @@ export interface Ambience {
 }
 
 export interface LifeSound {
-  id: 'birdChirp' | 'birdFlutter' | 'critterPuff' | 'catMeow' | 'crowdCheer';
+  id: 'birdChirp' | 'birdFlutter' | 'critterPuff' | 'catMeow' | 'crowdCheer' | 'sleighBells';
   x: number;
   z: number;
 }

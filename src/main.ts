@@ -1250,6 +1250,11 @@ function startGame() {
       const [x, z] = params.get('at')!.split(',').map(Number);
       if (Number.isFinite(x) && Number.isFinite(z)) solo.players[0].pos = { x, z };
     }
+    // (dev, for screenshots: &spawn=snowman,elf,... sets those monsters down in a row a few steps north of the first player)
+    if (import.meta.env.DEV && params.has('spawn')) {
+      const p0 = solo.players[0];
+      params.get('spawn')!.split(',').forEach((k, i, all) => spawnEnemy(solo, k as EnemyKind, { x: p0.pos.x + (i - (all.length - 1) / 2) * 1.8, z: p0.pos.z - 6 }));
+    }
     if (import.meta.env.DEV && params.has('face')) {
       const [x, z] = params.get('face')!.split(',').map(Number);
       if (Number.isFinite(x) && Number.isFinite(z)) keyboard.setFirstPerson(true, { x, z });

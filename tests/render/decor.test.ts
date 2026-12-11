@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { FLOORS } from '../../src/sim/config/floors';
 import { Tile } from '../../src/sim/map/tilemap';
-import { buildDecor, moonPropTile } from '../../src/render/decor';
+import { buildDecor, moonPropTile, winterPropTile } from '../../src/render/decor';
 import { wallTop } from '../../src/render/world';
 import { logoSpots } from '../../src/sim/map/logo-spots';
 import { ladders } from '../../src/sim/map/ladders';
@@ -42,6 +42,8 @@ describe('decoration', () => {
             if (map.id === 'helipad' && heliTile(tx, tz, true)) continue;
             // (nor do the Moon's lunar module, rover and crashed saucer: they are built over their own blocks)
             if (map.id === 'moon' && moonPropTile(tx, tz)) continue;
+            // (nor do the village's houses, trees and Santa's sleigh: they are built over their blocks too)
+            if (map.id === 'winter' && winterPropTile(tx, tz)) continue;
             if (v.y < top(tx, tz) - 0.05 && v.y > 0.02) inside.push(`${v.x.toFixed(2)},${v.y.toFixed(2)},${v.z.toFixed(2)} top ${top(tx, tz).toFixed(2)} #${((o.material as THREE.MeshLambertMaterial).color?.getHexString?.() ?? "?")}`);
           }
         });
