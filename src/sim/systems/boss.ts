@@ -18,6 +18,7 @@ import { dropCoins } from './combat';
 import { spawnEnemy } from './enemies';
 import { spawnHorde, type HordeComp } from './hordes';
 import { HELI, heliAttack, heliBusy, heliDown, heliPhase, moveHeli, setupHeli, updateHeli } from './heli';
+import { RUPRECHT, ruprechtAttack } from './ruprecht';
 import { moveWitch, setupWitch, startDance, updateWitch, witchAttack, witchBusy, witchDown, witchlingsLeft, WITCH } from './witch';
 
 export const BOSS = {
@@ -164,7 +165,7 @@ export function bossHp(s: SimState): number {
 export function spawnBoss(s: SimState, kind: BossKind, at?: Vec2, share = 1): void {
   const centre = nearestFree(s.map, at ?? { x: s.map.w / 2, z: s.map.h * 0.35 }, 1.2, BLOCKS_ENEMY);
   let b: BossState;
-  if (kind === 'megaBlock' || kind === 'rex' || kind === 'kraken' || kind === 'rhino') {
+  if (kind === 'megaBlock' || kind === 'rex' || kind === 'kraken' || kind === 'rhino' || kind === 'ruprecht') {
     const e = spawnEnemy(s, kind === 'rex' ? 'trex' : kind === 'rhino' ? 'rammer' : kind, centre);
     // (a boss's health goes by its own scale, not the monsters')
     e.hp = e.maxHp = ENEMIES[e.kind].hp * bossScale(s);
@@ -176,6 +177,12 @@ export function spawnBoss(s: SimState, kind: BossKind, at?: Vec2, share = 1): vo
     }
     // the Mega Block: it shoves its way after you a little quicker than a block that size should
     if (kind === 'megaBlock') e.speed *= BOSS.megaSpeed;
+    // Knecht Ruprecht: his own health, at a steady stride
+    if (kind === 'ruprecht') {
+      e.hp = e.maxHp = RUPRECHT.hp * bossScale(s);
+      e.radius = RUPRECHT.radius;
+      e.speed = RUPRECHT.speed;
+    }
     if (kind === 'rex') {
       // King Rex: a T-Rex grown to boss size
       e.hp = e.maxHp = BOSS.rexHp * bossScale(s);
@@ -298,7 +305,7 @@ export function startUnaware(s: SimState, b: BossState): void {
 }
 
 export const BRAWL = {
-  kinds: ['megaBlock', 'rex', 'worm', 'kraken', 'rhino', 'spider', 'witch', 'heli'] as BossKind[],
+  kinds: ['megaBlock', 'rex', 'worm', 'kraken', 'rhino', 'spider', 'witch', 'heli', 'ruprecht'] as BossKind[],
   /** this many of them come a second time */
   extra: 2,
   dominikChance: 0.25,
@@ -466,6 +473,9 @@ function attack(s: SimState, b: BossState): void {
     witchAttack(s, b, alive);
   } else if (b.kind === 'heli') {
     heliAttack(s, b, alive);
+  } else if (b.kind === 'ruprecht') {
+    const body = byId(s, b.enemyId!);
+    if (body) ruprechtAttack(s, b, body, alive, telegraph, BOSS.warnTicks);
   } else if (b.kind === 'dominik') {
     const dom = byId(s, b.enemyId!);
     if (!dom) return;
@@ -847,6 +857,8 @@ function updateOne(s: SimState, b: BossState, intents?: Map<number, Intent>): vo
     dropCoins(s, b.lastPos, BOSS.deathCoins);
     if (b.kind === 'rex') layEggs(s, b.lastPos);
     // Angry Dominik leaves a crate, and most of the time his hammer is in it
+    // Knecht Ruprecht leaves a golden crate
+    if (b.kind === 'ruprecht') s.crates.push({ id: s.nextId++, pos: { ...clearSpot(s, b.lastPos) }, golden: true });
     if (b.kind === 'dominik') s.crates.push({ id: s.nextId++, pos: { ...clearSpot(s, b.lastPos) }, ...(s.rng.next() < BOSS.hammerChance ? { prize: 'thunderHammer' as const } : {}) });
     if (s.bosses) {
       // a brawl: the others fight on; the wave is cleared when the last of them falls
@@ -961,7 +973,7 @@ function updateOne(s: SimState, b: BossState, intents?: Map<number, Intent>): vo
       return;
     }
     attack(s, b);
-    const haste = b.kind === 'rex' ? BOSS.rexHaste : b.kind === 'megaBlock' ? BOSS.megaHaste : b.kind === 'dominik' ? BOSS.dominikHaste : b.kind === 'witch' ? WITCH.haste * (b.witch?.face === 'glare' ? WITCH.glareHaste : 1) : b.kind === 'heli' ? HELI.haste : 1;
+    const haste = b.kind === 'rex' ? BOSS.rexHaste : b.kind === 'megaBlock' ? BOSS.megaHaste : b.kind === 'dominik' ? BOSS.dominikHaste : b.kind === 'witch' ? WITCH.haste * (b.witch?.face === 'glare' ? WITCH.glareHaste : 1) : b.kind === 'heli' ? HELI.haste : b.kind === 'ruprecht' ? RUPRECHT.haste : 1;
     b.nextAttackAt = s.tick + Math.round(BOSS.attackSeconds[b.phase] * TICK_RATE * haste);
   }
 }

@@ -562,6 +562,12 @@ export const SOUNDS: Record<SoundId, SynthParams[]> = {
     { wave: 'sawtooth', freq: 110, freqEnd: 70, attack: 0.04, sustain: 0.4, decay: 0.35, volume: 0.14, vibrato: { rate: 42, depth: 22 }, lowpass: 700 },
   ],
   // the witch: a cackle, high and nasal, that falls and wavers ("hä-hä-hä-hä"), with a breath of air in it
+  // Knecht Ruprecht: a deep growl through his beard, and his rod swishing through the air, chains rattling
+  roar_ruprecht: [
+    { wave: 'sawtooth', freq: 95, freqEnd: 70, attack: 0.05, sustain: 0.35, decay: 0.25, volume: 0.24, vibrato: { rate: 9, depth: 6 }, lowpass: 900, resonance: 3 },
+    { wave: 'noise', freq: 1200, attack: 0.01, sustain: 0.05, decay: 0.18, volume: 0.12, lowpass: 5000, lowpassEnd: 900, at: 0.25 },
+    ...[0.45, 0.52, 0.6, 0.69].map((at): SynthParams => ({ wave: 'square', freq: 2200, freqEnd: 1700, attack: 0.002, sustain: 0.01, decay: 0.05, volume: 0.03, lowpass: 4000, at })),
+  ],
   roar_witch: [
     ...[1180, 1090, 1150, 1020, 940].map((freq, i): SynthParams => ({ wave: 'square', freq, freqEnd: freq * 0.82, attack: 0.006, sustain: 0.05, decay: 0.06, volume: 0.075, vibrato: { rate: 34, depth: 60 }, lowpass: 2600, at: i * 0.105 })),
     ...[590, 545, 575, 510, 470].map((freq, i): SynthParams => ({ wave: 'sawtooth', freq, freqEnd: freq * 0.8, attack: 0.006, sustain: 0.05, decay: 0.06, volume: 0.05, lowpass: 1500, at: i * 0.105 })),

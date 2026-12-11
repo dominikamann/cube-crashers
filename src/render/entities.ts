@@ -60,6 +60,8 @@ export const ENEMY_LOOK: Record<EnemyKind, { w: number; h: number; d: number; da
   // Frostgrantler with his cap and sack
   snowman: { w: 0.8, h: 1.25, d: 0.72, day: 0xf4f8ff, night: 0xe8f0ff, eyeY: 0.9, eyeX: 0.1, eye: 0x101018 },
   elf: { w: 0.4, h: 0.62, d: 0.36, day: 0x3fae4a, night: 0x5fd06a, eyeY: 0.68, eyeX: 0.08, eye: 0x101018 },
+  // Knecht Ruprecht: a big hooded figure in a long brown coat, a grey beard
+  ruprecht: { w: 1.3, h: 2.3, d: 1.0, day: 0x5a3a22, night: 0x6e4a2e, eyeY: 1.75, eyeX: 0.16, eye: 0xffd24a },
   grantler: { w: 0.62, h: 0.95, d: 0.55, day: 0x7fb6d8, night: 0x9fd4f4, eyeY: 0.7, eyeX: 0.12, eye: 0xffe24a },
 };
 
@@ -574,7 +576,7 @@ export function createEntities(scene: THREE.Scene, overlay: THREE.Scene): Entiti
         const small = dominik && s.mini?.enemyId === e.id;
         const spiderBoss = e.kind === 'tank' && !dominik && allBosses(s).some(b => b.kind === 'spider' && b.enemyId === e.id);
         const l = rhinoBoss ? RHINO_LOOK : dominik ? DOMINIK_LOOK : spiderBoss ? SPIDER_LOOK : ENEMY_LOOK[e.kind];
-        const boss = e.kind === 'wormSegment' || e.kind === 'megaBlock' || e.kind === 'kraken' || kingRex || rhinoBoss || dominik || spiderBoss;
+        const boss = e.kind === 'wormSegment' || e.kind === 'megaBlock' || e.kind === 'kraken' || e.kind === 'ruprecht' || kingRex || rhinoBoss || dominik || spiderBoss;
         // in the jungle's tall grass a monster cannot be seen until you are close
         if (grassAt(s, e.pos) && Math.min(Infinity, ...awake.map(p => Math.hypot(p.pos.x - e.pos.x, p.pos.z - e.pos.z))) > 3.5 && (flashUntil.get(e.id) ?? 0) <= time) continue;
         // a glitch ghost is hard to see from afar: it flickers in and out, jumping about, until it is close

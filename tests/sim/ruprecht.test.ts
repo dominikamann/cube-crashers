@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest';
+import { BOSS_RUSH } from '../../src/sim/config/floors';
+import { floor01 } from '../../src/sim/config/floor01';
+import { createSim, stepSim } from '../../src/sim/sim';
+import { alertBoss, BRAWL, bossScale, spawnBoss } from '../../src/sim/systems/boss';
+import { damageEnemy } from '../../src/sim/systems/combat';
+import { RUPRECHT } from '../../src/sim/systems/ruprecht';
+import type { SimState } from '../../src/sim/types';
+import { quietSim, rel } from './helpers';
+
+/** Knecht Ruprecht on the plaza, awake, a few steps from the player */
+function withRuprecht(seed = 7): SimState {
+  const s = quietSim(seed);
+  s.players[0].invulnUntil = Number.MAX_SAFE_INTEGER;
+  spawnBoss(s, 'ruprecht', rel(s.players[0].pos, 0, -5));
+  alertBoss(s, s.boss!);
+  return s;
+}
+
+const body = (s: SimState) => s.enemies.find(e => e.id === s.boss!.enemyId)!;
+
+describe('Knecht Ruprecht', () => {
+  it('is a boss of his own, in the Boss Rush before Angry Dominik and in the Boss Brawl', () => {
+    const at = BOSS_RUSH.findIndex(b => b.boss === 'ruprecht');
+    expect(at).toBeGreaterThanOrEqual(0);
+    expect(at).toBe(BOSS_RUSH.length - 2);
+    expect(BOSS_RUSH[BOSS_RUSH.length - 1].boss).toBe('dominik');
+    expect(BRAWL.kinds).toContain('ruprecht');
+  });
+
+  it('comes with his own health and size', () => {
+    const s = withRuprecht();
+    const e = body(s);
+    expect(e.kind).toBe('ruprecht');
+    expect(e.maxHp).toBeCloseTo(RUPRECHT.hp * bossScale(s));
+    expect(e.radius).toBe(RUPRECHT.radius);
+  });
+
+  it('attacks: blows that are warned of on the floor (his rod, his coal) or elves out of his sack', () => {
+    let warned = false, elves = false;
+    for (let seed = 1; seed <= 12 && !(warned && elves); seed++) {
+      const s = withRuprecht(seed);
+      for (let i = 0; i < 12 * 60; i++) {
+        stepSim(s, []);
+        if (s.events.some(ev => ev.type === 'blastWarning')) warned = true;
+        if (s.enemies.some(e => e.kind === 'elf')) elves = true;
+      }
+    }
+    expect(warned).toBe(true);
+    expect(elves).toBe(true);
+  });
+
+  it('when he falls he leaves a golden crate', () => {
+    const s = withRuprecht();
+    const events = [];
+    damageEnemy(s, body(s), 1e9, 'pixelBlaster', 0);
+    for (let i = 0; i < 5; i++) {
+      stepSim(s, []);
+      events.push(...s.events);
+    }
+    expect(events.some(e => e.type === 'bossDead' && e.kind === 'ruprecht')).toBe(true);
+    expect(s.crates.some(c => c.golden)).toBe(true);
+  });
+
+  it('the Boss Rush gets to him and on to Angry Dominik', () => {
+    const s = createSim(floor01, 5, { mode: 'bossrush', players: 1 });
+    expect(s.run.floors[BOSS_RUSH.length - 2]).toBe(BOSS_RUSH[BOSS_RUSH.length - 2].map);
+  });
+});

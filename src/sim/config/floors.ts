@@ -131,6 +131,8 @@ export const BOSS_RUSH: { map: string; boss: BossKind }[] = [
   { map: floorHelipad.id, boss: 'heli' },
   // the Schrättele in her own town, at her fire beside the fountain
   { map: floorWaldsee.id, boss: 'witch' },
+  // Knecht Ruprecht in the Mega Block's arena, with his rod, his coal and his sack of elves
+  { map: floorArena.id, boss: 'ruprecht' },
   // the very last one comes to the roof, at night, in a thunderstorm
   { map: floorRooftop.id, boss: 'dominik' },
 ];

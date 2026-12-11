@@ -55,6 +55,8 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   // Santa's elves gone wild: small, quick, in swarms
   elf: { hp: 8, speed: 4, radius: 0.24, coins: 1, score: 8, contactDamage: 6 },
   // the Frostgrantler: a grumpy shaggy creature of the frost who snatches coins and runs off with them (see GRANTLER)
+  // Knecht Ruprecht, the boss (his health goes by RUPRECHT.hp)
+  ruprecht: { hp: 1900, speed: 1.6, radius: 1.2, coins: 0, score: 2000, contactDamage: 35 },
   grantler: { hp: 35, speed: 3, radius: 0.36, coins: 2, score: 40, contactDamage: 4 },
   // the boss of the Sunken Arcade: crawls after you and lashes out with its tentacles
   kraken: { hp: 2000, speed: 0.9, radius: 2, coins: 0, score: 2500, contactDamage: 40 },

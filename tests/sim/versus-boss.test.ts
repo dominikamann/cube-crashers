@@ -15,13 +15,13 @@ const until = (s: SimState, ticks: number, done: () => boolean) => {
 };
 
 describe('versus chaos with a boss', () => {
-  it('rarely brings King Rex or the Rhino: none at the start, one later, smaller than the real thing', () => {
+  it('rarely brings King Rex, the Rhino or Knecht Ruprecht: none at the start, one later, smaller than the real thing', () => {
     const s = match(true);
     until(s, VERSUS.bossFirstTicks[0] - 60, () => false);
     expect(s.boss).toBeNull();
     until(s, VERSUS.bossFirstTicks[1], () => !!s.boss);
     expect(s.boss).not.toBeNull();
-    expect(['rex', 'rhino']).toContain(s.boss!.kind);
+    expect(['rex', 'rhino', 'ruprecht']).toContain(s.boss!.kind);
     expect(s.boss!.wild).toBe(true);
     expect(s.boss!.waiting).toBeUndefined();
     expect(s.boss!.maxHp).toBeLessThan(1000);

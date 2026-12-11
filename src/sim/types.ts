@@ -36,7 +36,8 @@ export type EnemyKind =
   | 'ufo'
   | 'snowman'
   | 'elf'
-  | 'grantler';
+  | 'grantler'
+  | 'ruprecht';
 export type WeaponKind =
   | 'pixelBlaster'
   | 'laserSword'
@@ -56,7 +57,7 @@ export type PerkKind = 'speed' | 'dash' | 'magnet' | 'greed' | 'regen' | 'stomp'
 export type ThemeId = 'plaza' | 'candy' | 'arena' | 'neon' | 'rooftop' | 'helipad' | 'uplink' | 'shaft' | 'race' | 'lane' | 'maze' | 'jungle' | 'servers' | 'underwater' | 'waldsee' | 'moon' | 'winter';
 export type VehicleKind = 'kart' | 'roller' | 'hoverboard' | 'unicorn' | 'police';
 export type RunMode = 'run' | 'quick' | 'versus' | 'bossrush' | 'brawl' | 'lane';
-export type BossKind = 'megaBlock' | 'worm' | 'rex' | 'kraken' | 'rhino' | 'dominik' | 'spider' | 'witch' | 'heli';
+export type BossKind = 'megaBlock' | 'worm' | 'rex' | 'kraken' | 'rhino' | 'dominik' | 'spider' | 'witch' | 'heli' | 'ruprecht';
 export type VersusMode = 'ffa' | 'team';
 export type VersusRule = 'score' | 'rounds' | 'king' | 'capture' | 'gungame' | 'coinop' | 'conquest';
 /** Coin-Op Chaos: the rule in force for the next 30 seconds */

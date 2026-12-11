@@ -26,10 +26,10 @@ function killBoss(s: SimState) {
 }
 
 describe('Boss Rush', () => {
-  it('is every boss in a row: Mega Block, Segment Worm, the Kraken, the Rhino, the Tarantula Queen, King Rex, the attack helicopter, the Schrättele, then Angry Dominik', () => {
-    expect(BOSS_RUSH.map(b => b.boss)).toEqual(['megaBlock', 'worm', 'kraken', 'rhino', 'spider', 'rex', 'heli', 'witch', 'dominik']);
+  it('is every boss in a row: Mega Block, Segment Worm, the Kraken, the Rhino, the Tarantula Queen, King Rex, the attack helicopter, the Schrättele, Knecht Ruprecht, then Angry Dominik', () => {
+    expect(BOSS_RUSH.map(b => b.boss)).toEqual(['megaBlock', 'worm', 'kraken', 'rhino', 'spider', 'rex', 'heli', 'witch', 'ruprecht', 'dominik']);
     const s = bossRush();
-    expect(s.run.floors).toHaveLength(9);
+    expect(s.run.floors).toHaveLength(10);
     expect(s.boss?.kind).toBe('megaBlock');
     expect(s.nests).toHaveLength(0);
   });
