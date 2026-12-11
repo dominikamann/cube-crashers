@@ -964,7 +964,7 @@ function startGame() {
         const ears = s.players.filter(p => p.id === localId() || (split && p.id === 1)).map(p => p.pos);
         // the life in the world: a bird's chirp, a cat, the crowd, near a player on this screen (the crowd fills the arena)
         for (const l of renderer.takeLifeSounds()) {
-          const near = l.id === 'crowdCheer' || ears.some(e => Math.hypot(e.x - l.x, e.z - l.z) < (l.id === 'birdChirp' ? 16 : 12));
+          const near = l.id === 'crowdCheer' || ears.some(e => Math.hypot(e.x - l.x, e.z - l.z) < (l.id === 'birdChirp' ? 16 : l.id === 'sleighBells' ? 22 : 12));
           if (near && mode === 'playing') audio.mixer.play(l.id, 0.92 + Math.random() * 0.16);
         }
         // the helicopter on the helipad: its rotor is heard by whoever is on the pad, louder the nearer

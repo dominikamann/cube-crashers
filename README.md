@@ -125,6 +125,7 @@ from the copyright holder. For commercial licensing, publishing or platform enqu
 - [Daily Run](#daily-run)
 - [Rolling Hills](#rolling-hills)
 - [The Moon](#the-moon)
+- [Winter Wonderland](#winter-wonderland)
 - [Lane Defense](#lane-defense)
 - [Unlocks](#unlocks)
 - [Settings and graphics](#settings-and-graphics)
@@ -201,7 +202,7 @@ See [Development](#development). You need Node.js 20 or newer.
 1. Start the game, pick a mode under **Play** and click it:
    - **Tower Run**: the full game over five floors.
    - **Single floor**: one map of your choice, a short game. Every world, the bosses, the three
-     minigames (Kart Rally, Lane Defense, Glitch Maze), the Town, **Rolling Hills** and **The Moon** are there to pick.
+     minigames (Kart Rally, Lane Defense, Glitch Maze), the Town, **Rolling Hills**, **The Moon** and **Winter Wonderland** are there to pick.
    - **Lane Defense**: monsters storm down a lane, wave after wave, until your arcade cabinet falls (see
      [Lane Defense](#lane-defense)).
    - **Versus**: players against players, with bots to fill up (see [Versus](#versus-players-against-players)).
@@ -304,6 +305,10 @@ Which world each floor is, and which boss waits on a boss floor, depends on the 
 look quite the same; no boss comes twice in a run (a run that goes through the Town meets the Schrättele there and on no
 floor), and on the LAN everyone gets the same ones. Every world can also be played on its own under **Single floor**.
 
+**In the winter season** (1 December to 6 January) about one run in four goes through
+[Winter Wonderland](#winter-wonderland) in place of its second or fourth floor, and in about one run in four
+**Knecht Ruprecht** waits at the top. Out of season every run is as it always was.
+
 **Wild bosses:** now and then a smaller boss waits by the elevator once the last nest has fallen: rarely on
 the first floor, more often the higher you are. It is never a boss your run has a floor for, and always one that
 suits the world (the **Rhino** where there is room to charge, **King Rex** in the city, the jungle and the
@@ -380,7 +385,7 @@ and a run has four gaps, so every run draws its own order by its seed, and no ga
 Also under **Tower Run**: every boss in a row, with a shop between them: **Mega Block**, the **Segment Worm**,
 **the Kraken**, the **Rhino** (in the Pixel Jungle: it charges like mad and flings whoever it hits across the
 map), the **Tarantula Queen** (in the Server Farm), **King Rex**, a T-Rex grown to boss size that roars, cracks the ground in a ring around itself and stomps
-under everyone, the **Maltecopter** (over the Sky Helipad), **the Schrättele** (in the Town, by her bonfire; in the arena when a LAN host has fixed the view from above), and at
+under everyone, the **Maltecopter** (over the Sky Helipad), **the Schrättele** (in the Town, by her bonfire; in the arena when a LAN host has fixed the view from above), **Knecht Ruprecht** (in the arena: he sweeps his birch rod at you, throws coal at everyone and lets elves out of his sack, and leaves a golden crate), and at
 the very end, on the roof at night, **Angry Dominik**: laser eyes, a hammer he throws
 and slams into the floor, and lightning with everything he does. He leaves a crate that usually holds his
 **Thunder Hammer**. At the difficulty you set; its own best list.
@@ -427,6 +432,29 @@ the Boss Brawl; in a Tower Run it is one of the worlds of the fourth floor.
   - **Flying saucers** fly over every wall like the bats, swoop at you and zap you from above. Aim up at them in
     first person.
 - **Moon dust**: every step and every landing kicks up dust that hangs a moment and settles slowly.
+
+## Winter Wonderland
+
+A little village in the snow on a Christmas evening. Small wooden houses in red, green, mustard, blue and natural
+wood, with snow on their roofs, light chains along their eaves, warm light in their windows and smoke rising from
+their chimneys. Firs all round, Christmas trees hung with lights, and in the middle of the square the big one with
+its star and the presents at its foot. Beside it stands Santa's sleigh with its reindeer (the one in the lead has a
+glowing red nose), and Santa beside it, waving. Snow falls all the time, shooting stars cross the sky and sleigh
+bells ring now and then. It starts in the blue of the evening and goes into the night. Play it in versus, as a
+Single floor or in the Boss Brawl, seen from above as well; in the winter season it turns up in the Tower Run.
+
+- **Santa's sack**: every 30 to 45 seconds Santa throws a crate out of his sack, over the square. It can be opened
+  once it has landed. Now and then it is a **golden crate**, with a far better chance of a rare weapon among its
+  cards. Watch him and you are there first. (Not in gun game.)
+- **Roofs**: the houses' roofs are there to stand on. A few houses have a ladder; with a jetpack you land on any
+  roof. Nobody gets up onto the sleigh, the reindeer or Santa, nor up a tree.
+- **Its own monsters**:
+  - **Snowmen** keep their distance and throw snowballs that burst where you stood.
+  - **Elves** run at you, small and quick, in swarms.
+  - **The Frostgrantler**, a grumpy shaggy creature of the frost, snatches some of your coins and runs off with
+    them. Bring him down and they go back to whom he took them from; whoever caught him scores for it.
+- **Knecht Ruprecht**, Santa's dark companion, is a boss of his own: in the Boss Rush, the Boss Brawl, as a wild
+  boss in versus, and in the winter season at the top of a Tower Run.
 
 ## Lane Defense
 
@@ -625,9 +653,9 @@ the ones that do. For `quick` and versus it also takes a list, comma apart, play
 
 | Mode | `--map` | Default |
 |---|---|---|
-| versus (`discovery`, `gungame`, `coinop`, `score`, `king`, `conquest`, `rounds`, `capture`) | `neon`, `highway`, `floor01`, `candy`, `arena`, `rooftop`, `helipad`, `uplink`, `jungle`, `servers`, `underwater`, `waldsee`, `hills` (Rolling Hills), `moon` (The Moon), `race` (Kart Rally), `lane`, `lane-zigzag`, `lane-fork`, `lane-belt`, `lane-serpent` (the lanes of Lane Defense), or `random` | `random`: a new arena each match, never the same twice in a row |
-| `quick` (Single floor) | `floor01`, `candy`, `arena`, `neon`, `highway`, `rooftop`, `helipad`, `uplink`, `jungle`, `servers`, `underwater`, `waldsee`, `hills` (Rolling Hills), `moon` (The Moon), `race` (Kart Rally), `lane` (Lane Defense), `maze` (Glitch Maze), or `random` | `random`: a new floor each match |
-| `brawl` (Boss Brawl) | `arena`, `floor01`, `candy`, `neon`, `highway`, `rooftop`, `helipad`, `uplink`, `jungle`, `servers`, `underwater`, `waldsee`, `moon`, or `random` (a random one each match) | `arena` |
+| versus (`discovery`, `gungame`, `coinop`, `score`, `king`, `conquest`, `rounds`, `capture`) | `neon`, `highway`, `floor01`, `candy`, `arena`, `rooftop`, `helipad`, `uplink`, `jungle`, `servers`, `underwater`, `waldsee`, `hills` (Rolling Hills), `moon` (The Moon), `winter` (Winter Wonderland), `race` (Kart Rally), `lane`, `lane-zigzag`, `lane-fork`, `lane-belt`, `lane-serpent` (the lanes of Lane Defense), or `random` | `random`: a new arena each match, never the same twice in a row |
+| `quick` (Single floor) | `floor01`, `candy`, `arena`, `neon`, `highway`, `rooftop`, `helipad`, `uplink`, `jungle`, `servers`, `underwater`, `waldsee`, `hills` (Rolling Hills), `moon` (The Moon), `winter` (Winter Wonderland), `race` (Kart Rally), `lane` (Lane Defense), `maze` (Glitch Maze), or `random` | `random`: a new floor each match |
+| `brawl` (Boss Brawl) | `arena`, `floor01`, `candy`, `neon`, `highway`, `rooftop`, `helipad`, `uplink`, `jungle`, `servers`, `underwater`, `waldsee`, `moon`, `winter`, or `random` (a random one each match) | `arena` |
 | `bossrush` | `own` (each boss on its own floor), `random` (a random map for each boss), or one of the Boss Brawl's maps for all of them | `own` |
 | `lane` (Lane Defense) | `lane` (Neon Straight), `lane-zigzag` (Candy Switchback), `lane-fork` (Jungle Fork), `lane-belt` (Server Belt), `lane-serpent` (Serpent Wall), or `random` | `random`: a new lane each game |
 | `coop` | none: it brings its own floors | |
@@ -1124,6 +1152,7 @@ docs/         gameplay GIF and screenshots
 - [x] The Moon: craters, low gravity, the lunar module, astronauts, aliens and flying saucers: version 1.6.28
 - [x] A sky for every world: clouds, sun, stars and a moon at night, a skyline, dunes, mountains or treetops on the horizon, the city far below the roofs: version 1.6.30
 - [x] Day, dusk or night by chance for every game, later toward its end with a sunset between; the Milky Way and a big moon at night: version 1.6.31
+- [x] Winter Wonderland: a Christmas village with Santa's sack of crates, snowmen, elves, the Frostgrantler and Knecht Ruprecht
 - [ ] More in [IDEAS.md](IDEAS.md): new floors and bosses, plugins. Add your own!
 
 ## Contributing
