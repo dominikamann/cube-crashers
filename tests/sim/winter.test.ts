@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FLOORS } from '../../src/sim/config/floors';
-import { floorWinter, houseAt, inSleigh, inTree, WINTER } from '../../src/sim/config/floor-winter';
+import { floorWinter, houseAt, inSleigh, inTree, onLake, WINTER } from '../../src/sim/config/floor-winter';
+import { stepSim } from '../../src/sim/sim';
 import { roofAt, WINTER_TOPS } from '../../src/sim/map/heights';
 import { ladders } from '../../src/sim/map/ladders';
 import { perchable } from '../../src/sim/map/perch';
@@ -21,8 +22,8 @@ describe('Winter Wonderland', () => {
   });
 
   it('is a village: at least eight houses, firs and Christmas trees, the sleigh and its reindeer, all of them blocks', () => {
-    expect(floorWinter.w).toBe(72);
-    expect(floorWinter.h).toBe(72);
+    expect(floorWinter.w).toBe(96);
+    expect(floorWinter.h).toBe(96);
     expect(WINTER.houses.length).toBeGreaterThanOrEqual(8);
     expect(WINTER.xmasTrees.length).toBeGreaterThanOrEqual(6);
     for (const r of [...WINTER.houses, WINTER.sleigh, WINTER.reindeer, WINTER.tree])
@@ -56,7 +57,7 @@ describe('Winter Wonderland', () => {
     }
     for (const h of WINTER.houses) {
       expect(perchable(floorWinter, h.x0 + 0.5, h.z0 + 0.5)).toBe(true);
-      expect(roofAt(floorWinter, h.x0 + 0.5, h.z0 + 0.5)).toBeCloseTo(WINTER_TOPS.house - 0.4);
+      expect(roofAt(floorWinter, h.x0 + 0.5, h.z0 + 0.5)).toBeCloseTo((h.big ? WINTER_TOPS.big : WINTER_TOPS.house) - 0.4);
     }
   });
 
@@ -76,5 +77,33 @@ describe('Winter Wonderland', () => {
     const late = nightAmount({ ...s, alarm: { ...s.alarm, level: 1e9 } });
     expect(early).toBeCloseTo(0.5);
     expect(late).toBeCloseTo(1);
+  });
+
+  it('has hills: the house on the hill stands high over the village square, and the lake lies low', () => {
+    const at = (x: number, z: number) => floorWinter.terrain![Math.round(z) * (floorWinter.w + 1) + Math.round(x)];
+    expect(at(WINTER.hill.x, WINTER.hill.z)).toBeGreaterThan(at(48, 48) + 2);
+    expect(at(WINTER.lake.x, WINTER.lake.z)).toBeLessThan(at(48, 48));
+  });
+
+  it('the frozen lake is slippery: one slides on after letting go, and turns only slowly', () => {
+    const s = createSim(floorWinter, 3);
+    Object.assign(s, { enemies: [], hordes: [] });
+    const p = s.players[0];
+    p.invulnUntil = Number.MAX_SAFE_INTEGER;
+    p.pos = { x: WINTER.lake.x - 6, z: WINTER.lake.z };
+    expect(onLake(p.pos.x, p.pos.z)).toBe(true);
+    for (let i = 0; i < 60; i++) stepSim(s, [{ type: 'move', playerId: p.id, dir: { x: 1, z: 0 } }]);
+    const at = p.pos.x;
+    for (let i = 0; i < 30; i++) stepSim(s, []);
+    expect(p.pos.x).toBeGreaterThan(at + 1);
+    // (and off the ice one stops at once)
+    const t = createSim(floorWinter, 3);
+    Object.assign(t, { enemies: [], hordes: [] });
+    const q = t.players[0];
+    q.pos = { x: 48, z: 80 };
+    for (let i = 0; i < 60; i++) stepSim(t, [{ type: 'move', playerId: q.id, dir: { x: 1, z: 0 } }]);
+    const there = q.pos.x;
+    for (let i = 0; i < 30; i++) stepSim(t, []);
+    expect(q.pos.x).toBeCloseTo(there, 1);
   });
 });

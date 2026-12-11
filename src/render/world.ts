@@ -1,3 +1,4 @@
+import { onLake } from '../sim/config/floor-winter';
 import { SKY_STYLES } from './sky';
 import * as THREE from 'three';
 import { BLOCKS_WALKER, groundAt, reachable, Tile, type FloorMap } from '../sim/map/tilemap';
@@ -336,6 +337,30 @@ function paintFloorTile(g: CanvasRenderingContext2D, look: string, tx: number, t
     if (h < 0.1) {
       g.fillStyle = 'rgba(10,14,30,0.3)';
       for (let k = 5; k < px - 4; k += 4) for (let j = 5; j < px - 4; j += 4) g.fillRect(x + k, y + j, 2, 2);
+    }
+    return;
+  }
+  if (look === 'winter' && onLake(tx + 0.5, tz + 0.5)) {
+    // the frozen lake: clear blue ice, white streaks frozen into it, a crack now and then (the shine is a sheet of
+    // its own over it, see winter-decor.ts)
+    g.fillStyle = `rgb(${150 + Math.floor(h * 20)},${196 + Math.floor(h * 14)},${232})`;
+    g.fillRect(x, y, px, px);
+    g.strokeStyle = 'rgba(255,255,255,0.45)';
+    g.lineWidth = 1;
+    for (let k = 0; k < 3; k++) {
+      const a = hash(tx * 3 + k, tz) * Math.PI, cx = x + hash(tx, tz * 3 + k) * px, cy = y + hash(tz, tx * 5 + k) * px, r = px * (0.2 + 0.4 * hash(k, tx + tz));
+      g.beginPath();
+      g.moveTo(cx - Math.cos(a) * r, cy - Math.sin(a) * r);
+      g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+      g.stroke();
+    }
+    if (h > 0.85) {
+      g.strokeStyle = 'rgba(40,80,130,0.35)';
+      g.beginPath();
+      g.moveTo(x + px * 0.1, y + px * hash(tx, 9));
+      g.lineTo(x + px * 0.5, y + px * hash(9, tz));
+      g.lineTo(x + px * 0.9, y + px * hash(tx + 1, tz));
+      g.stroke();
     }
     return;
   }

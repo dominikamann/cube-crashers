@@ -57,7 +57,7 @@ export function buildWinterDecor(props: PropBuilder, group: THREE.Group, wallTop
     const cx = (h.x0 + h.x1 + 1) / 2, cz = (h.z0 + h.z1 + 1) / 2;
     const L = (alongX ? h.x1 - h.x0 + 1 : h.z1 - h.z0 + 1) - 0.08, D = (alongX ? h.z1 - h.z0 + 1 : h.x1 - h.x0 + 1) - 0.08;
     const top = wallTopY(h.x0, h.z0);
-    const eave = top - 0.25, rise = 0.62, ridge = eave + rise;
+    const eave = top - 0.25, rise = h.big ? 1.5 : 1.05, ridge = eave + rise;
     const boards = wood[h.color], trim = trimOf(h.color);
     // (in the house's own frame: its ridge along local x, its front (with the door) toward local +z)
     props.at(cx, 0, cz, alongX ? 0 : Math.PI / 2);
@@ -73,7 +73,7 @@ export function buildWinterDecor(props: PropBuilder, group: THREE.Group, wallTop
         const w = D * (1 - (i + 0.5) / 4.2), y = eave + (rise / 4) * (i + 0.5);
         props.box(0.06, rise / 4 + 0.01, w, boards, sx * (L / 2 - 0.03), y, 0);
       }
-      props.box(0.05, 0.2, 0.2, glass[Math.floor(hash(h.x0 * 3 + sx, h.z0) * 3)], sx * (L / 2 + 0.0), eave + 0.2, 0);
+      props.box(0.05, 0.36, 0.36, glass[Math.floor(hash(h.x0 * 3 + sx, h.z0) * 3)], sx * (L / 2 + 0.0), eave + rise * 0.35, 0);
     }
     // the roof: two slopes of shingles, the snow lying thick on them, hanging over the eaves
     const half = D / 2 + 0.28, slope = Math.hypot(half, rise), tilt = Math.atan2(rise, half);
@@ -92,33 +92,77 @@ export function buildWinterDecor(props: PropBuilder, group: THREE.Group, wallTop
       for (let x = -L / 2 - 0.1; x <= L / 2 + 0.1; x += 0.24, n++) props.box(0.07, 0.09, 0.07, chain[(n + (s < 0 ? 2 : 0)) % 4], x, eave - 0.1 + 0.04 * Math.sin(n * 1.7), s * (half + 0.03));
     }
     props.box(L + 0.36, 0.14, 0.22, snow, 0, ridge + 0.06, 0);
-    // the windows down the long sides (some lit warm, some dim, now and then a dark one), shutters and sills of snow
-    for (const s of [-1, 1]) {
-      const n = Math.max(1, Math.floor(L / 1.05));
-      for (let i = 0; i < n; i++) {
-        const x = -L / 2 + (L / n) * (i + 0.5);
-        // (the door, on the front, in the middle)
-        if (s > 0 && i === Math.floor(n / 2)) continue;
-        const g = glass[Math.floor(hash(h.x0 * 7 + i, h.z0 * 3 + s) * glass.length)];
-        props.box(0.5, 0.5, 0.04, trim, x, 0.95, s * (D / 2 + 0.01));
-        props.box(0.38, 0.38, 0.05, g, x, 0.95, s * (D / 2 + 0.02));
-        props.box(0.04, 0.38, 0.06, trim, x, 0.95, s * (D / 2 + 0.03)).box(0.38, 0.04, 0.06, trim, x, 0.95, s * (D / 2 + 0.03));
-        props.box(0.56, 0.06, 0.14, snow, x, 0.68, s * (D / 2 + 0.06));
+    // the windows down the long sides, a row on each storey (some lit warm, some dim, now and then a dark one),
+    // with their crosses and sills of snow; the gable ends have them too
+    const storeys = Math.max(1, Math.round((eave - 0.3) / 1.35));
+    const floorH = (eave - 0.3) / storeys;
+    const pane = (x: number, y: number, z: number, side: 'x' | 'z', seed: number) => {
+      const g = glass[Math.floor(hash(h.x0 * 7 + seed, h.z0 * 3 + y) * glass.length)];
+      const [w, d] = side === 'z' ? [1, 0] : [0, 1];
+      props.box(0.62 * w + 0.04 * d, 0.7, 0.04 * w + 0.62 * d, trim, x, y, z);
+      props.box(0.5 * w + 0.05 * d, 0.58, 0.05 * w + 0.5 * d, g, x + 0.01 * Math.sign(x) * d, y, z + 0.01 * Math.sign(z) * w);
+      props.box(0.04 * w + 0.06 * d, 0.58, 0.06 * w + 0.04 * d, trim, x + 0.02 * Math.sign(x) * d, y, z + 0.02 * Math.sign(z) * w);
+      props.box(0.5 * w + 0.06 * d, 0.04, 0.06 * w + 0.5 * d, trim, x + 0.02 * Math.sign(x) * d, y, z + 0.02 * Math.sign(z) * w);
+      props.box(0.7 * w + 0.16 * d, 0.07, 0.16 * w + 0.7 * d, snow, x + 0.06 * Math.sign(x) * d, y - 0.38, z + 0.06 * Math.sign(z) * w);
+    };
+    for (let f = 0; f < storeys; f++) {
+      const y = 0.3 + floorH * (f + 0.55);
+      for (const s of [-1, 1]) {
+        const n = Math.max(1, Math.floor(L / 1.3));
+        for (let i = 0; i < n; i++) {
+          // (the door, on the front, in the middle of the ground floor)
+          if (f === 0 && s > 0 && i === Math.floor(n / 2)) continue;
+          pane(-L / 2 + (L / n) * (i + 0.5), y, s * (D / 2 + 0.01), 'z', i * 3 + f);
+        }
+      }
+      for (const s of [-1, 1]) {
+        const n = Math.max(1, Math.floor(D / 1.6));
+        for (let i = 0; i < n; i++) pane(s * (L / 2 + 0.01), y, -D / 2 + (D / n) * (i + 0.5), 'x', i * 5 + f + 11);
       }
     }
     // the door, a wreath on it, the step in front of it with snow, a lamp beside it
-    props.box(0.48, 0.92, 0.05, darkWood, 0, 0.74, D / 2 + 0.02);
-    for (let k = 0; k < 8; k++) {
-      const a = (k / 8) * Math.PI * 2;
-      props.box(0.07, 0.07, 0.04, wreath, Math.cos(a) * 0.12, 0.92 + Math.sin(a) * 0.12, D / 2 + 0.06);
+    const doorH = 1.7;
+    props.box(0.8, doorH + 0.1, 0.05, trim, 0, 0.3 + doorH / 2, D / 2 + 0.015).box(0.66, doorH, 0.06, darkWood, 0, 0.28 + doorH / 2, D / 2 + 0.02);
+    for (let k = 0; k < 10; k++) {
+      const a = (k / 10) * Math.PI * 2;
+      props.box(0.08, 0.08, 0.04, wreath, Math.cos(a) * 0.17, 1.45 + Math.sin(a) * 0.17, D / 2 + 0.07);
     }
-    props.box(0.08, 0.06, 0.04, bow, 0, 0.8, D / 2 + 0.07);
-    props.box(0.7, 0.12, 0.3, stone, 0, 0.06, D / 2 + 0.15).box(0.66, 0.05, 0.26, snow, 0, 0.14, D / 2 + 0.15);
-    props.box(0.1, 0.16, 0.1, windowLit, 0.4, 1.32, D / 2 + 0.08);
+    props.box(0.1, 0.08, 0.04, bow, 0, 1.28, D / 2 + 0.08).box(0.06, 0.06, 0.04, gold, 0.24, 0.95, D / 2 + 0.07);
+    props.box(1.0, 0.14, 0.4, stone, 0, 0.07, D / 2 + 0.2).box(0.96, 0.05, 0.36, snow, 0, 0.16, D / 2 + 0.2);
+    props.box(0.14, 0.22, 0.14, windowLit, 0.6, 2.1, D / 2 + 0.1).box(0.04, 0.2, 0.04, darkWood, 0.6, 1.9, D / 2 + 0.06);
     // the chimney, with its cap of snow (the smoke rises from it: see ambience-worlds.ts)
     const ch = chimneyTop(h, top);
     props.at(ch.x, 0, ch.z);
     props.box(0.36, 0.95, 0.36, brick, 0, ch.y - 0.5, 0).box(0.44, 0.08, 0.44, stone, 0, ch.y - 0.02, 0).box(0.4, 0.08, 0.4, snow, 0, ch.y + 0.04, 0);
+  }
+
+  // ---- the frozen lake: a sheet of ice as smooth as a mirror over it (the sky and the lights shine in it), reeds
+  // standing frozen at its edge, a bench on the bank
+  const L = WINTER.lake;
+  const sheet = new THREE.Mesh(
+    new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2),
+    new THREE.MeshStandardMaterial({ color: 0xe8f4ff, roughness: 0.02, metalness: 0.85, transparent: true, opacity: 0.55, depthWrite: false }),
+  );
+  sheet.scale.set(L.rx, 1, L.rz);
+  sheet.position.set(L.x, 0.03, L.z);
+  sheet.receiveShadow = true;
+  group.add(sheet);
+  const reed = lambert(0x8a7a4a), reedTop = lambert(0x5a3a22);
+  for (let k = 0; k < 60; k++) {
+    const a = (k / 60) * Math.PI * 2 + hash(k, 1) * 0.1, r = 1.02 + hash(k, 2) * 0.08;
+    if (hash(k, 3) < 0.45) continue;
+    const x = L.x + Math.cos(a) * L.rx * r, z = L.z + Math.sin(a) * L.rz * r;
+    if (x < 2.5 || z > 93.5) continue;
+    props.at(x, 0, z, hash(k, 4) * 3);
+    for (let j = 0; j < 3; j++) props.box(0.03, 0.6 + j * 0.15, 0.03, reed, j * 0.08 - 0.08, 0.3 + j * 0.07, (j % 2) * 0.06, 0, (j - 1) * 0.15);
+    props.box(0.06, 0.16, 0.06, reedTop, 0, 0.72, 0);
+  }
+  {
+    const bx = L.x + L.rx * 0.72, bz = L.z - L.rz * 0.9;
+    props.at(bx, 0, bz, -0.6);
+    for (const sx of [-0.45, 0.45]) props.box(0.08, 0.42, 0.4, darkWood, sx, 0.21, 0);
+    for (const oz of [-0.13, 0, 0.13]) props.box(1.1, 0.06, 0.11, lambert(0x9a6a3e), 0, 0.45, oz);
+    props.box(1.1, 0.28, 0.06, lambert(0x9a6a3e), 0, 0.72, -0.19).box(1.1, 0.06, 0.4, snow, 0, 0.5, 0);
   }
 
   // ---- the trees: firs with snow on their boughs; Christmas trees hung with lights and a star; the big one
@@ -145,7 +189,7 @@ export function buildWinterDecor(props: PropBuilder, group: THREE.Group, wallTop
     else props.box(0.18 * size, 0.3 * size, 0.18 * size, fir[1], 0, tip - 0.1 * size, 0);
   };
   WINTER.firs.forEach(([x, z], i) => tree(x + 0.5, z + 0.5, 0.95 + hash(x, z) * 0.25, false, i));
-  WINTER.xmasTrees.forEach(([x, z], i) => tree(x + 0.5, z + 0.5, 0.85, true, i + 40));
+  WINTER.xmasTrees.forEach(([x, z], i) => tree(x + 0.5, z + 0.5, 1.25, true, i + 40));
   const T = WINTER.tree;
   tree((T.x0 + T.x1 + 1) / 2, (T.z0 + T.z1 + 1) / 2, 1.85, true, 99);
   // presents round the big tree's foot

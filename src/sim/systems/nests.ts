@@ -69,7 +69,8 @@ function roamingComp(s: SimState, scale = 1): HordeComp {
   if (s.map.id === 'jungle') names.push('jungle');
   if (s.alarm.level >= 3) names.push('rexHunt');
   if (s.map.id === 'moon') names.push(...MOON_COMPS, ...MOON_COMPS);
-  if (s.map.id === 'winter') names.push(...WINTER_COMPS, ...WINTER_COMPS);
+  // (in the village its own: the snowmen, the elves and the Frostgrantler, and hardly anything else)
+  if (s.map.id === 'winter') names.splice(0, names.length, ...WINTER_COMPS, ...WINTER_COMPS, ...WINTER_COMPS, 'mixed');
   const factor = (1 + ALARM_SIZE_STEP * s.alarm.level) * scale;
   return HORDE_COMPS[s.rng.pick(names)].map(g => ({ kind: g.kind, count: Math.ceil(g.count * factor) }));
 }
@@ -89,8 +90,8 @@ function rushComp(s: SimState, size: number): HordeComp {
   comp.push({ kind: special, count: specials });
   // (on the Moon its aliens shoot and its saucers swoop instead)
   if (s.map.id === 'moon') for (const g of comp) g.kind = g.kind === 'shooter' ? 'alien' : g.kind === 'hunter' ? 'ufo' : g.kind;
-  // (in the village its snowmen throw and its elves run instead)
-  if (s.map.id === 'winter') for (const g of comp) g.kind = g.kind === 'shooter' ? 'snowman' : g.kind === 'hunter' ? 'elf' : g.kind;
+  // (in the village its snowmen throw, its elves run and the Frostgrantler comes along instead)
+  if (s.map.id === 'winter') for (const g of comp) g.kind = g.kind === 'shooter' ? 'snowman' : g.kind === 'hunter' || g.kind === 'blob' ? 'elf' : g.kind === 'bomber' || g.kind === 'rammer' ? 'grantler' : g.kind;
   return comp.filter(g => g.count > 0);
 }
 

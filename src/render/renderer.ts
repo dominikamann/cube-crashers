@@ -1,3 +1,4 @@
+import { VIEW_FOCUS } from './ambience-worlds';
 import * as THREE from 'three';
 import { installTerrain, terrainY, withoutTerrain } from './terrain';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -498,6 +499,9 @@ export function createRenderer(canvas: HTMLCanvasElement, map: FloorMap): GameRe
         v.camera.position.copy(v.camPos).add(shake);
         v.camera.lookAt(v.camLook);
       });
+      // (the snow of Winter Wonderland falls round where each view looks)
+      VIEW_FOCUS.length = 0;
+      for (const v of views) VIEW_FOCUS.push({ x: v.camLook.x, z: v.camLook.z });
       // one sun for all views: centred between them, with a shadow area wide enough for both
       const mid = views.reduce((acc, v) => acc.add(v.camLook), new THREE.Vector3()).multiplyScalar(1 / views.length);
       const spread = views.length > 1 ? views[0].camLook.distanceTo(views[1].camLook) / 2 : 0;

@@ -4,6 +4,7 @@ import { jumpLift, rivals } from './versus';
 import { isBossBody } from '../util';
 import { groundAt, type FloorMap } from '../map/tilemap';
 import { witchAloft } from './witch';
+import { flightHeight } from './rare';
 
 /**
  * Shots have a height. A shot starts as high as whoever fired it (on the floor, on a jetpack, on top of a wall)
@@ -100,7 +101,7 @@ export function aimShot(s: SimState, p: Projectile): void {
   const o = s.players.find(x => x.id === p.ownerId);
   const from = p.from ?? p.pos;
   // (from up a jump too: a shot fired in the air starts as high as the jump has carried its shooter)
-  const lift = !o ? 0 : upInTheAir(o) ? SHOT_HEIGHT.fly : (o.perched ? roofAt(s.map, o.pos.x, o.pos.z) : 0) + jumpLift(s, o);
+  const lift = !o ? 0 : upInTheAir(o) ? flightHeight(s, o) : (o.perched ? roofAt(s.map, o.pos.x, o.pos.z) : 0) + jumpLift(s, o);
   const foes = rivals(s, p.ownerId);
   const dir = p.target ? { x: p.target.x - from.x, z: p.target.z - from.z } : p.vel;
   // (what is thrown comes down where it lands)
@@ -134,11 +135,12 @@ export function aimShot(s: SimState, p: Projectile): void {
   // (only when the view meets their body: aimed under their feet it stays low, and the jump takes them over it)
   const seen = looked ? lift + looked.slope * Math.max(SHOT_HEIGHT.near, low) : 0;
   let end = aimed && looked && up > SHOT_HEIGHT.floor && seen >= up - SHOT_HEIGHT.floor - 0.3 ? up : 0;
-  const high = [...foes.filter(upInTheAir).map(x => x.pos), ...s.enemies.filter(e => witchAloft(s, e)).map(e => e.pos)];
-  const toHigh = high.length ? aimedReach(from, dir, high) : Infinity;
+  const high = [...foes.filter(upInTheAir).map(x => ({ pos: x.pos, h: flightHeight(s, x) })), ...s.enemies.filter(e => witchAloft(s, e)).map(e => ({ pos: e.pos, h: SHOT_HEIGHT.fly }))];
+  const toHigh = high.length ? aimedReach(from, dir, high.map(x => x.pos)) : Infinity;
   if (toHigh < Math.min(reach, SHOT_HEIGHT.reach)) {
     reach = toHigh;
-    end = SHOT_HEIGHT.fly;
+    // (as high as the one it goes to flies)
+    end = high.reduce((a, x) => (Math.abs(aimedReach(from, dir, [x.pos]) - toHigh) < 1e-6 ? x.h : a), SHOT_HEIGHT.fly);
   } else if (looked && !aimed) {
     reach = looked.reach;
     end = looked.end;
@@ -167,7 +169,7 @@ function viewShot(s: SimState, p: Projectile, o: Player, from: Vec2, dir: Vec2, 
   const foes = rivals(s, p.ownerId);
   // (a rival in the air from the feet up: on a jetpack as high as it flies, in a jump as high as the jump has them)
   const bodies = [...s.enemies.filter(e => e.fly !== 'high').map(e => ({ pos: e.pos, base: 0, tall: Math.min(4, monsterHead(s, e) + SHOT_HEIGHT.floor) })), ...foes.map(x => {
-    const base = upInTheAir(x) ? SHOT_HEIGHT.fly : jumpLift(s, x);
+    const base = upInTheAir(x) ? flightHeight(s, x) : jumpLift(s, x);
     return { pos: x.pos, base, tall: 1.8 + base };
   })];
   let reach = Infinity, end = 0;

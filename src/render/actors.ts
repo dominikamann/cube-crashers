@@ -1,3 +1,4 @@
+import { flightHeight } from '../sim/systems/rare';
 import { isLaneMap } from '../sim/config/floor-lane';
 import * as THREE from 'three';
 import { rampLift } from '../sim/map/heights';
@@ -7,8 +8,6 @@ import { conquestHold, conquestLead, cubeHome, jumpLift, kingZone } from '../sim
 import { wallTop } from './world';
 import { shooterOf } from './shots';
 import { CLIMB_TICKS } from '../sim/map/ladders';
-import { perchable } from '../sim/map/perch';
-import { JETPACK } from '../sim/config/rare';
 import { BUILD_TICKS, UPGRADE_TICKS } from '../sim/config/towers';
 import { BOMB, HOTDOG, MINE } from '../sim/config/weapons';
 import type { FloorMap } from '../sim/map/tilemap';
@@ -142,7 +141,7 @@ const scaffoldGeo = (() => {
 })();
 
 /** how fast a figure rises to its flying height and sinks from it, in tiles a second */
-const LIFT_PACE = 6;
+const LIFT_PACE = 9;
 /** how fast a figure falls off a block it walked off (tiles per second, each second) */
 const DROP_PULL = 30;
 
@@ -723,9 +722,8 @@ export function createActors(scene: THREE.Scene, map: FloorMap): Actors {
     const jump = jumpLift(s, p);
     // after a flight: sinking gently onto the floor, or onto the block below (eased, slow at the bottom)
     const sinking = !p.flying && (p.descent ?? 0) > 0;
-    const below = sinking && perchable(s.map, p.pos.x, p.pos.z) ? wallTop(s.map, p.pos.x, p.pos.z) : 0;
-    const left = sinking ? p.descent! / JETPACK.descentTicks : 0;
-    const fly = p.flying ? 2.5 + Math.sin(time * 6) * 0.1 : sinking ? below + (2.5 - below) * (1 - (1 - left) * (1 - left)) : 0;
+    // (as high as the flight has carried them: see flightHeight)
+    const fly = p.flying ? flightHeight(s, p) + Math.sin(time * 6) * 0.1 : sinking ? flightHeight(s, p) : 0;
     // landed on top of a wall block with the jetpack
     // or on the way up a ladder: up the rungs, then over the top
     const climbed = p.climb ? 1 - p.climb.ticks / CLIMB_TICKS : 0;
@@ -740,6 +738,11 @@ export function createActors(scene: THREE.Scene, map: FloorMap): Actors {
     // the camera of whoever looks through these eyes)
     const airborne = p.flying || sinking;
     const want = airborne ? fly : jump;
+    // (taking off from a roof: the flight starts up there, not from the floor under the house)
+    if (airborne && v.perch > perch) {
+      v.lift += v.perch - perch;
+      v.perch = perch;
+    }
     v.lift = airborne ? v.lift + Math.max(-LIFT_PACE * frameDt, Math.min(LIFT_PACE * frameDt, want - v.lift)) : want;
     // walking off a block: it falls to the floor (or the lower block), speeding up, not in one step; up onto a block
     // (a ladder, a landing) it is at once, those come up smoothly of themselves; and not after a jump across the

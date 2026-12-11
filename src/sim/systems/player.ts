@@ -1,3 +1,4 @@
+import { ICE, onLake } from '../config/floor-winter';
 import { webSlow } from './webs';
 import { TOWER_SOLID_RADIUS } from '../config/towers';
 import {
@@ -231,6 +232,9 @@ function startClimb(s: SimState, p: Player, dir: Vec2): boolean {
   return true;
 }
 
+/** on the ice of Winter Wonderland's frozen lake, on foot, on the ground */
+const onIce = (s: SimState, p: Player): boolean => s.map.id === 'winter' && p.vehicleId === null && !p.flying && !p.perched && onLake(p.pos.x, p.pos.z);
+
 /**
  * Low gravity: a player in mid-jump who runs into a block they can stand on (not the wall round the map) and whose
  * feet are higher than its top lands on it, a step in from its edge, and walks on along it (see perched).
@@ -405,7 +409,27 @@ function updateOne(s: SimState, p: Player, it: Intent): void {
         p.dashHits.push(e.id);
         damageEnemy(s, e, DASH_DAMAGE, 'dash', p.id);
       }
+    } else if (onIce(s, p)) {
+      // on the frozen lake: smooth as a mirror; the feet get only a little grip, so one slides on the way one was
+      // going, turns slowly and comes to a stop only slowly
+      const boost = s.tick < p.boostUntil ? BOOST_FACTOR : 1;
+      const want = moveDir ? PLAYER_SPEED * (1 + 0.12 * p.perks.speed) * boost * turbo * Math.min(len, 1) : 0;
+      const ml = moveDir ? Math.hypot(moveDir.x, moveDir.z) || 1 : 1;
+      const g = (p.glide ??= { x: 0, z: 0 });
+      if (moveDir) {
+        g.x += ((moveDir.x / ml) * want - g.x) * ICE.grip;
+        g.z += ((moveDir.z / ml) * want - g.z) * ICE.grip;
+      } else {
+        g.x *= ICE.glide;
+        g.z *= ICE.glide;
+      }
+      const before = { ...p.pos };
+      moveCircle(s.map, p.pos, g.x * DT, g.z * DT, PLAYER_RADIUS, p.air > 0 ? BLOCKS_AIR : BLOCKS_WALKER);
+      // (against the bank's trees or a wall the slide stops that way)
+      if (Math.abs(p.pos.x - before.x) < Math.abs(g.x * DT) * 0.5) g.x = 0;
+      if (Math.abs(p.pos.z - before.z) < Math.abs(g.z * DT) * 0.5) g.z = 0;
     } else if (moveDir) {
+      delete p.glide;
       const boost = s.tick < p.boostUntil ? BOOST_FACTOR : 1;
       const carry = carryingCube(s, p) ? VERSUS.carrySpeed : 1;
       const speed = PLAYER_SPEED * (1 + 0.12 * p.perks.speed) * boost * carry * turbo * webSlow(s, p) * (s.tick < (p.slowUntil ?? 0) ? SLOWED : 1) * Math.min(len, 1);

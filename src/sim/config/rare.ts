@@ -16,6 +16,16 @@ export const JETPACK = {
   speedFactor: 1.2,
   landRadius: 1,
   landDamage: 10,
+  /**
+   * how high it carries you: quickly up to `cruise` (`climb` a tick), then slower and slower the higher you get
+   * (each tick `thin` of the way still left to `ceiling`), as thinner air would; over a roof or a tree it lifts you
+   * clear of it by `clear`
+   */
+  cruise: 2.5,
+  climb: 0.1,
+  ceiling: 7,
+  thin: 0.012,
+  clear: 0.6,
 };
 
 /** Rare weapons: found on golden cards, held in their own slot (Q) for a minute. Mutable for tests. */

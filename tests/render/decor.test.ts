@@ -89,6 +89,8 @@ describe('decoration', () => {
       }
       const v = new THREE.Vector3();
       let hits = 0;
+      decor.group.updateMatrixWorld(true);
+      decor.ladders.updateMatrixWorld(true);
       for (const group of [decor.group, decor.ladders])
         group.traverse(o => {
           if (!(o instanceof THREE.Mesh) || o instanceof THREE.InstancedMesh) return;

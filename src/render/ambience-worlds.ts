@@ -19,6 +19,9 @@ export interface LifeTools {
   sound(id: LifeSound['id'], x: number, z: number): void;
 }
 
+/** where the views look (set by the renderer each frame): the snow falls round them, wherever on the map they are */
+export const VIEW_FOCUS: { x: number; z: number }[] = [];
+
 /** the moving part of one world: drawn every frame (`low`: the lowest graphics, where the most of it is left out) */
 export type WorldLife = (s: SimState, events: SimEvent[], time: number, dt: number, low: boolean) => void;
 
@@ -650,17 +653,12 @@ export function buildWorldLife(t: LifeTools): WorldLife | null {
     const kicked: { x: number; z: number; at: number }[] = [];
     const last = new Map<number, number>();
     return (s, events, time, dt, low) => {
-      // the snow falls round wherever the players are (the view follows them): flakes in a box about them that
-      // drift down in the wind, each its own wobble; above the box they start again from the top
-      let cx = 0, cz = 0;
-      for (const p of s.players) {
-        cx += p.pos.x;
-        cz += p.pos.z;
-      }
-      cx = s.players.length ? cx / s.players.length : W / 2;
-      cz = s.players.length ? cz / s.players.length : H / 2;
+      // the snow falls round wherever each view looks (it follows its player all over the map): flakes in a box about
+      // it that drift down in the wind, each its own wobble; above the box they start again from the top
+      const foci = VIEW_FOCUS.length ? VIEW_FOCUS : [{ x: s.players[0]?.pos.x ?? W / 2, z: s.players[0]?.pos.z ?? H / 2 }];
       const n = low ? FLAKES / 3 : FLAKES;
-      for (let i = 0; i < n; i++) {
+      for (let i = 0; i < n * foci.length; i++) {
+        const { x: cx, z: cz } = foci[i % foci.length];
         const fall = 0.55 + hash(i, 7) * 0.5;
         const y = TOP - ((time * fall + hash(i, 3) * TOP) % TOP);
         const wind = (TOP - y) * 0.35;

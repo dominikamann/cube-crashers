@@ -1,6 +1,7 @@
 import { spotClear } from './ground';
 import { carryingCube, jumpTicks, pvpDamage, rivals } from './versus';
 import { perchable } from '../map/perch';
+import { roofAt } from '../map/heights';
 import { fightSpots } from '../map/fight-spots';
 import { PLAYER_RADIUS } from '../config/balance';
 import { JETPACK, jetTank, RARE } from '../config/rare';
@@ -23,7 +24,7 @@ const SAFE_HEIGHT = 0.5;
 export function aloft(s: SimState, p: Player): boolean {
   if (p.flying) return true;
   // sinking down from a flight: out of reach for the upper half of the way
-  if ((p.descent ?? 0) > 0) return p.descent! > JETPACK.descentTicks / 2;
+  if ((p.descent ?? 0) > 0) return p.descent! > (p.descentTotal ?? JETPACK.descentTicks) / 2;
   if (p.air <= 0) return false;
   // (a leap off a ramp is longer than a jump: reckoned over its own length, as jumpLift draws it)
   return Math.sin(Math.PI * (1 - Math.min(1, p.air / (p.leap ?? jumpTicks(s))))) > SAFE_HEIGHT;
@@ -213,12 +214,44 @@ export function fireRare(s: SimState, p: Player): boolean {
   }
 }
 
+/**
+ * How high someone on a jetpack is over the floor: flying, as high as the flight has carried them; sinking after it,
+ * on the way down (eased, slow at the bottom) to the floor or the roof under them; 0 otherwise.
+ */
+export function flightHeight(s: SimState, p: Player): number {
+  if (p.flying) return p.alt ?? JETPACK.cruise;
+  if ((p.descent ?? 0) <= 0) return 0;
+  const below = perchable(s.map, p.pos.x, p.pos.z) ? roofAt(s.map, p.pos.x, p.pos.z) : 0;
+  const from = p.descentFrom ?? JETPACK.cruise, left = p.descent! / (p.descentTotal ?? JETPACK.descentTicks);
+  return below + (from - below) * (1 - (1 - left) * (1 - left));
+}
+
+/** a flight climbs: fast to cruising height, then slower the higher it gets; over a roof or a tree it rises clear of it */
+function climb(s: SimState, p: Player): void {
+  const J = JETPACK;
+  // (one already up without a height of its own flies at cruising height)
+  let alt = p.alt ?? (p.flying ? J.cruise : 0);
+  // (in the Town the houses are too high to fly over or onto: the flight stays at the height it always had there)
+  if (s.map.solids) {
+    p.alt = Math.min(J.cruise, alt + J.climb);
+    return;
+  }
+  alt = alt < J.cruise ? Math.min(J.cruise, alt + J.climb) : alt + (J.ceiling - alt) * J.thin;
+  // (what stands under one: a flight goes over it, not through it)
+  const under = tileAt(s.map, p.pos.x, p.pos.z) === Tile.Wall ? roofAt(s.map, p.pos.x, p.pos.z) + J.clear : 0;
+  if (alt < under) alt = Math.min(under, alt + J.climb * 2.5);
+  p.alt = Math.min(J.ceiling + 1, alt);
+}
+
 /** Flight on the jetpack; returns true while the player is flying this tick. */
 export function updateFlight(s: SimState, p: Player, wantsToFly: boolean): boolean {
   p.flyHold = wantsToFly ? p.flyHold + 1 : 0;
   // a cube carrier cannot fly
   const canFly = wantsToFly && !carryingCube(s, p) && p.jetpack && p.jetFuel > 0 && (p.flying || p.flyHold >= JETPACK.takeoffTicks) && p.vehicleId === null && p.downUntil === null;
   if (canFly) {
+    // (taking off: from where one stands, the floor or a roof)
+    if (!p.flying) p.alt = (p.descent ?? 0) > 0 ? flightHeight(s, p) : p.perched ? roofAt(s.map, p.pos.x, p.pos.z) : 0;
+    climb(s, p);
     p.flying = true;
     p.perched = false;
     p.air = 0;
@@ -230,7 +263,10 @@ export function updateFlight(s: SimState, p: Player, wantsToFly: boolean): boole
   if (!p.flying && (p.descent ?? 0) > 0) {
     // on the way down: still over everything, steering as in flight; the landing comes at the bottom
     p.descent!--;
-    if (p.descent === 0) land(s, p);
+    if (p.descent === 0) {
+      land(s, p);
+      p.alt = 0;
+    }
     return true;
   }
   if (!p.flying) {
@@ -238,9 +274,10 @@ export function updateFlight(s: SimState, p: Player, wantsToFly: boolean): boole
     if (p.jetpack && p.air === 0 && !wantsToFly) p.jetFuel = Math.min(jetTank(p.jetExtra), p.jetFuel + jetTank(p.jetExtra) / JETPACK.rechargeTicks);
     return false;
   }
-  // let go (or out of fuel): sink down gently instead of dropping
+  // let go (or out of fuel): sink down gently instead of dropping (from higher up, over longer)
   p.flying = false;
-  p.descent = JETPACK.descentTicks;
+  p.descentFrom = p.alt ?? JETPACK.cruise;
+  p.descentTotal = p.descent = Math.round(JETPACK.descentTicks * Math.max(1, p.descentFrom / JETPACK.cruise));
   return true;
 }
 

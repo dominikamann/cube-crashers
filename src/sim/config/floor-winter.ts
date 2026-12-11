@@ -2,15 +2,17 @@ import { GridBuilder } from '../map/builder';
 import { parseMap } from '../map/tilemap';
 
 /**
- * "Winter Wonderland": a little village in the snow on a Christmas evening. Small wooden houses with snow on their
- * roofs, light chains along their eaves and warm light in their windows, smoke from their chimneys; firs all round
- * and Christmas trees hung with lights, the big one in the middle of the village square. On the square stands
- * Santa's sleigh with its reindeer, and Santa beside it, who now and then throws a crate out of his sack (see
- * santa.ts). Nobody gets up onto the sleigh, the reindeer or Santa, nor up a tree; the roofs of the houses are
- * there to stand on (a few have a ladder, a jetpack sets you down on any of them). Snowmen, elves and the
- * Frostgrantler live here (see WINTER_COMPS).
+ * "Winter Wonderland": a village in the snow on a Christmas evening. Small wooden houses with snow on their roofs,
+ * light chains along their eaves and warm light in their windows, smoke from their chimneys; the elves' big
+ * workshop at the top of the village, a house alone on a hill in the north-east; firs all round and Christmas trees
+ * hung with lights, the big one in the middle of the square. On the square stands Santa's sleigh with its reindeer,
+ * and Santa beside it, who now and then throws a crate out of his sack (see santa.ts). Round the village the land
+ * rolls in drifts and mounds of snow, and in the south-west corner lies a frozen lake, its ice as smooth as a
+ * mirror: whoever runs out onto it slides (see ICE). Nobody gets up onto the sleigh, the reindeer or Santa, nor up
+ * a tree; the roofs of the houses are there to stand on (a few have a ladder, a jetpack sets you down on any of
+ * them). Snowmen, elves and the Frostgrantler live here (see WINTER_COMPS).
  */
-const W = 72, H = 72;
+const W = 96, H = 96;
 const b = new GridBuilder(W, H);
 
 export interface Rect {
@@ -20,73 +22,168 @@ export interface Rect {
   z1: number;
 }
 
-/** a house: its tiles, the colour of its boards (an index into the picture's palette) and the side its door faces */
+/** a house: its tiles, the colour of its boards (an index into the picture's palette), and whether it is a big one */
 export interface House extends Rect {
   color: number;
+  big?: boolean;
 }
+
+/** the middle of the village square */
+const C = { x: 48, z: 48 };
 
 /** what stands in the village (tiles, inclusive) */
 export const WINTER = {
   houses: [
-    { x0: 19, x1: 22, z0: 17, z1: 19, color: 0 },
-    { x0: 27, x1: 29, z0: 12, z1: 14, color: 1 },
-    { x0: 43, x1: 45, z0: 13, z1: 15, color: 2 },
-    { x0: 50, x1: 53, z0: 19, z1: 21, color: 0 },
-    { x0: 15, x1: 17, z0: 29, z1: 32, color: 3 },
-    { x0: 55, x1: 57, z0: 30, z1: 33, color: 4 },
-    { x0: 19, x1: 22, z0: 45, z1: 47, color: 0 },
-    { x0: 27, x1: 29, z0: 52, z1: 54, color: 5 },
-    { x0: 44, x1: 46, z0: 51, z1: 53, color: 1 },
-    { x0: 51, x1: 54, z0: 44, z1: 46, color: 0 },
-    { x0: 8, x1: 10, z0: 50, z1: 52, color: 2 },
-    { x0: 61, x1: 63, z0: 10, z1: 12, color: 3 },
+    // round the square: two storeys, as big as real houses next to a player
+    { x0: 29, x1: 33, z0: 28, z1: 31, color: 0 },
+    { x0: 38, x1: 41, z0: 23, z1: 27, color: 1 },
+    { x0: 55, x1: 58, z0: 23, z1: 26, color: 2 },
+    { x0: 63, x1: 67, z0: 30, z1: 33, color: 0 },
+    { x0: 25, x1: 28, z0: 42, z1: 46, color: 3 },
+    { x0: 67, x1: 70, z0: 43, z1: 47, color: 4 },
+    { x0: 29, x1: 33, z0: 59, z1: 62, color: 0 },
+    { x0: 38, x1: 41, z0: 65, z1: 69, color: 5 },
+    { x0: 56, x1: 59, z0: 64, z1: 68, color: 1 },
+    { x0: 63, x1: 67, z0: 57, z1: 60, color: 0 },
+    // the elves' workshop, big and tall, at the top of the village
+    { x0: 42, x1: 53, z0: 9, z1: 15, color: 0, big: true },
+    // the house on the hill in the north-east
+    { x0: 76, x1: 80, z0: 17, z1: 21, color: 3 },
+    // out on their own
+    { x0: 11, x1: 14, z0: 29, z1: 32, color: 2 },
+    { x0: 81, x1: 84, z0: 69, z1: 72, color: 4 },
   ] as House[],
   /** the houses with a ladder up to their roof (indices into `houses`) */
-  ladderHouses: [1, 5, 7],
+  ladderHouses: [1, 5, 7, 10, 11],
   /** Santa's sleigh: Santa stands at its west end (on `santa`), the reindeer are harnessed east of it */
-  sleigh: { x0: 29, x1: 32, z0: 25, z1: 26 } as Rect,
-  reindeer: { x0: 33, x1: 39, z0: 25, z1: 26 } as Rect,
+  sleigh: { x0: 41, x1: 44, z0: 39, z1: 40 } as Rect,
+  reindeer: { x0: 45, x1: 51, z0: 39, z1: 40 } as Rect,
   /** where Santa stands, his sack over his shoulder (on the sleigh's tiles: nobody walks into him) */
-  santa: { x: 29.6, z: 25.9 },
+  santa: { x: 41.6, z: 40.9 },
   /** the big Christmas tree in the middle of the square */
-  tree: { x0: 35, x1: 36, z0: 33, z1: 34 } as Rect,
-  /** firs round the village (single tiles) */
-  firs: [
-    [4, 6], [7, 11], [5, 20], [9, 26], [4, 33], [6, 44], [4, 58], [9, 63], [15, 66], [24, 64], [48, 64], [57, 66],
-    [64, 61], [67, 52], [63, 42], [67, 34], [65, 24], [67, 16], [56, 5], [47, 6], [37, 4], [20, 5], [13, 9],
-    [12, 18], [60, 22], [14, 40], [58, 50], [24, 26], [48, 26], [34, 58], [40, 40],
-  ] as [number, number][],
+  tree: { x0: 47, x1: 48, z0: 47, z1: 48 } as Rect,
+  /** the hill in the north-east with the house on top: its middle, how far it reaches and how high it is */
+  hill: { x: 78.5, z: 19.5, r: 11, h: 3.2 },
+  /** the frozen lake in the south-west corner: an ellipse */
+  lake: { x: 19, z: 78, rx: 13, rz: 11 },
+  /** mounds and drifts of snow round the village: middle, height, spread */
+  mounds: [
+    [20, 16, 1.3, 4], [32, 10, 0.8, 3], [62, 10, 1.0, 3.5], [88, 46, 1.4, 4.5], [12, 58, 0.9, 3], [40, 84, 0.9, 3.2],
+    [62, 84, 1.2, 4], [88, 88, 1.1, 3.5], [8, 42, 0.7, 2.5], [74, 74, 0.8, 3], [86, 58, 0.7, 2.6], [24, 26, 0.6, 2.4],
+  ] as [number, number, number, number][],
+  /** firs (single tiles): round the edge of the map and on the hill's flank, never on the lake (filled in below) */
+  firs: [] as [number, number][],
   /** Christmas trees hung with lights (single tiles), by the houses */
   xmasTrees: [
-    [24, 18], [31, 15], [41, 14], [49, 22], [19, 33], [53, 34], [24, 46], [31, 51], [42, 52], [49, 45], [26, 36], [46, 36],
+    [35, 30], [43, 25], [53, 27], [62, 30], [26, 40], [71, 42], [35, 62], [43, 66], [54, 67], [62, 62], [38, 46], [58, 46],
+    [41, 17], [54, 17], [82, 22],
   ] as [number, number][],
 };
 
+/** the frozen lake: inside its ellipse (with `m`, that much bigger) */
+export function onLake(x: number, z: number, m = 1): boolean {
+  const L = WINTER.lake;
+  return ((x - L.x) / (L.rx * m)) ** 2 + ((z - L.z) / (L.rz * m)) ** 2 < 1;
+}
+
+/** the ice on the lake: on it one slides (`grip`: how much of the way one wants to go the feet get each tick) */
+export const ICE = { grip: 0.035, glide: 0.992, level: -0.35 };
+
+const hash = (a: number, b: number) => {
+  const n = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+  return n - Math.floor(n);
+};
+
 export const inRect = (r: Rect, tx: number, tz: number): boolean => tx >= r.x0 && tx <= r.x1 && tz >= r.z0 && tz <= r.z1;
+const nearRect = (r: Rect, tx: number, tz: number, m: number): boolean => tx >= r.x0 - m && tx <= r.x1 + m && tz >= r.z0 - m && tz <= r.z1 + m;
 
 /** the sleigh and its reindeer: a thing, not a block, nobody stands on it */
 export const inSleigh = (tx: number, tz: number): boolean => inRect(WINTER.sleigh, tx, tz) || inRect(WINTER.reindeer, tx, tz);
 
-/** a tree (a fir, a Christmas tree or the big one): nobody stands on it */
-export const inTree = (tx: number, tz: number): boolean =>
-  inRect(WINTER.tree, tx, tz) || WINTER.firs.some(([x, z]) => x === tx && z === tz) || WINTER.xmasTrees.some(([x, z]) => x === tx && z === tz);
-
 /** the house a tile belongs to (its index), or -1 */
 export const houseAt = (tx: number, tz: number): number => WINTER.houses.findIndex(h => inRect(h, tx, tz));
+
+/** the nest spots, the spawn, the vehicles and the like: kept clear of trees */
+const NESTS: [number, number][] = [[18, 18], [88, 34], [12, 48], [78, 80], [48, 62]];
+const KEEP: [number, number][] = [...NESTS, [48, 91], [48, 93], [44, 89], [52, 89]];
+
+// the firs: a band round the edge of the map, thinner further in, and a few on the hill's flank; never on the lake
+// or its bank, by a house, on the village square or by the nests and the spawn
+// (not right against the hedge: the strip in front of it stays clear, for a logo on it to be seen)
+for (let tz = 3; tz < H - 3; tz++)
+  for (let tx = 3; tx < W - 3; tx++) {
+    const edge = Math.min(tx, tz, W - 1 - tx, H - 1 - tz);
+    const hill = Math.hypot(tx + 0.5 - WINTER.hill.x, tz + 0.5 - WINTER.hill.z);
+    const chance = edge <= 3 ? 0.3 : edge <= 6 ? 0.1 : hill > 5 && hill < 9 ? 0.12 : 0;
+    if (hash(tx, tz) >= chance) continue;
+    if (onLake(tx + 0.5, tz + 0.5, 1.25) || Math.hypot(tx - C.x, tz - C.z) < 24) continue;
+    if (WINTER.houses.some(h => nearRect(h, tx, tz, 2)) || KEEP.some(([x, z]) => Math.abs(x - tx) < 5 && Math.abs(z - tz) < 5)) continue;
+    // (one tile apart at least, so the forest can be walked through)
+    if (WINTER.firs.some(([x, z]) => Math.abs(x - tx) <= 1 && Math.abs(z - tz) <= 1)) continue;
+    WINTER.firs.push([tx, tz]);
+  }
+const treeSet = new Set([...WINTER.firs, ...WINTER.xmasTrees].map(([x, z]) => z * W + x));
+
+/** a tree (a fir, a Christmas tree or the big one): nobody stands on it */
+export const inTree = (tx: number, tz: number): boolean => inRect(WINTER.tree, tx, tz) || treeSet.has(tz * W + tx);
 
 for (const h of WINTER.houses) b.fill(h.x0, h.x1, h.z0, h.z1, '#');
 for (const r of [WINTER.sleigh, WINTER.reindeer, WINTER.tree]) b.fill(r.x0, r.x1, r.z0, r.z1, '#');
 b.put('#', ...WINTER.firs, ...WINTER.xmasTrees);
 
-/** the nest spots: in the yards behind the houses */
-const NESTS: [number, number][] = [[13, 13], [57, 13], [10, 40], [60, 56], [36, 47]];
-// the edge of the village: the road in from the south, where everyone arrives
-b.put('S', [36, 67]).put('E', [36, 69]);
+// the road in from the south, where everyone arrives
+b.put('S', [48, 91]).put('E', [48, 93]);
 b.put('N', ...NESTS);
 b.autoNestSurroundings();
-b.put('V', [32, 65], [40, 65]);
-b.put('*', [18, 24], [54, 26], [36, 40], [16, 56], [58, 60]);
-b.put('c', [24, 30], [48, 30], [36, 18], [12, 46], [62, 40], [36, 58]);
-b.put('w', [4, 4], [36, 8], [67, 4], [4, 36], [67, 36], [4, 67], [67, 67], [36, 30], [18, 4], [52, 4], [4, 18], [67, 48], [20, 56], [52, 38], [36, 52], [26, 40], [46, 42]);
+// (no build pad out on the ice: nothing stands on it)
+for (let z = 1; z < H - 1; z++) for (let x = 1; x < W - 1; x++) if (b.at(x, z) === 'p' && onLake(x + 0.5, z + 0.5, 1.1)) b.put('.', [x, z]);
+b.put('V', [44, 89], [52, 89]);
+b.put('*', [24, 36], [72, 36], [48, 54], [22, 70], [78, 64], [86, 18], [19, 78]);
+b.put('c', [34, 38], [62, 38], [48, 30], [16, 62], [82, 52], [48, 76], [30, 76], [70, 22]);
+b.put('w', [6, 6], [48, 8], [89, 6], [6, 48], [89, 48], [6, 89], [89, 89], [48, 44], [24, 6], [72, 6], [6, 24], [89, 64], [26, 72],
+  [70, 70], [48, 70], [34, 52], [62, 52], [78, 30], [30, 20], [19, 78], [60, 88]);
 
-export const floorWinter = parseMap('winter', b.rows());
+const smooth = (e0: number, e1: number, v: number) => {
+  const t = Math.max(0, Math.min(1, (v - e0) / (e1 - e0)));
+  return t * t * (3 - 2 * t);
+};
+
+/** the lie of the land, at the tile corners: the village flat, mounds of snow round it, the hill, the lake's hollow */
+function height(x: number, z: number): number {
+  let h = 0.25 * Math.sin(x * 0.19 + 0.5) * Math.cos(z * 0.23) + 0.15 * Math.sin(x * 0.41 + z * 0.37);
+  for (const [mx, mz, mh, ms] of WINTER.mounds) h += mh * Math.exp(-((x - mx) ** 2 + (z - mz) ** 2) / (2 * ms * ms));
+  // the village lies level, the land rising out of it gently
+  h *= smooth(20, 30, Math.hypot(x - C.x, z - C.z));
+  const hl = WINTER.hill, d = Math.hypot(x - hl.x, z - hl.z);
+  h += hl.h * (1 - smooth(4, hl.r, d));
+  // the lake: a level sheet of ice in a shallow hollow, its bank rising round it
+  const L = WINTER.lake, e = Math.hypot((x - L.x) / L.rx, (z - L.z) / L.rz);
+  h = e < 1 ? ICE.level : e < 1.3 ? ICE.level + (h - ICE.level) * smooth(1, 1.3, e) : h;
+  // flat at the edge of the map and at the spawn
+  return h * smooth(1, 4, Math.min(x, z, W - x, H - z)) * smooth(4, 8, Math.hypot(x - 48, z - 91));
+}
+
+const parsed = parseMap('winter', b.rows());
+
+/** what is built stands level: every house, the sleigh, the big tree, the nests and the build pads */
+const TERRACES: { x: number; z: number; flat: number }[] = [
+  ...WINTER.houses.map(h => ({ x: (h.x0 + h.x1 + 1) / 2, z: (h.z0 + h.z1 + 1) / 2, flat: Math.max(h.x1 - h.x0, h.z1 - h.z0) / 2 + 1.6 })),
+  ...NESTS.map(([x, z]) => ({ x: x + 0.5, z: z + 0.5, flat: 3 })),
+  ...parsed.pads.map(p => ({ x: p.pos.x, z: p.pos.z, flat: 1.6 })),
+];
+function terraced(x: number, z: number): number {
+  let h = height(x, z);
+  if (onLake(x, z)) return h;
+  for (const t of TERRACES) {
+    const d = Math.hypot(x - t.x, z - t.z);
+    const k = Math.max(0, Math.min(1, (d - t.flat) / 2.5));
+    const at = height(t.x, t.z);
+    h = at + (h - at) * k * k * (3 - 2 * k);
+  }
+  return h;
+}
+
+const terrain = new Float32Array((W + 1) * (H + 1));
+for (let z = 0; z <= H; z++) for (let x = 0; x <= W; x++) terrain[z * (W + 1) + x] = terraced(x, z);
+
+export const floorWinter = { ...parsed, terrain };

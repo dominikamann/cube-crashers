@@ -1,3 +1,4 @@
+import { houseAt, inSleigh, inTree, onLake } from '../config/floor-winter';
 import { buildFlowField } from './flowfield';
 import { BLOCKS_ENEMY, Tile, type FloorMap } from './tilemap';
 import type { Vec2 } from '../types';
@@ -39,6 +40,8 @@ export function logoSpots(map: FloorMap): LogoSpot[] {
 }
 const spotCache = new WeakMap<FloorMap, LogoSpot[]>();
 
+const winterPropTile = (x: number, z: number) => houseAt(x, z) >= 0 || inTree(x, z) || inSleigh(x, z);
+
 function findLogoSpots(map: FloorMap): LogoSpot[] {
   // (the Town: one on the floor of the yard by the police, as on every map, in the middle of the yard and turned along
   // the houses on either side of it; on its walls only the AmannLabs shop's own sign, on the front of the house at
@@ -61,7 +64,7 @@ function findLogoSpots(map: FloorMap): LogoSpot[] {
   for (let tz = 0; tz + SIZE.h <= map.h; tz++)
     for (let tx = 0; tx + SIZE.w <= map.w; tx++) {
       let ok = true;
-      for (let z = tz; z < tz + SIZE.h && ok; z++) for (let x = tx; x < tx + SIZE.w && ok; x++) ok = at(x, z) === Tile.Floor && reached(x, z) && !grass.has(z * map.w + x);
+      for (let z = tz; z < tz + SIZE.h && ok; z++) for (let x = tx; x < tx + SIZE.w && ok; x++) ok = at(x, z) === Tile.Floor && reached(x, z) && !grass.has(z * map.w + x) && !(map.id === 'winter' && onLake(x + 0.5, z + 0.5, 1.3));
       if (!ok || points.some(p => p.x >= tx - 1 && p.x <= tx + SIZE.w + 1 && p.z >= tz - 1 && p.z <= tz + SIZE.h + 1)) continue;
       floors.push({ kind: 'floor', tx, tz, ...SIZE });
       let ring = true;
@@ -87,6 +90,8 @@ function findLogoSpots(map: FloorMap): LogoSpot[] {
           for (let i = 0; i < SIZE.w && ok; i++) {
             const x = tx + (along === 'x' ? i : 0), z = tz + (along === 'z' ? i : 0);
             ok = at(x, z) === Tile.Wall && front(at(x + facing.x, z + facing.z), x + facing.x, z + facing.z);
+            // (in the village only on the hedge round it: its houses, trees and sleigh are built over their blocks)
+            if (ok && map.id === 'winter') ok = !winterPropTile(x, z);
           }
           // (not behind the spawn or the elevator: the Serpent Wall's cabinet stands right before its end wall, and
           // the small Angry Dominik would step out into the nook behind it)

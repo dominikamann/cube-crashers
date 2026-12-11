@@ -217,6 +217,12 @@ export interface Player {
   stompChain?: number;
   /** sinking down after the jetpack was let go: ticks until the landing */
   descent?: number;
+  /** how high a flight has carried them (over the floor), and, sinking, from how high and over how many ticks */
+  alt?: number;
+  /** sliding on ice: the way one is going (tiles a second), which the feet only slowly change */
+  glide?: Vec2;
+  descentFrom?: number;
+  descentTotal?: number;
   lastStompAt?: number;
   /** a Disco Ball up in the air: its next burst of beams at tick `next`, `left` more to come, each doing `damage` to up to `targets` */
   disco?: { next: number; left: number; damage: number; targets: number } | null;
