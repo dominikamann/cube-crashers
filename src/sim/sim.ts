@@ -1,3 +1,4 @@
+import { updateSanta } from './systems/santa';
 import { MAX_PLAYERS } from './config/balance';
 import { PLAYER_HP } from './config/balance';
 import { DIFFICULTY } from './config/difficulty';
@@ -307,6 +308,7 @@ export function stepSim(s: SimState, commands: Command[]): void {
   updateMiniDominik(s);
   updateCoins(s);
   updateOffers(s);
+  updateSanta(s);
   // (Lane Defense as a mode of its own has power-ups up the lane too: a reason to go forward)
   if (onFloor || (s.run.mode === 'lane' && s.run.stage === 'lane')) updatePowerups(s);
   if (onFloor) {

@@ -87,6 +87,7 @@ const EXAMPLES: { [K in SimEvent['type']]: Extract<SimEvent, { type: K }> } = {
   alarmChanged: { type: 'alarmChanged', level: 2 },
   elevatorOpen: { type: 'elevatorOpen' },
   offerOpened: { type: 'offerOpened', pos: p },
+  santaThrow: { type: 'santaThrow', from: p, to: p, golden: true },
   cardPicked: { type: 'cardPicked', playerId: 0, card: { type: 'perk', perk: 'speed' }, level: 1 },
   crateCoins: { type: 'crateCoins', playerId: 0, coins: 25 },
   powerupSpawned: { type: 'powerupSpawned', kind: 'heart', pos: p },

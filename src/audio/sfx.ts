@@ -4,6 +4,11 @@ import type { SynthParams } from './synth';
 export type SoundId =
   | `shot_${WeaponKind}`
   | 'discoZap'
+  /** Winter Wonderland: sleigh bells (Santa's throw, and now and then from the sleigh), Santa's ho ho ho, a snowball */
+  | 'sleighBells'
+  | 'hoHoHo'
+  | 'snowball'
+  | 'grantlerSteal'
   | 'swordOn'
   | 'swordOff'
   | 'swordClash'
@@ -659,6 +664,24 @@ export const SOUNDS: Record<SoundId, SynthParams[]> = {
   lockOn: notes('square', [1320, 1760], 0.05, 0.07, 0.05, 0.02),
   lockWarn: notes('sawtooth', [880, 660, 880, 660], 0.07, 0.08, 0.05, 0.03),
   uiClick: [{ wave: 'square', freq: 1200, attack: 0.001, sustain: 0.01, decay: 0.03, volume: 0.06 }],
+  // sleigh bells: little bells shaken, a quick bright jingle that rings out (two bells a little out of tune, struck
+  // again and again, each with a short shimmer of noise)
+  sleighBells: Array.from({ length: 14 }, (_, i): SynthParams[] => [
+    { wave: 'triangle', freq: i % 2 ? 2637 : 3136, attack: 0.002, sustain: 0.01, decay: 0.22, volume: 0.05 - i * 0.0018, vibrato: { rate: 30, depth: 18 }, at: i * 0.055 + (i % 3) * 0.008 },
+    { wave: 'noise', freq: 6000, attack: 0.001, sustain: 0.005, decay: 0.04, volume: 0.025, lowpass: 9000, at: i * 0.055 },
+  ]).flat(),
+  // "ho ho ho": three deep, round laughs, each a low voice that falls a little (a sawtooth through a soft filter)
+  hoHoHo: [0, 0.32, 0.64].flatMap((at, i): SynthParams[] => [
+    { wave: 'sawtooth', freq: 150 - i * 6, freqEnd: 118 - i * 6, attack: 0.03, sustain: 0.12, decay: 0.12, volume: 0.16, lowpass: 700, resonance: 4, vibrato: { rate: 6, depth: 4 }, at },
+    { wave: 'noise', freq: 300, attack: 0.01, sustain: 0.04, decay: 0.06, volume: 0.05, lowpass: 900, at },
+  ]),
+  // a snowball let go and bursting: a soft whoosh and a powdery thud
+  snowball: [
+    { wave: 'noise', freq: 800, attack: 0.01, sustain: 0.05, decay: 0.12, volume: 0.12, lowpass: 2400, lowpassEnd: 700 },
+    { wave: 'sine', freq: 180, freqEnd: 90, attack: 0.005, sustain: 0.03, decay: 0.1, volume: 0.12, at: 0.05 },
+  ],
+  // the Frostgrantler snatches coins: a greedy little run of coins going the wrong way, down
+  grantlerSteal: notes('square', [1976, 1568, 1319, 988, 784], 0.045, 0.08, 0.08, 0.02),
 };
 
 /** Sounds whose pitch is randomly varied a little each time, so repeats don't get monotonous. */
@@ -824,6 +847,8 @@ export function soundsForEvent(e: SimEvent, team?: 0 | 1, me?: number): { id: So
       return one('elevatorOpen');
     case 'offerOpened':
       return one('offerOpened');
+    case 'santaThrow':
+      return [{ id: 'sleighBells', pitch: e.golden ? 1.12 : 1 }, { id: 'hoHoHo', pitch: 1 }];
     case 'cardPicked':
       return one('cardPicked');
     case 'crateCoins':

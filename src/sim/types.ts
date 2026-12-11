@@ -393,6 +393,11 @@ export interface Crate {
   prize?: RareKind;
   /** a money bag, not a crate: whoever walks over it gets these coins, no cards */
   coins?: number;
+  /** a golden crate (from Santa's sack): a far better chance of a rare weapon among its cards (see SANTA) */
+  golden?: true;
+  /** thrown out of Santa's sack: the tick it left his hand and where from; it can be opened once it has landed */
+  thrownAt?: number;
+  from?: Vec2;
 }
 
 export type Card = { type: 'weapon'; weapon: WeaponKind } | { type: 'perk'; perk: PerkKind } | { type: 'rare'; rare: RareKind };
@@ -841,6 +846,8 @@ export type SimEvent =
   | { type: 'alarmChanged'; level: number }
   | { type: 'elevatorOpen' }
   | { type: 'offerOpened'; pos: Vec2 }
+  /** Santa throws a crate out of his sack (ho ho ho) */
+  | { type: 'santaThrow'; from: Vec2; to: Vec2; golden: boolean }
   | { type: 'cardPicked'; playerId: number; card: Card; level: number }
   /** `chest`: from a treasure chest, not an empty crate */
   | { type: 'crateCoins'; playerId: number; coins: number; chest?: boolean }
@@ -978,6 +985,8 @@ export interface SimState {
   /** Tower Run: the wild boss that breaks in on this floor when the first nest falls */
   wild?: { kind: BossKind } | null;
   nextJetpackAt: number;
+  /** Winter Wonderland: when Santa next reaches into his sack */
+  santaAt?: number;
   /** when the game next rolls for a unicorn to turn up */
   nextUnicornAt?: number;
   bubbles: Bubble[];

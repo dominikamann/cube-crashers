@@ -7,6 +7,7 @@ import { BLOCKS_WALKER, isFree, nearestFree } from '../map/tilemap';
 import { fightSpots } from '../map/fight-spots';
 import type { Card, Crate, Player, RareKind, SimState, Vec2, WeaponKind } from '../types';
 import { dist } from '../util';
+import { inFlight, SANTA } from './santa';
 
 export const CRATE_PICKUP_RADIUS = 0.8;
 export const CARD_PICKUP_RADIUS = 0.7;
@@ -101,7 +102,7 @@ function openCrate(s: SimState, crate: Crate, p: Player): void {
   const cards: Card[] = [];
   while (cards.length < 3 && pool.length > 0) cards.push(...pool.splice(Math.floor(s.rng.next() * pool.length), 1));
   if (crate.prize) cards.unshift({ type: 'rare', rare: crate.prize });
-  else if (s.rng.next() < RARE.cardChance) cards[0] = { type: 'rare', rare: goldenCard(s.rng.next()) };
+  else if (s.rng.next() < (crate.golden ? SANTA.goldenRareChance : RARE.cardChance)) cards[0] = { type: 'rare', rare: goldenCard(s.rng.next()) };
   s.offers.push({
     id: s.nextId++,
     pos: { ...crate.pos },
@@ -161,6 +162,8 @@ export function hiddenPrize(s: SimState, chance: number): { prize?: 'missileLaun
 export function updateOffers(s: SimState): void {
   const alive = s.players.filter(p => p.downUntil === null);
   s.crates = s.crates.filter(c => {
+    // (one of Santa's still in the air: not yet)
+    if (inFlight(s, c)) return true;
     const opener = alive.find(p => dist(p.pos, c.pos) <= CRATE_PICKUP_RADIUS);
     if (!opener) return true;
     openCrate(s, c, opener);
