@@ -71,12 +71,12 @@ export const WINTER = {
     [20, 16, 1.3, 4], [32, 10, 0.8, 3], [62, 10, 1.0, 3.5], [88, 46, 1.4, 4.5], [12, 58, 0.9, 3], [40, 84, 0.9, 3.2],
     [62, 84, 1.2, 4], [88, 88, 1.1, 3.5], [8, 42, 0.7, 2.5], [74, 74, 0.8, 3], [86, 58, 0.7, 2.6], [24, 26, 0.6, 2.4],
   ] as [number, number, number, number][],
-  /** firs (single tiles): round the edge of the map and on the hill's flank, never on the lake (filled in below) */
+  /** firs (single tiles): round the edge of the map, never on the hill or the lake (filled in below) */
   firs: [] as [number, number][],
   /** Christmas trees hung with lights (single tiles), by the houses */
   xmasTrees: [
     [35, 30], [43, 25], [53, 27], [62, 30], [26, 40], [71, 42], [35, 62], [43, 66], [54, 67], [62, 62], [38, 46], [58, 46],
-    [41, 17], [54, 17], [82, 22],
+    [41, 17], [54, 17],
   ] as [number, number][],
 };
 
@@ -107,14 +107,15 @@ export const houseAt = (tx: number, tz: number): number => WINTER.houses.findInd
 const NESTS: [number, number][] = [[18, 18], [88, 34], [12, 48], [78, 80], [48, 62]];
 const KEEP: [number, number][] = [...NESTS, [48, 91], [48, 93], [44, 89], [52, 89]];
 
-// the firs: a band round the edge of the map, thinner further in, and a few on the hill's flank; never on the lake
+// the firs: a band round the edge of the map, thinner further in; never on the hill, on the lake
 // or its bank, by a house, on the village square or by the nests and the spawn
 // (not right against the hedge: the strip in front of it stays clear, for a logo on it to be seen)
 for (let tz = 3; tz < H - 3; tz++)
   for (let tx = 3; tx < W - 3; tx++) {
     const edge = Math.min(tx, tz, W - 1 - tx, H - 1 - tz);
     const hill = Math.hypot(tx + 0.5 - WINTER.hill.x, tz + 0.5 - WINTER.hill.z);
-    const chance = edge <= 3 ? 0.3 : edge <= 6 ? 0.1 : hill > 5 && hill < 9 ? 0.12 : 0;
+    // (none on the hill: its house stands up there in the open)
+    const chance = hill < WINTER.hill.r + 1 ? 0 : edge <= 3 ? 0.3 : edge <= 6 ? 0.1 : 0;
     if (hash(tx, tz) >= chance) continue;
     if (onLake(tx + 0.5, tz + 0.5, 1.25) || Math.hypot(tx - C.x, tz - C.z) < 24) continue;
     if (WINTER.houses.some(h => nearRect(h, tx, tz, 2)) || KEEP.some(([x, z]) => Math.abs(x - tx) < 5 && Math.abs(z - tz) < 5)) continue;

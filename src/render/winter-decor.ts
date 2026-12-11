@@ -136,8 +136,8 @@ export function buildWinterDecor(props: PropBuilder, group: THREE.Group, wallTop
     props.box(0.36, 0.95, 0.36, brick, 0, ch.y - 0.5, 0).box(0.44, 0.08, 0.44, stone, 0, ch.y - 0.02, 0).box(0.4, 0.08, 0.4, snow, 0, ch.y + 0.04, 0);
   }
 
-  // ---- the frozen lake: a sheet of ice as smooth as a mirror over it (the sky and the lights shine in it), reeds
-  // standing frozen at its edge, a bench on the bank
+  // ---- the frozen lake: a sheet of ice as smooth as a mirror over it (the sky and the lights shine in it), a bench
+  // on the bank
   const L = WINTER.lake;
   const sheet = new THREE.Mesh(
     new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2),
@@ -147,16 +147,6 @@ export function buildWinterDecor(props: PropBuilder, group: THREE.Group, wallTop
   sheet.position.set(L.x, 0.03, L.z);
   sheet.receiveShadow = true;
   group.add(sheet);
-  const reed = lambert(0x8a7a4a), reedTop = lambert(0x5a3a22);
-  for (let k = 0; k < 60; k++) {
-    const a = (k / 60) * Math.PI * 2 + hash(k, 1) * 0.1, r = 1.02 + hash(k, 2) * 0.08;
-    if (hash(k, 3) < 0.45) continue;
-    const x = L.x + Math.cos(a) * L.rx * r, z = L.z + Math.sin(a) * L.rz * r;
-    if (x < 2.5 || z > 93.5) continue;
-    props.at(x, 0, z, hash(k, 4) * 3);
-    for (let j = 0; j < 3; j++) props.box(0.03, 0.6 + j * 0.15, 0.03, reed, j * 0.08 - 0.08, 0.3 + j * 0.07, (j % 2) * 0.06, 0, (j - 1) * 0.15);
-    props.box(0.06, 0.16, 0.06, reedTop, 0, 0.72, 0);
-  }
   {
     const bx = L.x + L.rx * 0.72, bz = L.z - L.rz * 0.9;
     props.at(bx, 0, bz, -0.6);
