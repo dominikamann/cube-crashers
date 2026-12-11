@@ -7,6 +7,8 @@ import { damageEnemy } from '../../src/sim/systems/combat';
 import { RUPRECHT } from '../../src/sim/systems/ruprecht';
 import type { SimState } from '../../src/sim/types';
 import { quietSim, rel } from './helpers';
+import { en } from '../../src/i18n/en';
+import { spawnWild } from '../../src/sim/systems/wild-boss';
 
 /** Knecht Ruprecht on the plaza, awake, a few steps from the player */
 function withRuprecht(seed = 7): SimState {
@@ -60,6 +62,18 @@ describe('Knecht Ruprecht', () => {
     }
     expect(events.some(e => e.type === 'bossDead' && e.kind === 'ruprecht')).toBe(true);
     expect(s.crates.some(c => c.golden)).toBe(true);
+  });
+
+  it('has a name to show on the boss bar and in the toast', () => {
+    expect((en as Record<string, string>)['boss.ruprecht']).toBe('Knecht Ruprecht');
+  });
+
+  it('as a wild boss he leaves no golden crate of his own', () => {
+    const s = quietSim();
+    spawnWild(s, 'ruprecht', rel(s.players[0].pos, 0, -6));
+    damageEnemy(s, body(s), 1e9, 'pixelBlaster', 0);
+    for (let i = 0; i < 5; i++) stepSim(s, []);
+    expect(s.crates.some(c => c.golden)).toBe(false);
   });
 
   it('the Boss Rush gets to him and on to Angry Dominik', () => {

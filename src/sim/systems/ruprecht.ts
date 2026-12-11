@@ -1,3 +1,4 @@
+import { ENEMIES } from '../config/enemies';
 import { BLOCKS_ENEMY, nearestFree } from '../map/tilemap';
 import type { Blast, BossState, Enemy, Player, SimState, Vec2 } from '../types';
 import { dist } from '../util';
@@ -9,9 +10,9 @@ import { spawnEnemy } from './enemies';
  * throws lumps of coal at everyone, and he lets elves out of his sack. When he falls he leaves a golden crate.
  */
 export const RUPRECHT = {
-  hp: 1900,
-  speed: 1.6,
-  radius: 1.2,
+  hp: ENEMIES.ruprecht.hp,
+  speed: ENEMIES.ruprecht.speed,
+  radius: ENEMIES.ruprecht.radius,
   /** his rod: this many strikes in a line ahead of him, each this far apart; what one does, and how far it throws */
   rodLine: 4,
   rodStep: 1.4,

@@ -1,6 +1,6 @@
 import { BLOCKS_ENEMY, nearestFree } from '../map/tilemap';
 import type { BossKind, SimState } from '../types';
-import { dist } from '../util';
+import { dist, seedHash } from '../util';
 import { floorDef } from '../config/floors';
 import { spawnBoss } from './boss';
 
@@ -32,7 +32,7 @@ export const WILD = {
 };
 
 /** its own dice from the seed and the floor, so the run's other random numbers stay as they were */
-const dice = (s: SimState, salt: number) => Math.abs(Math.sin(s.seed * 7.3219 + (s.run.floor + 1) * 41.117 + salt) * 43758.5453) % 1;
+const dice = (s: SimState, salt: number) => seedHash(s.seed * 7.3219 + (s.run.floor + 1) * 41.117 + salt);
 
 /** Called when a nest floor of a run is set up; `always` skips the dice (tests, dev). */
 export function planWildBoss(s: SimState, always = false): void {

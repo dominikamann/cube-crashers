@@ -8,8 +8,8 @@ import { hiddenPrize } from './offers';
 
 /**
  * Santa in Winter Wonderland: every so often he reaches into his sack and throws a crate out over the square, now
- * and then a golden one, whose cards have a far better chance of a rare weapon. Whoever gets there first opens it
- * (once it has landed). Not in gun game, which hands out its weapons itself and has no crates.
+ * and then a golden one, whose cards have a far better chance of a rare weapon (RARE.goldenCardChance). Whoever
+ * gets there first opens it (once it has landed). Not in gun game, which hands out its weapons itself and has no crates.
  */
 export const SANTA = {
   /** how long between two throws: somewhere between these (ticks) */
@@ -18,8 +18,6 @@ export const SANTA = {
   flightTicks: Math.round(1.1 * TICK_RATE),
   /** the share of his crates that are golden */
   goldenShare: 0.22,
-  /** how often a golden crate has a rare weapon among its cards (a common crate: RARE.cardChance) */
-  goldenRareChance: 0.4,
   /** no more than this many of his crates lie about unopened (or fly) at once */
   maxOnMap: 2,
   /** how far he throws: between these (tiles), out over the square in front of him */
@@ -30,7 +28,7 @@ export const SANTA = {
 export const santaCrate = (c: Crate): boolean => c.thrownAt !== undefined;
 
 /** still in the air: nobody can open it yet */
-export const inFlight = (s: SimState, c: Crate): boolean => c.thrownAt !== undefined && s.tick < c.thrownAt + SANTA.flightTicks;
+export const inFlight = (s: SimState, c: Crate): boolean => c.landsAt !== undefined && s.tick < c.landsAt;
 
 /** where his hand is when he lets go: over his shoulder, by the sack */
 const HAND: Vec2 = { x: WINTER.santa.x + 0.2, z: WINTER.santa.z + 0.6 };
@@ -68,7 +66,7 @@ export function updateSanta(s: SimState): void {
   const to = landingSpot(s);
   if (!to) return;
   const golden = s.rng.next() < SANTA.goldenShare;
-  const crate: Crate = { id: s.nextId++, pos: to, thrownAt: s.tick, from: { ...HAND } };
+  const crate: Crate = { id: s.nextId++, pos: to, thrownAt: s.tick, from: { ...HAND }, landsAt: s.tick + SANTA.flightTicks };
   if (golden) crate.golden = true;
   // (a common one may hide the launcher like any crate of a match)
   else Object.assign(crate, hiddenPrize(s, RARE.missileCrate.versus));

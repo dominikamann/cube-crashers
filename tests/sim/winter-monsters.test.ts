@@ -9,6 +9,7 @@ import { spawnEnemy } from '../../src/sim/systems/enemies';
 import { HORDE_COMPS, WINTER_COMPS } from '../../src/sim/systems/hordes';
 import type { EnemyKind } from '../../src/sim/types';
 import { quietSim, rel } from './helpers';
+import { enterFloor } from '../../src/sim/systems/run';
 
 const WINTER_KINDS: EnemyKind[] = ['snowman', 'elf', 'grantler'];
 
@@ -105,6 +106,16 @@ describe("Winter Wonderland's monsters", () => {
     const bag = s.crates.find(c => c.coins === 20);
     expect(bag).toBeDefined();
     expect(Math.hypot(bag!.pos.x - e.pos.x, bag!.pos.z - e.pos.z)).toBeLessThan(2);
+  });
+
+  it('a Frostgrantler still out with his haul when the floor is left gives it back', () => {
+    const s = createSim(floor01, 4, { mode: 'run', between: ['race', 'lane', 'maze', 'shaft'] });
+    const p = s.players[0];
+    p.coins = 0;
+    const e = spawnEnemy(s, 'grantler', rel(p.pos, 8, 0));
+    e.loot = { playerId: p.id, coins: 25 };
+    enterFloor(s, 1);
+    expect(p.coins).toBe(25);
   });
 
   it('the new monsters go over the wire to the other screens', () => {

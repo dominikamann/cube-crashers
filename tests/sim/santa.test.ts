@@ -87,8 +87,8 @@ describe("Santa's sack", () => {
       return rare / n;
     };
     const golden = rate(true), common = rate(false);
-    expect(golden).toBeGreaterThan(SANTA.goldenRareChance - 0.1);
-    expect(golden).toBeLessThan(SANTA.goldenRareChance + 0.1);
+    expect(golden).toBeGreaterThan(RARE.goldenCardChance - 0.1);
+    expect(golden).toBeLessThan(RARE.goldenCardChance + 0.1);
     expect(common).toBeLessThan(RARE.cardChance + 0.07);
   });
 

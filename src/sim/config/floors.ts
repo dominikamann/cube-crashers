@@ -1,3 +1,4 @@
+import { seedHash } from '../util';
 import type { FloorMap } from '../map/tilemap';
 import type { BossKind, ThemeId } from '../types';
 import { floor01 } from './floor01';
@@ -81,7 +82,7 @@ export const RUN_CHOICES: string[][] = [
 ];
 
 /** dice of their own for the winter season, from the seed: the run's other picks stay exactly as they were */
-const winterDice = (seed: number, salt: number) => Math.abs(Math.sin(seed * 12.9898 + salt * 78.233) * 43758.5453) % 1;
+const winterDice = (seed: number, salt: number) => seedHash(seed * 12.9898 + salt * 78.233);
 
 /**
  * the floors of one run, one of each floor's choices; in the winter season (see season.ts) now and then the village

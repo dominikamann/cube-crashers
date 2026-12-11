@@ -672,6 +672,11 @@ export function createHud(root: HTMLElement, onShop: ShopActions): Hud {
             if (e.kind === 'bounty' || mine) toast(t(`bonus.${e.kind}` as 'bonus.bounty', { killer: name(e.killerId), victim: name(e.victimId) }), e.killerId === p.id ? 'good' : e.victimId === p.id ? 'warn' : '');
             break;
           }
+          case 'grantlerSteal':
+          case 'grantlerCaught':
+            // (only for whoever he robbed: it is their money)
+            if (e.playerId === p.id) toast(t(e.type === 'grantlerSteal' ? 'toast.grantlerSteal' : 'toast.grantlerCaught', { coins: e.coins }), e.type === 'grantlerSteal' ? 'warn' : 'good');
+            break;
           case 'crateCoins':
             // (only for whoever got them: a rival's chest is not your money)
             if (e.playerId === p.id) toast(t('toast.crateCoins', { coins: e.coins }), 'good');

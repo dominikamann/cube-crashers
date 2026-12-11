@@ -83,14 +83,14 @@ const LADDER_COLORS: Record<string, [number, number]> = {
  * them over their blocks (the blocks only stop who runs into them and carry who stands on them), so the block
  * itself is not to be drawn as a cube, like the helicopter's hull on the helipad.
  */
-export { winterPropTile };
-
 export function moonPropTile(tx: number, tz: number): boolean {
   return (['lander', 'rover', 'wreck'] as const).some(k => {
     const r = MOON[k];
     return tx >= r.x0 && tx <= r.x1 && tz >= r.z0 && tz <= r.z1;
   });
 }
+/** (the village's houses, trees and sleigh are props as well: see winter-decor.ts) */
+export { winterPropTile };
 const DIRS: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 /**

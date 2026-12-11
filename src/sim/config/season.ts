@@ -1,12 +1,12 @@
 /**
  * The winter season: from the first of December to Epiphany (6 January). In it the Tower Run now and then goes
- * through Winter Wonderland, and now and then Knecht Ruprecht is the boss of a boss floor (see runFloors and
+ * through Winter Wonderland, and now and then Knecht Ruprecht is the boss at its top (see runFloors and
  * runBosses). Outside it every run is just as it always was.
  */
 export const WINTER_RUN = {
   /** how often a run in the season goes through the village (in place of one of the floors of nests) */
   floorChance: 0.25,
-  /** how often Knecht Ruprecht is the boss of one of its boss floors */
+  /** how often Knecht Ruprecht is the boss of its last floor, at the top */
   bossChance: 0.25,
 };
 

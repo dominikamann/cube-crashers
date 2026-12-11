@@ -1,6 +1,10 @@
 import { hasLos } from './map/tilemap';
 import type { Enemy, SimState, Vec2, BossState } from './types';
 
+/** a number 0..1 from any number, the same every time (dice of their own from a seed: the game's own random
+ *  numbers stay as they were) */
+export const seedHash = (x: number): number => Math.abs(Math.sin(x) * 43758.5453) % 1;
+
 export function dist(a: Vec2, b: Vec2): number {
   return Math.hypot(a.x - b.x, a.z - b.z);
 }

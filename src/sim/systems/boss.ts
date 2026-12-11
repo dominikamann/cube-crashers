@@ -857,9 +857,10 @@ function updateOne(s: SimState, b: BossState, intents?: Map<number, Intent>): vo
     dropCoins(s, b.lastPos, BOSS.deathCoins);
     if (b.kind === 'rex') layEggs(s, b.lastPos);
     // Angry Dominik leaves a crate, and most of the time his hammer is in it
-    // Knecht Ruprecht leaves a golden crate
-    if (b.kind === 'ruprecht') s.crates.push({ id: s.nextId++, pos: { ...clearSpot(s, b.lastPos) }, golden: true });
     if (b.kind === 'dominik') s.crates.push({ id: s.nextId++, pos: { ...clearSpot(s, b.lastPos) }, ...(s.rng.next() < BOSS.hammerChance ? { prize: 'thunderHammer' as const } : {}) });
+    // Knecht Ruprecht leaves a golden crate (not as a wild boss, which leaves the wild crate below, nor in gun game,
+    // which has no crates)
+    if (b.kind === 'ruprecht' && !b.wild && s.versus?.rule !== 'gungame') s.crates.push({ id: s.nextId++, pos: { ...clearSpot(s, b.lastPos) }, golden: true });
     if (s.bosses) {
       // a brawl: the others fight on; the wave is cleared when the last of them falls
       s.bosses = s.bosses.filter(x => x !== b);

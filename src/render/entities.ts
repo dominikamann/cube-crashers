@@ -16,7 +16,6 @@ import { allBosses } from '../sim/util';
 import { ridesBroom } from '../sim/systems/enemies';
 import { SHOT_HEIGHT } from '../sim/systems/shot-height';
 import { WITCH } from '../sim/systems/witch';
-import { SANTA } from '../sim/systems/santa';
 import { wallTop } from './world';
 import { softPool } from './ambience';
 import { createSpiderLegs } from './spider-legs';
@@ -950,7 +949,7 @@ export function createEntities(scene: THREE.Scene, overlay: THREE.Scene): Entiti
         if (!c.coins) {
           const pool = c.golden ? goldCrates : crates;
           // (one of Santa's still in the air: on its way in a high arc from his hand, tumbling)
-          const u = c.thrownAt !== undefined && c.from ? (s.tick - c.thrownAt) / SANTA.flightTicks : 1;
+          const u = c.thrownAt !== undefined && c.landsAt !== undefined && c.from ? (s.tick - c.thrownAt) / Math.max(1, c.landsAt - c.thrownAt) : 1;
           if (u < 1 && c.from) {
             const k = Math.max(0, u);
             pool.add(c.from.x + (c.pos.x - c.from.x) * k, 1.9 * (1 - k) + 0.5 * k + 3.2 * k * (1 - k), c.from.z + (c.pos.z - c.from.z) * k, time * 9);

@@ -1,3 +1,4 @@
+import { dropLoot } from './enemies';
 import { enterRace } from './race';
 import { enterLane, resumeLane } from './lane';
 import { enterMaze } from './maze';
@@ -117,6 +118,8 @@ function enterMap(s: SimState, def: (typeof FLOORS)[string]): void {
   s.theme = def.theme;
   s.run.stage = 'floor';
   s.run.shop = null;
+  // (a Frostgrantler still out with his haul gives it back before the floor is left behind)
+  for (const e of s.enemies) if (e.loot) dropLoot(s, e);
   s.enemies = [];
   s.hordes = [];
   s.projectiles = [];

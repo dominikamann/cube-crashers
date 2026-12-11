@@ -21,6 +21,8 @@ export const JETPACK = {
 /** Rare weapons: found on golden cards, held in their own slot (Q) for a minute. Mutable for tests. */
 export const RARE = {
   cardChance: 0.1,
+  /** the same for a golden crate (from Santa's sack, or the one Knecht Ruprecht leaves) */
+  goldenCardChance: 0.4,
   durationTicks: 3600,
   // (a rival in the stream is slowed down for `rivalSlowTicks` after the last hit, see SLOWED in player.ts)
   slush: { everyTicks: 6, range: 5, halfConeDeg: 20, damage: 2, chill: 6, freezeAt: 60, frozenTicks: 120, rivalSlowTicks: 30 },

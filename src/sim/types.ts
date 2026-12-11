@@ -401,9 +401,10 @@ export interface Crate {
   coins?: number;
   /** a golden crate (from Santa's sack): a far better chance of a rare weapon among its cards (see SANTA) */
   golden?: true;
-  /** thrown out of Santa's sack: the tick it left his hand and where from; it can be opened once it has landed */
+  /** thrown out of Santa's sack: the tick it left his hand, where from, and the tick it lands (it can be opened from then on) */
   thrownAt?: number;
   from?: Vec2;
+  landsAt?: number;
 }
 
 export type Card = { type: 'weapon'; weapon: WeaponKind } | { type: 'perk'; perk: PerkKind } | { type: 'rare'; rare: RareKind };
