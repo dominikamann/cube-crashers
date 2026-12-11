@@ -1428,7 +1428,7 @@ export function createWorld(scene: THREE.Scene, map: FloorMap): World {
       beltTex.offset.y = 1 - ((time * 2.5) % 1);
       wallSide.emissiveIntensity = 0.35 * glow;
       // hidden on low graphics: nothing to animate
-      if (decor.group.visible) decor.update(time, glow);
+      if (decor.group.visible) decor.update(time, glow, s);
       ambience.update(s, events ?? [], time, glow, lowDetail);
 
       const activePads = new Set(s.players.filter(p => p.downUntil === null).map(p => padAt(s, p.pos)).filter(id => id !== null));

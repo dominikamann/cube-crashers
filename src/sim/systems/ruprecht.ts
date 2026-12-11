@@ -29,7 +29,7 @@ export const RUPRECHT = {
   haste: 0.85,
 };
 
-type Telegraph = (s: SimState, pos: Vec2, radius: number, damage: number, delay?: number, more?: Pick<Blast, 'fling' | 'hidden' | 'bolt'>) => void;
+type Telegraph = (s: SimState, pos: Vec2, radius: number, damage: number, delay?: number, more?: Pick<Blast, 'fling' | 'hidden' | 'bolt' | 'coal'>) => void;
 
 /** one of Knecht Ruprecht's attacks, on those he sees (`alive`); `warn`: the ticks of warning a blow has */
 export function ruprechtAttack(s: SimState, b: BossState, body: Enemy, alive: Player[], telegraph: Telegraph, warn: number): void {
@@ -59,12 +59,15 @@ export function ruprechtAttack(s: SimState, b: BossState, body: Enemy, alive: Pl
     }
     s.events.push({ type: 'bossAttack', kind: 'ruprecht' });
   } else {
-    // the coal: a lump where each player stands, and more where they are running to and round them
+    s.events.push({ type: 'bossAttack', kind: 'ruprecht' });
+    // the coal: a lump where each player stands, and more where they are running to and round them (no ring on the
+    // floor: the lumps are seen flying in, and that is the warning)
+    const lump = { hidden: true, coal: { ...body.pos } };
     for (const q of alive) {
-      telegraph(s, q.pos, RUPRECHT.coalRadius, RUPRECHT.coalDamage, warn);
+      telegraph(s, q.pos, RUPRECHT.coalRadius, RUPRECHT.coalDamage, warn, lump);
       for (let i = 1; i < RUPRECHT.coal + b.phase - 1; i++) {
         const a = s.rng.next() * Math.PI * 2, r = 0.8 + s.rng.next() * 1.8;
-        telegraph(s, { x: q.pos.x + q.facing.x * 2.2 * i + Math.cos(a) * r, z: q.pos.z + q.facing.z * 2.2 * i + Math.sin(a) * r }, RUPRECHT.coalRadius * 0.85, RUPRECHT.coalDamage, warn + i * 10);
+        telegraph(s, { x: q.pos.x + q.facing.x * 2.2 * i + Math.cos(a) * r, z: q.pos.z + q.facing.z * 2.2 * i + Math.sin(a) * r }, RUPRECHT.coalRadius * 0.85, RUPRECHT.coalDamage, warn + i * 10, lump);
       }
     }
   }

@@ -839,6 +839,13 @@ export function createEntities(scene: THREE.Scene, overlay: THREE.Scene): Entiti
       }
       for (const b of s.blasts) {
         // (no warning on the floor for Angry Dominik's thrown hammer: the hammer in the air is the warning)
+        // (Knecht Ruprecht's coal: a black lump glowing red in its cracks, tumbling in a high arc from his hand)
+        if (b.coal) {
+          const u = Math.min(1, Math.max(0, (s.tick - b.createdAt) / (b.at - b.createdAt)));
+          const x = b.coal.x + (b.pos.x - b.coal.x) * u, z = b.coal.z + (b.pos.z - b.coal.z) * u, y = 2.2 * (1 - u) + 4.5 * u * (1 - u) + 0.2;
+          partsLit.addScaled(x, y, z, time * 9, 0.34, 0.3, 0.32, 0x1c1a1a);
+          partsGlow.addScaled(x, y, z, time * 9 + 0.8, 0.38, 0.1, 0.38, 0xff5a1a);
+        }
         if (b.hidden) continue;
         // (a snowman's snowball: on its way in an arc from his hands to where it will burst)
         if (b.snow) {

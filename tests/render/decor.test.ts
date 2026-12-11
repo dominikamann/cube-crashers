@@ -26,6 +26,9 @@ describe('decoration', () => {
       const decor = buildDecor({ map, look: def.theme, floorTiles, wallTiles, tileOf, wallTopY: top, keepClear });
       const inside: string[] = [];
       const v = new THREE.Vector3();
+      // (with the groups' own places: the reindeer's heads and legs hang in groups of their own)
+      decor.group.updateMatrixWorld(true);
+      decor.ladders.updateMatrixWorld(true);
       for (const group of [decor.group, decor.ladders])
         group.traverse(o => {
           if (!(o instanceof THREE.Mesh) || o instanceof THREE.InstancedMesh) return;

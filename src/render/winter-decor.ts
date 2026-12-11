@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { houseAt, inSleigh, inTree, WINTER, type House } from '../sim/config/floor-winter';
+import type { SimState } from '../sim/types';
+import { TICK_RATE } from '../sim/types';
 import { glowMat, lambert } from './pool';
 import { hash, PropBuilder } from './props';
 
@@ -28,7 +30,7 @@ export function chimneyTop(h: House, roofTop: number): { x: number; y: number; z
 export const winterPropTile = (tx: number, tz: number): boolean => houseAt(tx, tz) >= 0 || inSleigh(tx, tz) || inTree(tx, tz);
 
 export interface WinterDecor {
-  update(time: number, glow: number): void;
+  update(time: number, glow: number, s?: SimState): void;
 }
 
 export function buildWinterDecor(props: PropBuilder, group: THREE.Group, wallTopY: (tx: number, tz: number) => number): WinterDecor {
@@ -155,7 +157,7 @@ export function buildWinterDecor(props: PropBuilder, group: THREE.Group, wallTop
   }
 
   // ---- the sleigh: red, gold trim, curling runners, presents piled in the back
-  const red = lambert(0xc0242a), redDark = lambert(0x8a1a20), fur = lambert(0xf4f0e8), skin = lambert(0xf0c0a0), black = lambert(0x1a1a1e);
+  const red = lambert(0xc0242a), redDark = lambert(0x8a1a20), fur = glowMat(0xf6f2ea, 0.28), black = lambert(0x1a1a1e);
   const S = WINTER.sleigh, sx = (S.x0 + S.x1 + 1) / 2 + 0.3, sz = (S.z0 + S.z1 + 1) / 2;
   props.at(sx, 0, sz);
   for (const s of [-0.55, 0.55]) {
@@ -178,20 +180,39 @@ export function buildWinterDecor(props: PropBuilder, group: THREE.Group, wallTop
   // ---- the reindeer, facing east: two pairs, and the one with the glowing red nose in front
   const fawn = lambert(0x8a5a36), fawnDark = lambert(0x5a3a22), cream = lambert(0xe8d8b8), antler = lambert(0xc8b08a);
   const nose = glowMat(0xff2a2a, 2.6);
+  // (each one its own meshes: its head nods and looks about, a front hoof paws at the snow now and then)
+  const herd: { head: THREE.Group; leg: THREE.Group; seed: number }[] = [];
   const deer = (x: number, z: number, lead: boolean, seed: number) => {
-    props.at(x, 0, z);
-    for (const lx of [-0.3, 0.3]) for (const lz of [-0.12, 0.12]) props.box(0.08, 0.72, 0.08, fawnDark, lx, 0.36, lz);
-    props.box(0.95, 0.42, 0.38, fawn, 0, 0.92, 0).box(0.6, 0.12, 0.3, cream, 0, 0.72, 0).box(0.1, 0.12, 0.1, cream, -0.5, 1.02, 0);
-    props.box(0.22, 0.45, 0.2, fawn, 0.46, 1.25, 0, 0, 0.5).box(0.36, 0.22, 0.22, fawn, 0.62, 1.48, 0).box(0.14, 0.14, 0.16, cream, 0.82, 1.43, 0);
-    props.box(0.07, 0.07, 0.07, lead ? nose : black, 0.9, 1.45, 0);
-    for (const s of [-1, 1]) {
-      props.box(0.05, 0.36, 0.05, antler, 0.55, 1.75, s * 0.1, 0, s * 0.2).box(0.24, 0.04, 0.04, antler, 0.6, 1.9, s * 0.16, 0, 0.6);
-      props.box(0.04, 0.18, 0.04, antler, 0.45, 1.85, s * 0.18).box(0.04, 0.16, 0.04, antler, 0.66, 1.95, s * 0.12);
-      props.box(0.12, 0.06, 0.03, fawnDark, 0.55, 1.58, s * 0.13);
-    }
+    const body = new PropBuilder(), head = new PropBuilder(), leg = new PropBuilder();
+    body.at(x, 0, z);
+    // three legs stand; the front right one is its own, to paw with
+    for (const [lx, lz] of [[-0.3, -0.12], [-0.3, 0.12], [0.3, -0.12]]) body.box(0.08, 0.72, 0.08, fawnDark, lx, 0.36, lz).box(0.1, 0.06, 0.1, black, lx, 0.03, lz);
+    body.box(0.95, 0.42, 0.38, fawn, 0, 0.92, 0).box(0.6, 0.12, 0.3, cream, 0, 0.72, 0).box(0.1, 0.12, 0.1, cream, -0.5, 1.02, 0);
     // a collar with a bell
-    props.box(0.08, 0.1, 0.26, bow, 0.42, 1.08, 0).box(0.08, 0.08, 0.08, gold, 0.46, 1.0, 0);
-    void seed;
+    body.box(0.08, 0.1, 0.26, bow, 0.42, 1.08, 0).box(0.08, 0.08, 0.08, gold, 0.46, 1.0, 0);
+    body.build(group);
+    // the head, round its neck's foot (0.42, 1.08): neck, head, muzzle, nose, eyes, ears and antlers
+    head.at(0, 0, 0);
+    head.box(0.22, 0.45, 0.2, fawn, 0.04, 0.17, 0, 0, 0.5).box(0.36, 0.22, 0.22, fawn, 0.2, 0.4, 0).box(0.14, 0.14, 0.16, cream, 0.4, 0.35, 0);
+    head.box(0.07, 0.07, 0.07, lead ? nose : black, 0.48, 0.37, 0);
+    for (const s of [-1, 1]) {
+      head.box(0.04, 0.05, 0.02, black, 0.3, 0.45, s * 0.115);
+      head.box(0.05, 0.36, 0.05, antler, 0.13, 0.67, s * 0.1, 0, s * 0.2).box(0.24, 0.04, 0.04, antler, 0.18, 0.82, s * 0.16, 0, 0.6);
+      head.box(0.04, 0.18, 0.04, antler, 0.03, 0.77, s * 0.18).box(0.04, 0.16, 0.04, antler, 0.24, 0.87, s * 0.12);
+      head.box(0.12, 0.06, 0.03, fawnDark, 0.13, 0.5, s * 0.13);
+    }
+    const headGroup = new THREE.Group();
+    head.build(headGroup);
+    headGroup.position.set(x + 0.42, 1.08, z);
+    group.add(headGroup);
+    // the pawing leg, from its hip
+    leg.at(0, 0, 0);
+    leg.box(0.08, 0.72, 0.08, fawnDark, 0, -0.36, 0).box(0.1, 0.06, 0.1, black, 0, -0.69, 0);
+    const legGroup = new THREE.Group();
+    leg.build(legGroup);
+    legGroup.position.set(x + 0.3, 0.72, z + 0.12);
+    group.add(legGroup);
+    herd.push({ head: headGroup, leg: legGroup, seed });
   };
   deer(R.x0 + 1.0, sz - 0.5, false, 1);
   deer(R.x0 + 1.0, sz + 0.5, false, 2);
@@ -207,10 +228,18 @@ export function buildWinterDecor(props: PropBuilder, group: THREE.Group, wallTop
   props.box(0.56, 0.62, 0.42, red, 0, 0.84, 0).box(0.6, 0.12, 0.46, fur, 0, 0.56, 0).box(0.14, 0.62, 0.04, fur, 0, 0.84, 0.22);
   props.box(0.58, 0.1, 0.44, belt, 0, 0.78, 0).box(0.14, 0.12, 0.05, gold, 0, 0.78, 0.23);
   props.box(0.22, 0.42, 0.18, red, -0.36, 0.92, 0, 0, -0.3).box(0.12, 0.1, 0.12, fur, -0.42, 0.72, 0).box(0.12, 0.12, 0.12, fur, -0.44, 0.64, 0);
-  props.box(0.34, 0.3, 0.3, skin, 0, 1.32, 0);
-  props.box(0.4, 0.3, 0.14, fur, 0, 1.18, 0.14).box(0.3, 0.12, 0.1, fur, 0, 1.38, 0.15).box(0.07, 0.07, 0.05, lambert(0xe08a7a), 0, 1.36, 0.17);
-  props.box(0.05, 0.05, 0.03, black, -0.08, 1.42, 0.16).box(0.05, 0.05, 0.03, black, 0.08, 1.42, 0.16);
-  props.box(0.4, 0.1, 0.36, fur, 0, 1.5, 0).box(0.3, 0.24, 0.28, red, 0, 1.64, -0.02, 0, 0.1).box(0.18, 0.2, 0.18, red, -0.12, 1.78, -0.06, 0, 0.5).box(0.12, 0.12, 0.12, fur, -0.24, 1.84, -0.06);
+  // his face, open under the brim of his cap: kind eyes with white brows over them, rosy cheeks, a round nose, a
+  // big moustache and the beard below it, down over his chest (a little light of its own, so it is seen at night)
+  const face = glowMat(0xf2c4a4, 0.22), cheek = glowMat(0xe8867a, 0.3), eyeWhite = lambert(0xffffff);
+  props.box(0.4, 0.4, 0.34, face, 0, 1.4, 0);
+  props.box(0.08, 0.07, 0.03, eyeWhite, -0.09, 1.47, 0.17).box(0.08, 0.07, 0.03, eyeWhite, 0.09, 1.47, 0.17);
+  props.box(0.045, 0.05, 0.03, black, -0.09, 1.465, 0.185).box(0.045, 0.05, 0.03, black, 0.09, 1.465, 0.185);
+  props.box(0.12, 0.04, 0.04, fur, -0.09, 1.53, 0.18, 0, 0.15).box(0.12, 0.04, 0.04, fur, 0.09, 1.53, 0.18, 0, -0.15);
+  props.box(0.08, 0.06, 0.03, cheek, -0.15, 1.39, 0.17).box(0.08, 0.06, 0.03, cheek, 0.15, 1.39, 0.17);
+  props.box(0.09, 0.08, 0.07, cheek, 0, 1.4, 0.2);
+  props.box(0.16, 0.07, 0.06, fur, -0.08, 1.33, 0.19, 0, 0.2).box(0.16, 0.07, 0.06, fur, 0.08, 1.33, 0.19, 0, -0.2);
+  props.box(0.44, 0.22, 0.16, fur, 0, 1.2, 0.14).box(0.34, 0.16, 0.14, fur, 0, 1.04, 0.16).box(0.2, 0.12, 0.1, fur, 0, 0.92, 0.18);
+  props.box(0.46, 0.1, 0.4, fur, 0, 1.6, 0).box(0.32, 0.24, 0.3, red, 0, 1.74, -0.02, 0, 0.1).box(0.18, 0.2, 0.18, red, -0.12, 1.88, -0.06, 0, 0.5).box(0.12, 0.12, 0.12, fur, -0.24, 1.94, -0.06);
   // the sack, bulging with presents, over his shoulder
   props.box(0.55, 0.62, 0.5, sack, -0.28, 1.2, -0.32, 0.2).box(0.18, 0.12, 0.18, sackTie, -0.2, 1.54, -0.28);
   props.box(0.16, 0.14, 0.14, presents[0], -0.16, 1.6, -0.3).box(0.12, 0.1, 0.12, presents[3], -0.32, 1.62, -0.36);
@@ -225,14 +254,38 @@ export function buildWinterDecor(props: PropBuilder, group: THREE.Group, wallTop
   group.add(arm);
 
   return {
-    update(time, glow) {
+    update(time, glow, s) {
       // the light chains chase: each colour on, then off, one after the other
       for (const b of blinks) b.mat.emissiveIntensity = (0.35 + 1.65 * Math.max(0, Math.sin(time * 2.4 + b.phase))) * glow;
       star.emissiveIntensity = (2.1 + 0.5 * Math.sin(time * 3)) * glow;
       windowLit.emissiveIntensity = (1.4 + 0.08 * Math.sin(time * 5.3)) * glow;
       nose.emissiveIntensity = (1.8 + 1.0 * Math.max(0, Math.sin(time * 2))) * glow;
-      // his wave: up over his head and to and fro
-      arm.rotation.z = -0.35 + Math.sin(time * 5) * 0.4;
+      // his wave: up over his head and to and fro; but when he has just thrown a crate out of his sack, his arm
+      // comes over from behind him and forward, out over the square, and settles back to waving
+      const thrown = s ? Math.max(-Infinity, ...s.crates.filter(c => c.thrownAt !== undefined).map(c => c.thrownAt!)) : -Infinity;
+      const since = s ? (s.tick - thrown) / TICK_RATE : Infinity;
+      if (since >= 0 && since < 0.9) {
+        const k = since / 0.9, swing = k < 0.3 ? k / 0.3 : 1 - (k - 0.3) / 0.7;
+        arm.rotation.z = -0.35 * (1 - swing);
+        arm.rotation.x = -1.0 + 2.6 * Math.min(1, k / 0.3) - 1.6 * Math.max(0, (k - 0.3) / 0.7);
+      } else {
+        arm.rotation.x = 0;
+        arm.rotation.z = -0.35 + Math.sin(time * 5) * 0.4;
+      }
+      face.emissiveIntensity = 0.22 * glow;
+      cheek.emissiveIntensity = 0.3 * glow;
+      for (const d of herd) {
+        // every few seconds a nod or two (down to the snow and up), in between a slow look about, now this way, now
+        // that; and now and then a front hoof scrapes at the snow, back and forth
+        const t = time + d.seed * 3.7;
+        const nodCycle = (t % (6 + d.seed)) / (6 + d.seed);
+        const nod = nodCycle < 0.18 ? Math.sin((nodCycle / 0.18) * Math.PI * 2) ** 2 : 0;
+        d.head.rotation.z = -0.55 * nod;
+        d.head.rotation.y = 0.45 * Math.sin(t * 0.35) * Math.sin(t * 0.13 + d.seed);
+        d.head.rotation.x = 0.08 * Math.sin(t * 0.7);
+        const pawCycle = (t % (9 + d.seed * 1.3)) / (9 + d.seed * 1.3);
+        d.leg.rotation.z = pawCycle > 0.82 ? 0.45 * Math.max(0, Math.sin((pawCycle - 0.82) / 0.18 * Math.PI * 6)) : 0;
+      }
     },
   };
 }

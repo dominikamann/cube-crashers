@@ -468,6 +468,8 @@ export interface Blast {
   towers?: boolean;
   /** a snowball, thrown from here (a snowman's): drawn flying in from there, a puff of snow where it bursts */
   snow?: Vec2;
+  /** a lump of coal Knecht Ruprecht threw from here: drawn flying in (no warning ring: the lump is the warning) */
+  coal?: Vec2;
   /** it creeps after this player until it lands, this many tiles a tick at most (the helicopter's missiles) */
   homing?: { target: number; speed: number };
 }

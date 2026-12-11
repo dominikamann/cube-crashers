@@ -1,3 +1,4 @@
+import type { SimState } from '../sim/types';
 import { buildWinterDecor, winterPropTile, type WinterDecor } from './winter-decor';
 import * as THREE from 'three';
 import { Tile, type FloorMap } from '../sim/map/tilemap';
@@ -26,7 +27,8 @@ export interface Decor {
   /** the ladders: part of the game, so they stay when the decoration is turned off */
   ladders: THREE.Group;
   /** blinking lights, flickering signs, swaying flags and grass, rising bubbles */
-  update(time: number, glow: number): void;
+  /** `s`: the game, for what moves with it (Santa's throw) */
+  update(time: number, glow: number, s?: SimState): void;
 }
 
 /** one instance of a moving piece (grass, kelp, LEDs, bubbles), refilled into its pool every frame */
@@ -1588,8 +1590,8 @@ export function buildDecor(input: DecorContext): Decor {
   return {
     group,
     ladders: ladderGroup,
-    update(time, glow) {
-      winter?.update(time, glow);
+    update(time, glow, s) {
+      winter?.update(time, glow, s);
       for (const b of blinkers) b.mat.emissiveIntensity = (Math.sin(time * b.speed + b.phase) > 0.3 ? 1 : 0.08) * b.base * glow;
       const step = Math.floor(time * 12);
       for (const f of flickers) {

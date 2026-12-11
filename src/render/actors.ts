@@ -220,9 +220,52 @@ function makeTower(kind: TowerKind): { root: THREE.Group; body: THREE.Group; hea
   return { root: outer, body: root, head, lightColor, scaffold, pips, level: 0 };
 }
 
-function makeKart(kind: VehicleKind = 'kart', id = 0) {
+function makeKart(kind: VehicleKind = 'kart', id = 0, snowy = false) {
   const root = new THREE.Group();
   const body = new THREE.Group();
+  if (kind === 'kart' && snowy) {
+    // a snowmobile (the kart of Winter Wonderland): two skis in front on a pivot that steers, a painted hood with a
+    // headlight and a windshield, handlebars, a long seat, and a rubber track under the back with its rollers
+    const paint = lambert(KART_PAINT[id % KART_PAINT.length]), dark = lambert(0x23232e), steel = lambert(0x8a90a4), white = lambert(0xf4f4fa);
+    const glass = new THREE.MeshStandardMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.55, roughness: 0.1 });
+    const pivots: THREE.Group[] = [];
+    for (const x of [-0.42, 0.42]) {
+      const ski = new THREE.Group();
+      ski.position.set(x, 0.06, -0.85);
+      ski.add(box(0.16, 0.05, 1.0, dark, 0, 0, 0), box(0.16, 0.05, 0.24, dark, 0, 0.08, -0.55, ), box(0.06, 0.3, 0.08, steel, 0, 0.18, 0.05));
+      (ski.children[1] as THREE.Mesh).rotation.x = 0.6;
+      body.add(ski, box(0.5, 0.05, 0.06, steel, x * 0.5, 0.3, -0.82));
+      pivots.push(ski);
+    }
+    // the hood, sloping down to the front, with a white stripe and the headlight
+    body.add(box(0.9, 0.34, 0.9, paint, 0, 0.5, -0.45), box(0.7, 0.24, 0.4, paint, 0, 0.42, -0.98), box(0.16, 0.03, 1.2, white, 0, 0.68, -0.6));
+    body.add(box(0.3, 0.12, 0.05, glowMat(0xfff6c8, 2.2), 0, 0.5, -1.19), box(0.12, 0.08, 0.05, glowMat(0xffe14a, 1.6), -0.3, 0.44, -1.15), box(0.12, 0.08, 0.05, glowMat(0xffe14a, 1.6), 0.3, 0.44, -1.15));
+    const shield = box(0.8, 0.36, 0.05, glass, 0, 0.84, -0.32);
+    shield.rotation.x = -0.45;
+    body.add(shield);
+    // the handlebars on their column; they turn with the steering
+    body.add(box(0.06, 0.24, 0.06, steel, 0, 0.8, -0.12));
+    const steering = new THREE.Group();
+    steering.position.set(0, 0.94, -0.12);
+    steering.add(box(0.7, 0.05, 0.05, steel, 0, 0, 0), box(0.12, 0.08, 0.08, dark, -0.33, 0, 0), box(0.12, 0.08, 0.08, dark, 0.33, 0, 0));
+    body.add(steering);
+    // the seat and the body under it, the footboards, the tail light
+    body.add(box(0.8, 0.26, 1.2, paint, 0, 0.42, 0.45), box(0.56, 0.16, 1.0, dark, 0, 0.62, 0.45), box(0.5, 0.14, 0.2, dark, 0, 0.72, 0.92));
+    for (const x of [-0.5, 0.5]) body.add(box(0.2, 0.05, 0.9, steel, x, 0.3, 0.3));
+    body.add(box(0.3, 0.08, 0.05, glowMat(0xff3b3b, 2), 0, 0.5, 1.07));
+    // the track: a dark band round its rollers (the rollers turn with the ground it covers, see updateKart)
+    body.add(box(0.56, 0.08, 1.25, dark, 0, 0.36, 0.45), box(0.56, 0.08, 1.25, dark, 0, 0.06, 0.45));
+    const wheels: THREE.Group[] = [];
+    for (const z of [-0.1, 0.45, 1.0]) {
+      const w = new THREE.Group();
+      w.add(box(0.5, 0.28, 0.28, dark, 0, 0, 0), box(0.52, 0.1, 0.2, steel, 0, 0, 0));
+      w.position.set(0, 0.2, z);
+      body.add(w);
+      wheels.push(w);
+    }
+    root.add(body);
+    return { root, body, yaw: 0, wheels, steering, pivots };
+  }
   if (kind === 'roller') {
     // a steamroller: a big drum in front (bolts round its rim show it rolling), a yellow body with a glass cabin,
     // a beacon on the roof, an exhaust stack and two fat rear wheels
@@ -847,10 +890,11 @@ export function createActors(scene: THREE.Scene, map: FloorMap): Actors {
     setGlow(v.root, theme.glow);
   }
 
-  function updateKart(k: Vehicle, theme: Theme, time: number) {
+  function updateKart(k: Vehicle, theme: Theme, time: number, snowy = false) {
     let v = karts.get(k.id);
     if (!v) {
-      v = makeKart(k.kind, k.id);
+      // (in Winter Wonderland a kart is a snowmobile)
+      v = makeKart(k.kind, k.id, snowy);
       scene.add(v.root);
       karts.set(k.id, v);
     }
@@ -1031,7 +1075,7 @@ export function createActors(scene: THREE.Scene, map: FloorMap): Actors {
         }
       });
 
-      for (const k of s.vehicles) updateKart(k, theme, time);
+      for (const k of s.vehicles) updateKart(k, theme, time, s.map.id === 'winter');
       sweep(karts, new Set(s.vehicles.map(k => k.id)));
 
       const liveNests = s.nests.filter(n => n.state !== 'destroyed');
