@@ -89,6 +89,22 @@ describe('Knecht Ruprecht', () => {
     expect(Math.hypot(b.pos.x - (e.pos.x + 2), b.pos.z - e.pos.z)).toBeLessThan(0.1);
   });
 
+  it('his quake: rings of strikes side by side round him, so a ring hits a player only once', () => {
+    let rings: { pos: { x: number; z: number }; at: number }[] = [];
+    for (let seed = 1; seed <= 40 && !rings.length; seed++) {
+      const s = withRuprecht(seed);
+      for (let i = 0; i < 30 * 60 && !rings.length; i++) {
+        stepSim(s, []);
+        rings = s.blasts.filter(b => b.follow && b.radius === RUPRECHT.quakeRadius);
+      }
+    }
+    expect(rings.length).toBeGreaterThan(10);
+    const reach = RUPRECHT.quakeRadius + 0.4;
+    const first = rings.filter(b => b.at === Math.min(...rings.map(r => r.at)));
+    for (const a of first)
+      for (const b of first) if (a !== b) expect(Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z)).toBeGreaterThan(2 * reach - 0.15);
+  });
+
   it('the Boss Rush gets to him and on to Angry Dominik', () => {
     const s = createSim(floor01, 5, { mode: 'bossrush', players: 1 });
     expect(s.run.floors[BOSS_RUSH.length - 2]).toBe(BOSS_RUSH[BOSS_RUSH.length - 2].map);

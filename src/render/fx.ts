@@ -635,15 +635,17 @@ export function createFx(scene: THREE.Scene): Fx {
             // every hit knocks a few pixels off
             const en = s.enemies.find(x => x.id === e.id);
             if (!en) break;
+            // (which boss it is the body of, if any: looked up once)
+            const boss = [s.boss, ...(s.bosses ?? [])].find(b => b && (b.enemyId === en.id || (en.kind === 'wormSegment' && b.worms.some(w => w.includes(en.id)))));
             // (Angry Dominik, big or small, loses only a few small chips of himself, and not with every hit)
-            if (en.id === s.mini?.enemyId || [s.boss, ...(s.bosses ?? [])].some(b => b?.kind === 'dominik' && b.enemyId === en.id)) {
+            if (en.id === s.mini?.enemyId || boss?.kind === 'dominik') {
               if (time - (chipped.get(en.id) ?? -1e9) < 0.35) break;
               chipped.set(en.id, time);
               burst(e.pos, (en.id === s.mini?.enemyId ? DOMINIK.small : DOMINIK.scale) * 2.2, 3, DOMINIK_CHIPS, 3, 0.07, 0.7);
               break;
             }
             // (the witch loses bits of her clothes and her straw)
-            if ([s.boss, ...(s.bosses ?? [])].some(b => b?.kind === 'witch' && b.enemyId === en.id)) {
+            if (boss?.kind === 'witch') {
               if (time - (chipped.get(en.id) ?? -1e9) < 0.2) break;
               chipped.set(en.id, time);
               burst(e.pos, 1.5, 3, BOSS_WRECK.witch, 3, 0.07, 0.7);
@@ -651,7 +653,6 @@ export function createFx(scene: THREE.Scene): Fx {
             }
             // (a boss does not light up when hit: pieces of it fly off instead, in its own colours, tumbling down,
             // more of them the harder the hit)
-            const boss = [s.boss, ...(s.bosses ?? [])].find(b => b && (b.enemyId === en.id || b.worms.some(w => w.includes(en.id))));
             if (boss && BOSS_WRECK[boss.kind]) {
               if (time - (chipped.get(en.id) ?? -1e9) < 0.12) break;
               chipped.set(en.id, time);

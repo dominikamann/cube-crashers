@@ -1,3 +1,4 @@
+import { onLake } from '../sim/config/floor-winter';
 import * as THREE from 'three';
 import { Tile, type FloorMap } from '../sim/map/tilemap';
 import { shotHeight } from '../sim/systems/shot-height';
@@ -221,7 +222,8 @@ export function buildAmbience(ctx: AmbienceContext): Ambience {
   const cats: Cat[] = [];
   const furs = look === 'waldsee' || look === 'winter' ? solid() : null;
   if (furs) {
-    const lanes = ctx.floorTiles.filter(c => ctx.tileOf(c.tx, c.tz) === Tile.Floor && hash(c.tx * 31 + 7, c.tz * 3) < 0.05 && clearOf(c.tx + 0.5, c.tz + 0.5, 4));
+    // (and not out on the ice of the village's lake)
+    const lanes = ctx.floorTiles.filter(c => ctx.tileOf(c.tx, c.tz) === Tile.Floor && hash(c.tx * 31 + 7, c.tz * 3) < 0.05 && clearOf(c.tx + 0.5, c.tz + 0.5, 4) && !(look === 'winter' && onLake(c.tx + 0.5, c.tz + 0.5, 1.15)));
     for (let i = 0; i < (look === 'winter' ? 4 : 2) && lanes.length; i++) {
       const c = lanes[Math.floor(hash(i, 61) * lanes.length) % lanes.length];
       cats.push({ x: c.tx + 0.5, z: c.tz + 0.5, yaw: hash(i, 5) * 6, from: { x: c.tx + 0.5, z: c.tz + 0.5 }, to: { x: c.tx + 0.5, z: c.tz + 0.5 }, t: 1, span: 1, state: 'sit', wait: 2 + i * 3, startled: -10, seed: hash(i, 71), coat: [[0x2a2a2e, 0xf2f2f2], [0xe08a3a, 0xf6e6d0], [0x8a8a90, 0xe8e8ec], [0x5a3a22, 0xe0c8a0]][i % 4] as [number, number], lanes });

@@ -745,7 +745,7 @@ export function createActors(scene: THREE.Scene, map: FloorMap): Actors {
     }
     // (eased toward it, not in steps: the height of a flight changes every tick of the game, and the screen draws
     // more often than that; at most LIFT_PACE a second)
-    const toward = (want - v.lift) * Math.min(1, frameDt * 9);
+    const toward = (want - v.lift) * Math.min(1, frameDt * 20);
     v.lift = airborne ? v.lift + Math.max(-LIFT_PACE * frameDt, Math.min(LIFT_PACE * frameDt, toward)) : want;
     // walking off a block: it falls to the floor (or the lower block), speeding up, not in one step; up onto a block
     // (a ladder, a landing) it is at once, those come up smoothly of themselves; and not after a jump across the

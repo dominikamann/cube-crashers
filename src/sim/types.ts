@@ -916,6 +916,8 @@ export type SimEvent =
   | { type: 'hammerThrow'; from: Vec2; to: Vec2 }
   /** Angry Dominik raises his hammer for a slam: it meets the floor at tick `at` */
   | { type: 'hammerSlam'; pos: Vec2; at: number }
+  /** Knecht Ruprecht strikes the ground with his rod */
+  | { type: 'ruprechtQuake'; pos: Vec2 }
   /** a bolt of lightning strikes the floor */
   | { type: 'lightning'; pos: Vec2 }
   /** the attack helicopter fires missiles from where it flies (`from`) to the marked spots; they land from tick `at` on */

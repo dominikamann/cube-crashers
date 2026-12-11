@@ -1,4 +1,4 @@
-import { houseAt, inSleigh, inTree, onLake } from '../config/floor-winter';
+import { onLake, winterPropTile } from '../config/floor-winter';
 import { buildFlowField } from './flowfield';
 import { BLOCKS_ENEMY, Tile, type FloorMap } from './tilemap';
 import type { Vec2 } from '../types';
@@ -39,8 +39,6 @@ export function logoSpots(map: FloorMap): LogoSpot[] {
   return spots;
 }
 const spotCache = new WeakMap<FloorMap, LogoSpot[]>();
-
-const winterPropTile = (x: number, z: number) => houseAt(x, z) >= 0 || inTree(x, z) || inSleigh(x, z);
 
 function findLogoSpots(map: FloorMap): LogoSpot[] {
   // (the Town: one on the floor of the yard by the police, as on every map, in the middle of the yard and turned along

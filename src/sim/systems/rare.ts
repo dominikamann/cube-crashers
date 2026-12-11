@@ -24,8 +24,9 @@ const SAFE_HEIGHT = 0.5;
 export function aloft(s: SimState, p: Player): boolean {
   if (p.flying) return true;
   // sinking down from a flight: out of reach for the upper half of the way
-  // (as long as it always was, however high the flight went: a long glide down from high up is no free shield)
-  if ((p.descent ?? 0) > 0) return p.descent! > (p.descentTotal ?? JETPACK.descentTicks) - JETPACK.descentTicks / 2;
+  // (as long as one is still up high: below about three quarters of cruising height the monsters reach one again;
+  // from high up the way down is quicker, so this is no long shield)
+  if ((p.descent ?? 0) > 0) return flightHeight(s, p) > JETPACK.cruise * 0.75;
   if (p.air <= 0) return false;
   // (a leap off a ramp is longer than a jump: reckoned over its own length, as jumpLift draws it)
   return Math.sin(Math.PI * (1 - Math.min(1, p.air / (p.leap ?? jumpTicks(s))))) > SAFE_HEIGHT;
@@ -240,7 +241,8 @@ function climb(s: SimState, p: Player): void {
   alt = alt < J.cruise ? Math.min(J.cruise, alt + J.climb) : alt + (J.ceiling - alt) * J.thin;
   // (what stands under one: a flight goes over it, not through it)
   const under = tileAt(s.map, p.pos.x, p.pos.z) === Tile.Wall ? roofAt(s.map, p.pos.x, p.pos.z) + J.clear : 0;
-  if (alt < under) alt = Math.min(under, alt + J.climb * 2.5);
+  // (at once: the figure rises over it smoothly in the picture, never through it)
+  if (alt < under) alt = under;
   p.alt = Math.min(J.ceiling + 1, alt);
 }
 
@@ -278,7 +280,7 @@ export function updateFlight(s: SimState, p: Player, wantsToFly: boolean): boole
   // let go (or out of fuel): sink down gently instead of dropping (from higher up, over longer)
   p.flying = false;
   p.descentFrom = p.alt ?? JETPACK.cruise;
-  p.descentTotal = p.descent = Math.round(JETPACK.descentTicks * Math.max(1, p.descentFrom / JETPACK.cruise));
+  p.descentTotal = p.descent = Math.round(JETPACK.descentTicks * Math.sqrt(Math.max(1, p.descentFrom / JETPACK.cruise)));
   return true;
 }
 

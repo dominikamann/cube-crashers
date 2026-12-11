@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { houseAt, inSleigh, inTree, WINTER, type House } from '../sim/config/floor-winter';
+import { WINTER, type House } from '../sim/config/floor-winter';
 import type { SimState } from '../sim/types';
 import { TICK_RATE } from '../sim/types';
 import { glowMat, lambert } from './pool';
@@ -26,8 +26,6 @@ export function chimneyTop(h: House, roofTop: number): { x: number; y: number; z
   return { x: alongX ? cx + off : cx + 0.3, y: roofTop + 0.95, z: alongX ? cz - 0.3 : cz + off };
 }
 
-/** a tile under something winterly built over it (a house, a tree, the sleigh or its reindeer): not drawn as a block */
-export const winterPropTile = (tx: number, tz: number): boolean => houseAt(tx, tz) >= 0 || inSleigh(tx, tz) || inTree(tx, tz);
 
 export interface WinterDecor {
   update(time: number, glow: number, s?: SimState): void;

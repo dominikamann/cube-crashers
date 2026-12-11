@@ -111,7 +111,11 @@ const POWER: [number, number][] = [[24, 36], [72, 36], [48, 54], [36, 74], [78, 
 const CRATES: [number, number][] = [[34, 38], [62, 38], [48, 30], [16, 62], [82, 52], [48, 76], [34, 82], [70, 22]];
 const WAYS: [number, number][] = [[6, 6], [48, 8], [89, 6], [6, 48], [89, 48], [6, 89], [89, 89], [48, 44], [24, 6], [72, 6], [6, 24], [89, 64], [34, 70],
   [70, 70], [48, 70], [34, 52], [62, 52], [78, 30], [30, 20], [40, 86], [60, 88]];
-const KEEP: [number, number][] = [...NESTS, [48, 91], [48, 93], [44, 89], [52, 89], ...POWER, ...CRATES, ...WAYS];
+/** the spawn, the elevator and the two vehicles, on the road in from the south */
+const SPAWN = { spawn: [48, 91] as [number, number], elevator: [48, 93] as [number, number], vehicles: [[44, 89], [52, 89]] as [number, number][] };
+/** kept well clear of trees: the nests, the spawn, the elevator and the vehicles */
+const CLEAR: [number, number][] = [...NESTS, SPAWN.spawn, SPAWN.elevator, ...SPAWN.vehicles];
+const KEEP: [number, number][] = [...CLEAR, ...POWER, ...CRATES, ...WAYS];
 
 // the firs: a band round the edge of the map, thinner further in; never on the hill, on the lake
 // or its bank, by a house, on the village square or by the nests and the spawn
@@ -124,27 +128,34 @@ for (let tz = 3; tz < H - 3; tz++)
     const chance = hill < WINTER.hill.r + 1 ? 0 : edge <= 3 ? 0.3 : edge <= 6 ? 0.1 : 0;
     if (hash(tx, tz) >= chance) continue;
     if (onLake(tx + 0.5, tz + 0.5, 1.25) || Math.hypot(tx - C.x, tz - C.z) < 24) continue;
-    if (WINTER.houses.some(h => nearRect(h, tx, tz, 2)) || KEEP.some(([x, z]) => Math.abs(x - tx) < 3 && Math.abs(z - tz) < 3) || NESTS.some(([x, z]) => Math.abs(x - tx) < 5 && Math.abs(z - tz) < 5)) continue;
+    if (WINTER.houses.some(h => nearRect(h, tx, tz, 2)) || KEEP.some(([x, z]) => Math.abs(x - tx) < 3 && Math.abs(z - tz) < 3) || CLEAR.some(([x, z]) => Math.abs(x - tx) < 5 && Math.abs(z - tz) < 5)) continue;
     // (one tile apart at least, so the forest can be walked through)
     if (WINTER.firs.some(([x, z]) => Math.abs(x - tx) <= 1 && Math.abs(z - tz) <= 1)) continue;
     WINTER.firs.push([tx, tz]);
   }
 const treeSet = new Set([...WINTER.firs, ...WINTER.xmasTrees, ...WINTER.snowmen].map(([x, z]) => z * W + x));
+const snowmanSet = new Set(WINTER.snowmen.map(([x, z]) => z * W + x));
+
+/** one of the snowmen the children built */
+export const isSnowman = (tx: number, tz: number): boolean => snowmanSet.has(tz * W + tx);
 
 /** a tree (a fir, a Christmas tree or the big one), or one of the snowmen: nobody stands on it */
 export const inTree = (tx: number, tz: number): boolean => inRect(WINTER.tree, tx, tz) || treeSet.has(tz * W + tx);
+
+/** a tile under something built over its block in the picture (a house, a tree, a snowman, the sleigh or its reindeer) */
+export const winterPropTile = (tx: number, tz: number): boolean => houseAt(tx, tz) >= 0 || inSleigh(tx, tz) || inTree(tx, tz);
 
 for (const h of WINTER.houses) b.fill(h.x0, h.x1, h.z0, h.z1, '#');
 for (const r of [WINTER.sleigh, WINTER.reindeer, WINTER.tree]) b.fill(r.x0, r.x1, r.z0, r.z1, '#');
 b.put('#', ...WINTER.firs, ...WINTER.xmasTrees, ...WINTER.snowmen);
 
 // the road in from the south, where everyone arrives
-b.put('S', [48, 91]).put('E', [48, 93]);
+b.put('S', SPAWN.spawn).put('E', SPAWN.elevator);
 b.put('N', ...NESTS);
 b.autoNestSurroundings();
 // (no build pad out on the ice: nothing stands on it)
 for (let z = 1; z < H - 1; z++) for (let x = 1; x < W - 1; x++) if (b.at(x, z) === 'p' && onLake(x + 0.5, z + 0.5, 1.1)) b.put('.', [x, z]);
-b.put('V', [44, 89], [52, 89]);
+b.put('V', ...SPAWN.vehicles);
 b.put('*', ...POWER);
 b.put('c', ...CRATES);
 b.put('w', ...WAYS);
@@ -166,7 +177,7 @@ function height(x: number, z: number): number {
   const L = WINTER.lake, e = Math.hypot((x - L.x) / L.rx, (z - L.z) / L.rz);
   h = e < 1 ? ICE.level : e < 1.3 ? ICE.level + (h - ICE.level) * smooth(1, 1.3, e) : h;
   // flat at the edge of the map and at the spawn
-  return h * smooth(1, 4, Math.min(x, z, W - x, H - z)) * smooth(4, 8, Math.hypot(x - 48, z - 91));
+  return h * smooth(1, 4, Math.min(x, z, W - x, H - z)) * smooth(4, 8, Math.hypot(x - SPAWN.spawn[0], z - SPAWN.spawn[1]));
 }
 
 const parsed = parseMap('winter', b.rows());

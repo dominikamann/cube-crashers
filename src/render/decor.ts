@@ -1,5 +1,6 @@
 import type { SimState } from '../sim/types';
-import { buildWinterDecor, winterPropTile, type WinterDecor } from './winter-decor';
+import { buildWinterDecor, type WinterDecor } from './winter-decor';
+import { winterPropTile } from '../sim/config/floor-winter';
 import * as THREE from 'three';
 import { Tile, type FloorMap } from '../sim/map/tilemap';
 import { ladders } from '../sim/map/ladders';

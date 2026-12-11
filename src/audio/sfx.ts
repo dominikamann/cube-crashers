@@ -1010,6 +1010,8 @@ export function soundsForEvent(e: SimEvent, team?: 0 | 1, me?: number): { id: So
       return one('dash', 0.6);
     case 'hammerSlam':
       return one('hammerSlam');
+    case 'ruprechtQuake':
+      return [{ id: 'hammerSlam', pitch: 0.75 }];
     case 'lightning':
       // a short, sharp crack (the long thunder is for his arrival and his end)
       return one('rare_thunderHammer', 1.25);

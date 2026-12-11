@@ -1,6 +1,6 @@
 import { HULL_TOP, heliTile } from '../config/floor-helipad';
 import { MOON } from '../config/floor-moon';
-import { houseAt, inRect, inSleigh, WINTER } from '../config/floor-winter';
+import { houseAt, inRect, inSleigh, isSnowman, WINTER } from '../config/floor-winter';
 import { perchable } from './perch';
 import { setRoofHeights, Tile, tileAt, type FloorMap } from './tilemap';
 
@@ -52,7 +52,7 @@ export function wallHeight(m: FloorMap, tx: number, tz: number): number {
     if (inRect(WINTER.sleigh, tx, tz)) return WINTER_TOPS.sleigh;
     if (inSleigh(tx, tz)) return WINTER_TOPS.reindeer;
     if (inRect(WINTER.tree, tx, tz)) return WINTER_TOPS.bigTree;
-    if (WINTER.snowmen.some(([x, z]) => x === tx && z === tz)) return WINTER_TOPS.snowman;
+    if (isSnowman(tx, tz)) return WINTER_TOPS.snowman;
     if (tx > 0 && tz > 0 && tx < m.w - 1 && tz < m.h - 1) return WINTER_TOPS.tree;
   }
   return m.id === 'race' ? 0.9 : WALL_HEIGHT * WALL_STEPS[Math.floor(tileHash(tx >> 2, (tz >> 2) * 5) * WALL_STEPS.length)];

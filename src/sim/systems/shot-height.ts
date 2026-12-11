@@ -144,7 +144,9 @@ export function aimShot(s: SimState, p: Projectile): void {
   }
   if (toHigh < Math.min(reach, SHOT_HEIGHT.reach)) {
     reach = toHigh;
-    end = highH;
+    // (as high as the one it goes to flies, and never under the line between the air and the floor: just off the
+    // ground on a jetpack one is still hit by shots at those in the air)
+    end = Math.max(highH, SHOT_HEIGHT.split + 0.05);
   } else if (looked && !aimed) {
     reach = looked.reach;
     end = looked.end;

@@ -31,8 +31,12 @@ export const RUPRECHT = {
   /** his quake: he brings his rod down on the ground with both hands and the shock runs out in rings round him,
    *  one after the other, throwing whoever it hits away from him (more of it, the more he is hurt) */
   quakeRings: [2.6, 4.6, 6.6, 8.6],
-  quakeDamage: 34,
-  quakeFling: 4,
+  /** (each ring is laid of strikes this far apart at most, each hitting this far: side by side, never one over
+   *  another, so a ring hits a player once) */
+  quakeGap: 2.35,
+  quakeRadius: 0.8,
+  quakeDamage: 30,
+  quakeFling: 2.5,
   /** he attacks this much more often than the other bosses */
   haste: 0.65,
 };
@@ -44,19 +48,22 @@ export function ruprechtAttack(s: SimState, b: BossState, body: Enemy, alive: Pl
   const roll = s.rng.next();
   const p = alive.reduce((a, c) => (dist(c.pos, body.pos) < dist(a.pos, body.pos) ? c : a));
   const elves = s.enemies.filter(e => e.kind === 'elf' && e.hp > 0).length;
-  // (the quake comes more often the more he is hurt)
-  if (roll > 1 - (b.phase === 1 ? 0.18 : b.phase === 2 ? 0.28 : 0.38)) {
+  const rings = RUPRECHT.quakeRings.slice(0, 2 + b.phase);
+  // (the quake comes more often the more he is hurt, and only when someone is within its reach)
+  const quake = b.phase === 1 ? 0.18 : b.phase === 2 ? 0.26 : 0.34;
+  const near = (reach: number) => dist(p.pos, body.pos) < reach;
+  if (roll >= 0.22 && roll < 0.22 + quake && near(rings[rings.length - 1] + 1.5)) {
     s.events.push({ type: 'bossAttack', kind: 'ruprecht' });
-    // (for the eye and the ear: the ground shakes and rings run out when the rod strikes it)
-    s.events.push({ type: 'hammerSlam', pos: { ...body.pos }, at: s.tick + warn });
-    const rings = RUPRECHT.quakeRings.slice(0, 2 + b.phase);
+    // (the heavy blow of the rod on the ground, to be heard)
+    s.events.push({ type: 'ruprechtQuake', pos: { ...body.pos } });
     rings.forEach((r, k) => {
-      const n = Math.round(r * 2.4);
+      // (as many as it takes for the straight gap between two to be no more than quakeGap)
+      const n = Math.ceil(Math.PI / Math.asin(Math.min(1, RUPRECHT.quakeGap / (2 * r))));
       for (let i = 0; i < n; i++) {
         const a = ((i + (k % 2) * 0.5) / n) * Math.PI * 2;
         const dx = Math.cos(a) * r, dz = Math.sin(a) * r;
         // (the rings stay round him while he walks on: one cannot just step out of them)
-        telegraph(s, { x: body.pos.x + dx, z: body.pos.z + dz }, 1.2, RUPRECHT.quakeDamage, warn + k * 18, { fling: { from: { ...body.pos }, dist: RUPRECHT.quakeFling }, follow: { id: body.id, dx, dz } });
+        telegraph(s, { x: body.pos.x + dx, z: body.pos.z + dz }, RUPRECHT.quakeRadius, RUPRECHT.quakeDamage, warn + k * 30, { fling: { from: { ...body.pos }, dist: RUPRECHT.quakeFling }, follow: { id: body.id, dx, dz } });
       }
     });
   } else if (roll < 0.22 && elves < RUPRECHT.elvesCap) {
@@ -67,7 +74,7 @@ export function ruprechtAttack(s: SimState, b: BossState, body: Enemy, alive: Pl
       spawnEnemy(s, 'elf', nearestFree(s.map, { x: body.pos.x + Math.cos(a) * (body.radius + 0.8), z: body.pos.z + Math.sin(a) * (body.radius + 0.8) }, 0.3, BLOCKS_ENEMY));
     }
     s.events.push({ type: 'bossAttack', kind: 'ruprecht' });
-  } else if (roll < 0.6 && dist(p.pos, body.pos) < RUPRECHT.rodLine * RUPRECHT.rodStep + body.radius + 2) {
+  } else if (roll < 0.22 + quake + 0.34 && near(RUPRECHT.rodLine * RUPRECHT.rodStep + body.radius + 2)) {
     // the rod: a sweep in a line at the nearest, and (once hurt) a second one to each side of it
     const d = dist(body.pos, p.pos) || 1;
     const dir = { x: (p.pos.x - body.pos.x) / d, z: (p.pos.z - body.pos.z) / d };

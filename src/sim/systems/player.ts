@@ -346,6 +346,9 @@ function updateOne(s: SimState, p: Player, it: Intent): void {
   if (p.flung && (p.vehicleId !== null || p.climb || p.perched || flying)) p.flung = undefined;
   const turbo = coinOpRule(s) === 'turbo' ? VERSUS.turbo : 1;
 
+  // how fast one goes on foot (with a boost, the cube in hand, coin-op turbo, a web, a slow): on the floor and on ice
+  const walkSpeed = () =>
+    PLAYER_SPEED * (1 + 0.12 * p.perks.speed) * (s.tick < p.boostUntil ? BOOST_FACTOR : 1) * (carryingCube(s, p) ? VERSUS.carrySpeed : 1) * turbo * webSlow(s, p) * (s.tick < (p.slowUntil ?? 0) ? SLOWED : 1) * Math.min(len, 1);
   // (off the ice the slide is over, however one left it)
   if (!onIce(s, p)) delete p.glide;
   // vehicles move their driver (see vehicles.ts)
@@ -414,14 +417,11 @@ function updateOne(s: SimState, p: Player, it: Intent): void {
     } else if (onIce(s, p)) {
       // on the frozen lake: smooth as a mirror; the feet get only a little grip, so one slides on the way one was
       // going, turns slowly and comes to a stop only slowly
-      const boost = s.tick < p.boostUntil ? BOOST_FACTOR : 1;
-      const carry = carryingCube(s, p) ? VERSUS.carrySpeed : 1;
-      const want = moveDir ? PLAYER_SPEED * (1 + 0.12 * p.perks.speed) * boost * carry * turbo * webSlow(s, p) * (s.tick < (p.slowUntil ?? 0) ? SLOWED : 1) * Math.min(len, 1) : 0;
-      const ml = moveDir ? Math.hypot(moveDir.x, moveDir.z) || 1 : 1;
+      const want = moveDir ? walkSpeed() : 0;
       const g = (p.glide ??= { x: 0, z: 0 });
       if (moveDir) {
-        g.x += ((moveDir.x / ml) * want - g.x) * ICE.grip;
-        g.z += ((moveDir.z / ml) * want - g.z) * ICE.grip;
+        g.x += (moveDir.x * want - g.x) * ICE.grip;
+        g.z += (moveDir.z * want - g.z) * ICE.grip;
       } else {
         g.x *= ICE.glide;
         g.z *= ICE.glide;
@@ -432,9 +432,7 @@ function updateOne(s: SimState, p: Player, it: Intent): void {
       if (Math.abs(p.pos.x - before.x) < Math.abs(g.x * DT) * 0.5) g.x = 0;
       if (Math.abs(p.pos.z - before.z) < Math.abs(g.z * DT) * 0.5) g.z = 0;
     } else if (moveDir) {
-      const boost = s.tick < p.boostUntil ? BOOST_FACTOR : 1;
-      const carry = carryingCube(s, p) ? VERSUS.carrySpeed : 1;
-      const speed = PLAYER_SPEED * (1 + 0.12 * p.perks.speed) * boost * carry * turbo * webSlow(s, p) * (s.tick < (p.slowUntil ?? 0) ? SLOWED : 1) * Math.min(len, 1);
+      const speed = walkSpeed();
       // in the air you clear barriers (low walls), only real walls stop you
       // (the height pilot: up a hill slower, down it a little faster; in the air it makes no difference)
       const ml = Math.hypot(moveDir.x, moveDir.z), hill = p.air > 0 || ml === 0 ? 1 : slopeFactor(s.map, p.pos, { x: moveDir.x / ml, z: moveDir.z / ml });
