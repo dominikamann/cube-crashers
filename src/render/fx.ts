@@ -649,6 +649,16 @@ export function createFx(scene: THREE.Scene): Fx {
               burst(e.pos, 1.5, 3, BOSS_WRECK.witch, 3, 0.07, 0.7);
               break;
             }
+            // (a boss does not light up when hit: pieces of it fly off instead, in its own colours, tumbling down,
+            // more of them the harder the hit)
+            const boss = [s.boss, ...(s.bosses ?? [])].find(b => b && (b.enemyId === en.id || b.worms.some(w => w.includes(en.id))));
+            if (boss && BOSS_WRECK[boss.kind]) {
+              if (time - (chipped.get(en.id) ?? -1e9) < 0.12) break;
+              chipped.set(en.id, time);
+              const l = ENEMY_LOOK[en.kind];
+              chunks(e.pos, Math.min(2.4, l.h * 0.7), Math.max(2, Math.min(7, Math.round(2 + e.amount / 12))), BOSS_WRECK[boss.kind], 3.5, 0.08, 0.2);
+              break;
+            }
             const l = ENEMY_LOOK[en.kind];
             burst(e.pos, l.h * 0.6, Math.max(2, Math.min(8, Math.round(2 + e.amount / 6))), [l.day, l.night], 3, 0.1, 0.7);
             break;
