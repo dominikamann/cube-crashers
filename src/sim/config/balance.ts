@@ -105,6 +105,14 @@ export const NEST_BLAST = { radius: 6, damage: 250, coins: 25 };
 /** the crocodile's lunge: like a rammer's charge, but short and quick to come again */
 export const CROC = { range: 5.5, windupTicks: 32, speed: 12, distance: 5.5, damage: 28, towerDamage: 25, stunTicks: 50, hitStunTicks: 40, cooldownTicks: 150 };
 /** the monkey stays between `min` and `max` tiles away and throws a coconut every `cooldownTicks` */
+/** a snowman's snowball: thrown like a coconut, a little smaller and softer (it bursts in a puff of snow) */
+export const SNOWBALL = { min: 4, max: 7, throwRange: 9, windupTicks: 28, cooldownTicks: 150, flightTicks: 42, radius: 1.2, damage: 14 };
+/**
+ * The Frostgrantler: on touching a player he snatches up to `steal` of their coins and runs off, `flee` times as
+ * fast as he walks; whoever catches him (or whatever brings him down) gets the coins back to their owner, and the
+ * one who brought him down `catchScore` points on top.
+ */
+export const GRANTLER = { steal: 25, flee: 1.25, catchScore: 60 };
 export const MONKEY = { min: 4, max: 7, throwRange: 9, windupTicks: 30, cooldownTicks: 170, flightTicks: 50, radius: 1.5, damage: 22 };
 /** the T-Rex roars when a player is within `range`, then its stomp hurts everything within `radius` */
 export const TREX = { range: 3.2, windupTicks: 40, cooldownTicks: 200, radius: 3, damage: 30, tower: 30 };

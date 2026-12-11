@@ -40,7 +40,7 @@ import { placeStartJetpack } from './rare';
 import { placeStartKarts } from './vehicles';
 import { placeHiddenHeart } from './heart';
 import { planWildBoss, releaseWildBoss } from './wild-boss';
-import { HORDE_COMPS, hordeMembers, MOON_COMPS, spawnHorde, type HordeComp } from './hordes';
+import { HORDE_COMPS, hordeMembers, MOON_COMPS, spawnHorde, WINTER_COMPS, type HordeComp } from './hordes';
 import { startLook } from './daytime';
 import { spreadWitchlings } from './witch';
 
@@ -69,6 +69,7 @@ function roamingComp(s: SimState, scale = 1): HordeComp {
   if (s.map.id === 'jungle') names.push('jungle');
   if (s.alarm.level >= 3) names.push('rexHunt');
   if (s.map.id === 'moon') names.push(...MOON_COMPS, ...MOON_COMPS);
+  if (s.map.id === 'winter') names.push(...WINTER_COMPS, ...WINTER_COMPS);
   const factor = (1 + ALARM_SIZE_STEP * s.alarm.level) * scale;
   return HORDE_COMPS[s.rng.pick(names)].map(g => ({ kind: g.kind, count: Math.ceil(g.count * factor) }));
 }
@@ -88,6 +89,8 @@ function rushComp(s: SimState, size: number): HordeComp {
   comp.push({ kind: special, count: specials });
   // (on the Moon its aliens shoot and its saucers swoop instead)
   if (s.map.id === 'moon') for (const g of comp) g.kind = g.kind === 'shooter' ? 'alien' : g.kind === 'hunter' ? 'ufo' : g.kind;
+  // (in the village its snowmen throw and its elves run instead)
+  if (s.map.id === 'winter') for (const g of comp) g.kind = g.kind === 'shooter' ? 'snowman' : g.kind === 'hunter' ? 'elf' : g.kind;
   return comp.filter(g => g.count > 0);
 }
 

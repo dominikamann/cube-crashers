@@ -847,6 +847,10 @@ export function soundsForEvent(e: SimEvent, team?: 0 | 1, me?: number): { id: So
       return one('elevatorOpen');
     case 'offerOpened':
       return one('offerOpened');
+    case 'grantlerSteal':
+      return one('grantlerSteal');
+    case 'grantlerCaught':
+      return one('crateCoins');
     case 'santaThrow':
       return [{ id: 'sleighBells', pitch: e.golden ? 1.12 : 1 }, { id: 'hoHoHo', pitch: 1 }];
     case 'cardPicked':

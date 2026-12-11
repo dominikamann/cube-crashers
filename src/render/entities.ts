@@ -56,6 +56,11 @@ export const ENEMY_LOOK: Record<EnemyKind, { w: number; h: number; d: number; da
   astronaut: { w: 0.62, h: 1.1, d: 0.55, day: 0xeef0f4, night: 0xe4ecff, eyeY: 0.8, eyeX: 0, eye: 0 },
   alien: { w: 0.52, h: 1.0, d: 0.48, day: 0x8fd07a, night: 0x9fff8a, eyeY: 0.62, eyeX: 0.12, eye: 0 },
   ufo: { w: 0.85, h: 0.3, d: 0.85, day: 0xb8c2d0, night: 0xc8d4ff, eyeY: 0.2, eyeX: 0, eye: 0 },
+  // Winter Wonderland's: a snowman of three balls with coal eyes, a little elf in green, the shaggy ice-blue
+  // Frostgrantler with his cap and sack
+  snowman: { w: 0.8, h: 1.25, d: 0.72, day: 0xf4f8ff, night: 0xe8f0ff, eyeY: 0.9, eyeX: 0.1, eye: 0x101018 },
+  elf: { w: 0.4, h: 0.62, d: 0.36, day: 0x3fae4a, night: 0x5fd06a, eyeY: 0.68, eyeX: 0.08, eye: 0x101018 },
+  grantler: { w: 0.62, h: 0.95, d: 0.55, day: 0x7fb6d8, night: 0x9fd4f4, eyeY: 0.7, eyeX: 0.12, eye: 0xffe24a },
 };
 
 const KINDS = Object.keys(ENEMY_LOOK) as EnemyKind[];

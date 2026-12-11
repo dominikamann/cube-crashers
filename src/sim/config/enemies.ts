@@ -50,6 +50,12 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   alien: { hp: 20, speed: 2.1, radius: 0.33, coins: 2, score: 30, contactDamage: 6 },
   // little flying saucers: they fly over the walls and swoop at you like the bats, a little tougher
   ufo: { hp: 12, speed: 3.6, radius: 0.34, coins: 1, score: 15, contactDamage: 9 },
+  // in Winter Wonderland: snowmen, slow and sturdy, who keep their distance and throw snowballs
+  snowman: { hp: 45, speed: 1.5, radius: 0.42, coins: 3, score: 35, contactDamage: 10 },
+  // Santa's elves gone wild: small, quick, in swarms
+  elf: { hp: 8, speed: 4, radius: 0.24, coins: 1, score: 8, contactDamage: 6 },
+  // the Frostgrantler: a grumpy shaggy creature of the frost who snatches coins and runs off with them (see GRANTLER)
+  grantler: { hp: 35, speed: 3, radius: 0.36, coins: 2, score: 40, contactDamage: 4 },
   // the boss of the Sunken Arcade: crawls after you and lashes out with its tentacles
   kraken: { hp: 2000, speed: 0.9, radius: 2, coins: 0, score: 2500, contactDamage: 40 },
   megaBlock: { hp: 1800, speed: 1.3, radius: 1.6, coins: 0, score: 2000, contactDamage: 40 },

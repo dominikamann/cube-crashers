@@ -1,7 +1,7 @@
 import { isBoundary, roofAt } from '../map/heights';
 import { shotAtWall } from './logo-egg';
 import { dropEliteCrate } from './offers';
-import { BOMBER, CLOSE_BONUS, ENEMY_CAP, CLOSE_RANGE, SHIELDER, PLAYER_RADIUS, COIN_LIFETIME_TICKS, COMBO_COIN_SHARE, COMBO_MAX_MULT, COMBO_STEP, COMBO_TICKS, BOSS_BODY_RESIST, BOSS_HP } from '../config/balance';
+import { BOMBER, CLOSE_BONUS, ENEMY_CAP, CLOSE_RANGE, SHIELDER, PLAYER_RADIUS, COIN_LIFETIME_TICKS, COMBO_COIN_SHARE, COMBO_MAX_MULT, COMBO_STEP, COMBO_TICKS, BOSS_BODY_RESIST, BOSS_HP, GRANTLER } from '../config/balance';
 import { ELITE, ENEMIES } from '../config/enemies';
 import { FROZEN_DAMAGE, RARE } from '../config/rare';
 import { DIFFICULTY } from '../config/difficulty';
@@ -10,7 +10,7 @@ import { BLOCKS_ENEMY, BLOCKS_WALKER, groundAt, isFree, nearestFree, Tile, tileA
 import { jumpLift, pvpDamage, rivals } from './versus';
 import { DT, type DamageSource, type Enemy, type Player, type Projectile, type SimState, type Vec2 } from '../types';
 import { dist, targets, allBosses, isBossBody } from '../util';
-import { spawnEnemy } from './enemies';
+import { dropLoot, spawnEnemy } from './enemies';
 import { damagePlayer, holdInBubble } from './player';
 import { airborne, makeBubble, hammerFlight } from './rare';
 import { stepMissile } from './missile';
@@ -193,6 +193,12 @@ export function damageEnemy(s: SimState, e: Enemy, amount: number, source: Damag
     }
   }
   if (e.elite) dropEliteCrate(s, e.pos);
+  // (who brings down a Frostgrantler with a haul gets points for it on top; the coins go back in removeDead)
+  if (e.loot && p) {
+    const bonus = Math.round(GRANTLER.catchScore * DIFFICULTY[s.difficulty].score);
+    s.score += bonus;
+    p.stats.score += bonus;
+  }
   // a bomber that is shot goes off at once, but only hurts its own kind
   if (e.kind === 'bomber') explode(s, e.pos, BOMBER.deathRadius, { enemy: BOMBER.enemy }, 'explosion', byPlayerId);
 }
@@ -273,6 +279,8 @@ export function explode(
 }
 
 export function removeDead(s: SimState): void {
+  // (a fallen Frostgrantler gives back what he took, whatever brought him down)
+  for (const e of s.enemies) if (e.hp <= 0 && e.loot) dropLoot(s, e);
   s.enemies = s.enemies.filter(e => e.hp > 0);
 }
 

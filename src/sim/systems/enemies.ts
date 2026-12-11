@@ -1,6 +1,6 @@
 import { clearOfBorder, insideBorder } from '../map/border';
 import { spinWeb } from './webs';
-import { ALARM_SPEED_STEP, BOMBER, BROOM, CROC, SPIDERLING, CROWD_CONTACT_SHARE, MONKEY, SHARK, TREX, FLOW_REBUILD_TICKS, HEALER, PLAYER_RADIUS, RAMMER, RHINO, ROAM_SPEED_FACTOR, SHOOTER, TELEPORTER } from '../config/balance';
+import { ALARM_SPEED_STEP, BOMBER, BROOM, CROC, SPIDERLING, CROWD_CONTACT_SHARE, GRANTLER, MONKEY, SNOWBALL, SHARK, TREX, FLOW_REBUILD_TICKS, HEALER, PLAYER_RADIUS, RAMMER, RHINO, ROAM_SPEED_FACTOR, SHOOTER, TELEPORTER } from '../config/balance';
 import { ELITE, ENEMIES } from '../config/enemies';
 import { RARE } from '../config/rare';
 import { buildFlowField, flowDir } from '../map/flowfield';
@@ -218,16 +218,18 @@ const chargeOf = (s: SimState, e: Enemy) => (e.kind === 'croc' ? CROC : e.kind =
  *  (By her id, so every screen of a LAN game agrees without a word on the wire.) */
 export const ridesBroom = (e: Enemy): boolean => e.kind === 'witchling' && e.id % 3 === 0;
 
-/** The monkey lets go of a coconut: it bursts where the player stood, after a warning ring. */
+/** The monkey lets go of a coconut (a snowman of a snowball): it bursts where the player stood, after a warning ring. */
 function throwCoconut(s: SimState, e: Enemy, players: Player[]): void {
   e.state = 'move';
+  const snow = e.kind === 'snowman';
+  const T = snow ? SNOWBALL : MONKEY;
   // only at someone it still sees: a coconut does not come over a wall from a monkey nobody can see
   const target = nearestPlayer(inSight(s, e, players), e.pos);
-  e.cooldownUntil = s.tick + (target ? MONKEY.cooldownTicks : LOST_SIGHT_TICKS);
+  e.cooldownUntil = s.tick + (target ? T.cooldownTicks : LOST_SIGHT_TICKS);
   if (!target) return;
   const pos = { ...target.p.pos };
-  s.blasts.push({ id: s.nextId++, pos, radius: MONKEY.radius, createdAt: s.tick, at: s.tick + MONKEY.flightTicks, damage: MONKEY.damage });
-  s.events.push({ type: 'blastWarning', pos: { ...pos }, radius: MONKEY.radius });
+  s.blasts.push({ id: s.nextId++, pos, radius: T.radius, createdAt: s.tick, at: s.tick + T.flightTicks, damage: T.damage, ...(snow ? { snow: { ...e.pos } } : {}) });
+  s.events.push({ type: 'blastWarning', pos: { ...pos }, radius: T.radius });
   s.events.push({ type: 'enemyShot', pos: { ...e.pos } });
 }
 
@@ -395,14 +397,21 @@ function think(s: SimState, e: Enemy, horde: Horde | undefined, players: Player[
         return still;
       }
       return chase;
-    case 'monkey':
-      if (los && d <= MONKEY.throwRange && s.tick >= e.cooldownUntil) {
-        startWindup(s, e, p.pos, MONKEY.windupTicks, 'windup');
+    // (a snowman throws snowballs the way a monkey throws coconuts)
+    case 'snowman':
+    case 'monkey': {
+      const T = e.kind === 'snowman' ? SNOWBALL : MONKEY;
+      if (los && d <= T.throwRange && s.tick >= e.cooldownUntil) {
+        startWindup(s, e, p.pos, T.windupTicks, 'windup');
         return still;
       }
       if (marching) return chase;
-      if (los && d < MONKEY.min) return { dir: unit(p.pos, e.pos), factor: 1 };
-      return !los || d > MONKEY.max ? chase : still;
+      if (los && d < T.min) return { dir: unit(p.pos, e.pos), factor: 1 };
+      return !los || d > T.max ? chase : still;
+    }
+    case 'grantler':
+      // with his haul he runs from whoever is nearest; without, he goes for them
+      return e.loot ? { dir: unit(p.pos, e.pos), factor: GRANTLER.flee } : chase;
     case 'healer':
       // stays behind the others: backs off when a player comes close (on the lane it marches with them)
       if (marching) return chase;
@@ -482,7 +491,34 @@ function contactDamage(s: SimState, players: Player[]): void {
       strongest = Math.max(strongest, dps);
     }
     if (total > 0) damagePlayer(s, p, (strongest + CROWD_CONTACT_SHARE * (total - strongest)) * DT, 'contact');
+    grantlerSnatch(s, p);
   }
+}
+
+/** a Frostgrantler with empty hands who touches a player snatches some of their coins (see GRANTLER) */
+function grantlerSnatch(s: SimState, p: Player): void {
+  if (p.coins <= 0 || s.tick < p.invulnUntil) return;
+  const e = s.enemies.find(x => x.kind === 'grantler' && x.hp > 0 && !x.loot && x.state !== 'stunned' && !held(s, x) && dist(p.pos, x.pos) < x.radius + PLAYER_RADIUS);
+  if (!e) return;
+  const coins = Math.min(GRANTLER.steal, p.coins);
+  p.coins -= coins;
+  e.loot = { playerId: p.id, coins };
+  s.events.push({ type: 'grantlerSteal', playerId: p.id, coins, pos: { ...e.pos } });
+}
+
+/**
+ * A Frostgrantler who fell (to whatever brought him down) lets go of his haul: the coins go back to whom he took
+ * them from, or, if they are no longer in the game, lie where he fell as a bag for anyone.
+ */
+export function dropLoot(s: SimState, e: Enemy): void {
+  if (!e.loot) return;
+  const { playerId, coins } = e.loot;
+  delete e.loot;
+  const owner = s.players.find(p => p.id === playerId);
+  if (owner) {
+    owner.coins += coins;
+    s.events.push({ type: 'grantlerCaught', playerId, coins, pos: { ...e.pos } });
+  } else s.crates.push({ id: s.nextId++, pos: nearestFree(s.map, e.pos, 0.4, BLOCKS_ENEMY), coins });
 }
 
 /** Monsters (and bosses) touching a tower hurt it, by the same rule as a player but with TOWER_SIEGE.share. */
@@ -549,7 +585,7 @@ export function updateEnemies(s: SimState): void {
         e.state = 'move';
         e.cooldownUntil = s.tick + TREX.cooldownTicks;
         explode(s, e.pos, TREX.radius, { player: TREX.damage, tower: TREX.tower }, 'explosion');
-      } else if (e.state === 'windup' && e.kind === 'monkey') {
+      } else if (e.state === 'windup' && (e.kind === 'monkey' || e.kind === 'snowman')) {
         throwCoconut(s, e, players);
       } else if (e.state === 'windup' && (e.kind === 'rammer' || e.kind === 'croc' || e.kind === 'shark' || e.kind === 'spiderling' || ridesBroom(e))) {
         e.state = 'charge';

@@ -25,10 +25,17 @@ export const HORDE_COMPS: Record<string, HordeComp> = {
   moonwalk: [{ kind: 'astronaut', count: 7 }, { kind: 'alien', count: 2 }],
   invasion: [{ kind: 'alien', count: 4 }, { kind: 'ufo', count: 4 }, { kind: 'blob', count: 3 }],
   saucers: [{ kind: 'ufo', count: 6 }, { kind: 'astronaut', count: 3 }],
+  // Winter Wonderland's own: snowmen in a snowball fight, a workshop of elves run wild, the Frostgrantler and his lot
+  snowfight: [{ kind: 'snowman', count: 4 }, { kind: 'elf', count: 4 }],
+  workshop: [{ kind: 'elf', count: 10 }, { kind: 'snowman', count: 1 }],
+  grumble: [{ kind: 'grantler', count: 2 }, { kind: 'elf', count: 5 }, { kind: 'blob', count: 2 }],
 };
 
 /** the horde mixes of the Moon: they come there twice as often as the others */
 export const MOON_COMPS = ['moonwalk', 'invasion', 'saucers'];
+
+/** the horde mixes of Winter Wonderland: they come there twice as often as the others */
+export const WINTER_COMPS = ['snowfight', 'workshop', 'grumble'];
 
 export function spawnHorde(s: SimState, pos: Vec2, comp: HordeComp, opts: { rush?: boolean; eliteChance?: number } = {}): Horde {
   const horde: Horde = {

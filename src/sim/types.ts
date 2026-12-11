@@ -33,7 +33,10 @@ export type EnemyKind =
   | 'witchling'
   | 'astronaut'
   | 'alien'
-  | 'ufo';
+  | 'ufo'
+  | 'snowman'
+  | 'elf'
+  | 'grantler';
 export type WeaponKind =
   | 'pixelBlaster'
   | 'laserSword'
@@ -267,6 +270,8 @@ export interface Enemy {
   /** a body that flies (the attack helicopter): no floor carries it and nothing bumps it; `high`, it is out of
    *  reach of everything, `low`, it can be hit like any monster */
   fly?: 'high' | 'low';
+  /** the Frostgrantler's haul: the coins he snatched and from whom (they go back to them when he falls) */
+  loot?: { playerId: number; coins: number };
 }
 
 export interface Horde {
@@ -459,6 +464,8 @@ export interface Blast {
   bolt?: boolean;
   /** it hurts towers as well (a boss's blow) */
   towers?: boolean;
+  /** a snowball, thrown from here (a snowman's): drawn flying in from there, a puff of snow where it bursts */
+  snow?: Vec2;
   /** it creeps after this player until it lands, this many tiles a tick at most (the helicopter's missiles) */
   homing?: { target: number; speed: number };
 }
@@ -846,6 +853,9 @@ export type SimEvent =
   | { type: 'alarmChanged'; level: number }
   | { type: 'elevatorOpen' }
   | { type: 'offerOpened'; pos: Vec2 }
+  /** the Frostgrantler snatched coins from a player, or (caught) they got them back */
+  | { type: 'grantlerSteal'; playerId: number; coins: number; pos: Vec2 }
+  | { type: 'grantlerCaught'; playerId: number; coins: number; pos: Vec2 }
   /** Santa throws a crate out of his sack (ho ho ho) */
   | { type: 'santaThrow'; from: Vec2; to: Vec2; golden: boolean }
   | { type: 'cardPicked'; playerId: number; card: Card; level: number }
