@@ -57,7 +57,7 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   // the Frostgrantler: a grumpy shaggy creature of the frost who snatches coins and runs off with them (see GRANTLER)
   grantler: { hp: 35, speed: 3, radius: 0.36, coins: 2, score: 40, contactDamage: 4 },
   // Knecht Ruprecht, the boss: a big man in a long coat at a steady stride (his attacks: see ruprecht.ts)
-  ruprecht: { hp: 1900, speed: 1.6, radius: 1.2, coins: 0, score: 2000, contactDamage: 35 },
+  ruprecht: { hp: 2600, speed: 2.4, radius: 1.2, coins: 0, score: 2500, contactDamage: 40 },
   // the boss of the Sunken Arcade: crawls after you and lashes out with its tentacles
   kraken: { hp: 2000, speed: 0.9, radius: 2, coins: 0, score: 2500, contactDamage: 40 },
   megaBlock: { hp: 1800, speed: 1.3, radius: 1.6, coins: 0, score: 2000, contactDamage: 40 },

@@ -363,7 +363,7 @@ function updateBrawl(s: SimState): void {
   for (let i = 0; i < n; i++) spawnBoss(s, br.queue.shift()!, i === 0 ? first : second);
 }
 
-function telegraph(s: SimState, pos: Vec2, radius: number, damage: number, delay = BOSS.warnTicks, more: Pick<Blast, 'fling' | 'hidden' | 'bolt' | 'coal'> = {}): void {
+function telegraph(s: SimState, pos: Vec2, radius: number, damage: number, delay = BOSS.warnTicks, more: Pick<Blast, 'fling' | 'hidden' | 'bolt' | 'coal' | 'homing'> = {}): void {
   s.blasts.push({ id: s.nextId++, pos: { ...pos }, radius, createdAt: s.tick, at: s.tick + delay, damage, towers: true, ...more });
   if (!more.hidden) s.events.push({ type: 'blastWarning', pos: { ...pos }, radius });
 }

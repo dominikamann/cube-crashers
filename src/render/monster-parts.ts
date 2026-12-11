@@ -127,22 +127,46 @@ export const MONSTER_PARTS: Partial<Record<EnemyKind, Part[]>> = {
     { at: [0, 0.06, -0.3], size: [0.34, 0.4, 0.2], color: 0x7a5a36 },
     { at: [0, 0.28, -0.28], size: [0.12, 0.06, 0.1], color: 0x4a3420 },
   ],
-  // Knecht Ruprecht: eyes glinting out of his hood, a long grey beard, a birch rod in his right hand that he swings,
-  // his sack on his back, a chain round his middle
+  // Knecht Ruprecht, a man: legs in dark trousers and heavy boots under his coat, arms in its sleeves with bare hands,
+  // a birch rod in his right hand that he swings, his sack on his back, a chain round his middle; his face under a
+  // deep hood, with bushy brows, a red nose, a moustache and a long grey beard down over his chest
   ruprecht: [
-    ...feet(0.24, -1.12, 0.24, 0.1, 0.34, 0.1),
-    { at: [-0.13, 0.42, 0.44], size: [0.08, 0.05, 0.03], color: 0xffd24a, glow: true },
-    { at: [0.13, 0.42, 0.44], size: [0.08, 0.05, 0.03], color: 0xffd24a, glow: true },
-    { at: [0, 0.2, 0.46], size: [0.36, 0.3, 0.08], color: 0xb8b4ac },
-    { at: [0, -0.02, 0.46], size: [0.24, 0.22, 0.07], color: 0xa8a49c },
-    { at: [0, -0.18, 0.45], size: [0.12, 0.14, 0.06], color: 0x9a968e },
-    { at: [-0.62, 0.3, 0], size: [0.2, 0.72, 0.2], color: 'body', anim: 'arm', ph: PI, amp: 0.4 },
-    { at: [0.62, 0.3, 0], size: [0.2, 0.72, 0.2], color: 'body', anim: 'arm', ph: 0, amp: 1.0 },
-    ...[-0.06, 0, 0.06].map((dx, i): Part => ({ at: [0.66 + dx, -0.2, 0.36], size: [0.03, 1.05, 0.03], color: i === 1 ? 0x4a3020 : 0x6a4a2a, anim: 'arm', ph: 0, amp: 1.0, tilt: dx * 3 })),
-    { at: [0.66, -0.55, 0.36], size: [0.12, 0.06, 0.12], color: 0xd02a2a },
-    { at: [0, 0.32, -0.6], size: [0.8, 0.95, 0.42], color: 0x7a5a36 },
-    { at: [0, 0.82, -0.56], size: [0.3, 0.14, 0.26], color: 0x4a3420 },
-    ...[-0.5, -0.25, 0, 0.25, 0.5].map((x): Part => ({ at: [x, -0.04, 0.5], size: [0.16, 0.1, 0.06], color: 0x8a8a92 })),
+    { at: [-0.15, -0.88, 0], size: [0.22, 0.46, 0.24], color: 0x2e2218, anim: 'leg', ph: 0, amp: 0.1 },
+    { at: [-0.15, -1.07, 0.05], size: [0.26, 0.16, 0.36], color: 0x16120e, anim: 'leg', ph: 0, amp: 0.1 },
+    { at: [0.15, -0.88, 0], size: [0.22, 0.46, 0.24], color: 0x2e2218, anim: 'leg', ph: PI, amp: 0.1 },
+    { at: [0.15, -1.07, 0.05], size: [0.26, 0.16, 0.36], color: 0x16120e, anim: 'leg', ph: PI, amp: 0.1 },
+    // the arms: a sleeve each, and the hand coming out of it (a longer, thinner piece from the same shoulder)
+    { at: [-0.47, 0.52, 0], size: [0.22, 0.66, 0.22], color: 'body', anim: 'arm', ph: PI, amp: 0.35 },
+    { at: [-0.47, 0.52, 0], size: [0.15, 0.82, 0.15], color: 0xd8a888, anim: 'arm', ph: PI, amp: 0.35 },
+    { at: [0.47, 0.52, 0], size: [0.22, 0.66, 0.22], color: 'body', anim: 'arm', ph: 0, amp: 0.9 },
+    { at: [0.47, 0.52, 0], size: [0.15, 0.82, 0.15], color: 0xd8a888, anim: 'arm', ph: 0, amp: 0.9 },
+    // the birch rod in his right hand: a bundle of twigs from his fist down past his knee, tied with red
+    ...[-0.04, 0, 0.04].map((dz, i): Part => ({ at: [0.47 + dz, 0.52, 0.1 + dz], size: [0.035, 1.5, 0.035], color: i === 1 ? 0x3a2818 : 0x6a4a2a, anim: 'arm', ph: 0, amp: 0.9 })),
+    { at: [0.47, 0.52, 0.1], size: [0.1, 0.9, 0.1], color: 0xc02020, anim: 'arm', ph: 0, amp: 0.9 },
+    // the head and the hood round it
+    { at: [0, 0.83, 0.02], size: [0.36, 0.4, 0.34], color: 0xd8a888 },
+    { at: [0, 0.87, -0.16], size: [0.5, 0.54, 0.16], color: 'dark' },
+    { at: [0, 1.1, -0.01], size: [0.5, 0.12, 0.44], color: 'dark' },
+    { at: [-0.22, 0.86, 0], size: [0.07, 0.5, 0.42], color: 'dark' },
+    { at: [0.22, 0.86, 0], size: [0.07, 0.5, 0.42], color: 'dark' },
+    { at: [0, 1.15, -0.2], size: [0.2, 0.14, 0.2], color: 'dark' },
+    // his face: eyes under bushy grey brows, a red nose, the moustache, the long beard
+    { at: [-0.08, 0.89, 0.19], size: [0.07, 0.05, 0.02], color: 0xf4f0e8 },
+    { at: [0.08, 0.89, 0.19], size: [0.07, 0.05, 0.02], color: 0xf4f0e8 },
+    { at: [-0.08, 0.89, 0.2], size: [0.035, 0.045, 0.02], color: 0x1a1410 },
+    { at: [0.08, 0.89, 0.2], size: [0.035, 0.045, 0.02], color: 0x1a1410 },
+    { at: [-0.09, 0.94, 0.19], size: [0.12, 0.04, 0.04], color: 0x9a968e, tilt: 0.25 },
+    { at: [0.09, 0.94, 0.19], size: [0.12, 0.04, 0.04], color: 0x9a968e, tilt: -0.25 },
+    { at: [0, 0.83, 0.21], size: [0.07, 0.09, 0.06], color: 0xc8705a },
+    { at: [0, 0.75, 0.2], size: [0.26, 0.06, 0.05], color: 0xb8b4ac },
+    { at: [0, 0.65, 0.19], size: [0.38, 0.22, 0.08], color: 0xb8b4ac },
+    { at: [0, 0.47, 0.37], size: [0.3, 0.24, 0.06], color: 0xa8a49c },
+    { at: [0, 0.3, 0.4], size: [0.18, 0.16, 0.05], color: 0x9a968e },
+    // the sack on his back, bulging, tied at the top
+    { at: [0, 0.32, -0.52], size: [0.7, 0.8, 0.38], color: 0x7a5a36 },
+    { at: [0, 0.78, -0.5], size: [0.26, 0.12, 0.22], color: 0x4a3420 },
+    // the chain round his middle
+    ...[-0.36, -0.18, 0, 0.18, 0.36].map((x): Part => ({ at: [x, -0.02, 0.42], size: [0.14, 0.08, 0.05], color: 0x8a8a92 })),
   ],
   // one of the Tarantula Queen's brood: eight quick legs, two red eyes
   spiderling: [

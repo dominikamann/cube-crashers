@@ -7,36 +7,57 @@ import { spawnEnemy } from './enemies';
 /**
  * Knecht Ruprecht, Santa's dark companion, as a boss: a big man in a long brown coat with a hood, a birch rod in one
  * hand and a sack over his shoulder. He sweeps his rod out in a line at whoever is nearest (it throws them back), he
- * throws lumps of coal at everyone, and he lets elves out of his sack. When he falls he leaves a golden crate.
+ * throws lumps of coal at everyone, he lets elves out of his sack, and he brings his rod down on the ground so the
+ * shock runs out round him in rings. When he falls he leaves a golden crate.
  */
 export const RUPRECHT = {
   hp: ENEMIES.ruprecht.hp,
   speed: ENEMIES.ruprecht.speed,
   radius: ENEMIES.ruprecht.radius,
   /** his rod: this many strikes in a line ahead of him, each this far apart; what one does, and how far it throws */
-  rodLine: 4,
+  rodLine: 5,
   rodStep: 1.4,
-  rodDamage: 32,
+  rodDamage: 38,
   rodFling: 3,
   /** his coal: this many lumps at each player (one where they stand, the rest where they run to and round them) */
   coal: 3,
-  coalDamage: 24,
-  coalRadius: 1.6,
+  coalDamage: 28,
+  coalRadius: 1.8,
+  /** the first lump at each player follows them in the air this far a tick (slower than they run: running gets away) */
+  coalHoming: 0.07,
   /** his sack: this many elves come out of it (and one more with every phase), no more while this many are about */
-  elves: 4,
+  elves: 5,
   elvesCap: 14,
+  /** his quake: he brings his rod down on the ground with both hands and the shock runs out in rings round him,
+   *  one after the other, throwing whoever it hits away from him (more of it, the more he is hurt) */
+  quakeRings: [2.6, 4.6, 6.6, 8.6],
+  quakeDamage: 34,
+  quakeFling: 4,
   /** he attacks this much more often than the other bosses */
-  haste: 0.85,
+  haste: 0.65,
 };
 
-type Telegraph = (s: SimState, pos: Vec2, radius: number, damage: number, delay?: number, more?: Pick<Blast, 'fling' | 'hidden' | 'bolt' | 'coal'>) => void;
+type Telegraph = (s: SimState, pos: Vec2, radius: number, damage: number, delay?: number, more?: Pick<Blast, 'fling' | 'hidden' | 'bolt' | 'coal' | 'homing'>) => void;
 
 /** one of Knecht Ruprecht's attacks, on those he sees (`alive`); `warn`: the ticks of warning a blow has */
 export function ruprechtAttack(s: SimState, b: BossState, body: Enemy, alive: Player[], telegraph: Telegraph, warn: number): void {
   const roll = s.rng.next();
   const p = alive.reduce((a, c) => (dist(c.pos, body.pos) < dist(a.pos, body.pos) ? c : a));
   const elves = s.enemies.filter(e => e.kind === 'elf' && e.hp > 0).length;
-  if (roll < 0.22 && elves < RUPRECHT.elvesCap) {
+  // (the quake comes more often the more he is hurt)
+  if (roll > 1 - (b.phase === 1 ? 0.18 : b.phase === 2 ? 0.28 : 0.38)) {
+    s.events.push({ type: 'bossAttack', kind: 'ruprecht' });
+    // (for the eye and the ear: the ground shakes and rings run out when the rod strikes it)
+    s.events.push({ type: 'hammerSlam', pos: { ...body.pos }, at: s.tick + warn });
+    const rings = RUPRECHT.quakeRings.slice(0, 2 + b.phase);
+    rings.forEach((r, k) => {
+      const n = Math.round(r * 2.4);
+      for (let i = 0; i < n; i++) {
+        const a = ((i + (k % 2) * 0.5) / n) * Math.PI * 2;
+        telegraph(s, { x: body.pos.x + Math.cos(a) * r, z: body.pos.z + Math.sin(a) * r }, 1.2, RUPRECHT.quakeDamage, warn + k * 18, { fling: { from: { ...body.pos }, dist: RUPRECHT.quakeFling } });
+      }
+    });
+  } else if (roll < 0.22 && elves < RUPRECHT.elvesCap) {
     // the sack: elves tumble out round him
     const n = RUPRECHT.elves + b.phase - 1;
     for (let i = 0; i < n; i++) {
@@ -64,7 +85,8 @@ export function ruprechtAttack(s: SimState, b: BossState, body: Enemy, alive: Pl
     // floor: the lumps are seen flying in, and that is the warning)
     const lump = { hidden: true, coal: { ...body.pos } };
     for (const q of alive) {
-      telegraph(s, q.pos, RUPRECHT.coalRadius, RUPRECHT.coalDamage, warn, lump);
+      // (the first one follows them a little in the air: standing still, it gets them)
+      telegraph(s, q.pos, RUPRECHT.coalRadius, RUPRECHT.coalDamage, warn, { ...lump, homing: { target: q.id, speed: RUPRECHT.coalHoming } });
       for (let i = 1; i < RUPRECHT.coal + b.phase - 1; i++) {
         const a = s.rng.next() * Math.PI * 2, r = 0.8 + s.rng.next() * 1.8;
         telegraph(s, { x: q.pos.x + q.facing.x * 2.2 * i + Math.cos(a) * r, z: q.pos.z + q.facing.z * 2.2 * i + Math.sin(a) * r }, RUPRECHT.coalRadius * 0.85, RUPRECHT.coalDamage, warn + i * 10, lump);

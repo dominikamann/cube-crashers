@@ -283,12 +283,12 @@ const SHAPES: Partial<Record<BodyKind, Shape>> = {
     inside: (u, v, w) => (u / 0.95) ** 2 + ((v + 0.05) / 0.98) ** 2 + (w / 0.92) ** 2 <= 1 - 0.18 * Math.abs(Math.sin(u * 9 + v * 13) * Math.cos(w * 7 + v * 5)),
     tone: (u, v, w) => 0.82 + 0.3 * Math.abs(Math.sin(u * 17 + v * 11 + w * 5)),
   },
-  // Knecht Ruprecht: a long brown coat to the ground, wide at the hem, a deep hood, his face in its shadow, a belt
+  // Knecht Ruprecht: his long brown coat from the shoulders to the knees, wider toward its hem, a belt round it and its
+  // front edges down the middle (his head, hood, beard, arms and legs are parts: a man, not a monster)
   ruprecht: {
-    n: [10, 18, 8],
-    inside: (u, v, w) =>
-      v > 0.5 ? (u / 0.62) ** 2 + ((v - 0.68) / 0.32) ** 2 + ((w + 0.05) / 0.78) ** 2 <= 1 : Math.abs(u) <= 0.72 + 0.26 * (0.5 - v) / 1.5 && Math.abs(w) <= 0.66 + 0.24 * (0.5 - v) / 1.5,
-    tone: (u, v, w) => (v > 0.56 && v < 0.84 && w > 0.42 && Math.abs(u) < 0.42 ? 0.22 : Math.abs(v + 0.02) < 0.06 ? 0.4 : v > 0.5 ? 0.85 : Math.abs(w) > 0.6 && Math.abs(u) < 0.08 ? 0.7 : 1),
+    n: [10, 14, 8],
+    inside: (u, v, w) => v >= -0.55 && v <= 0.5 && Math.abs(u) <= 0.56 + (0.26 * (0.5 - v)) / 1.05 && Math.abs(w) <= 0.58 + (0.22 * (0.5 - v)) / 1.05,
+    tone: (u, v, w) => (Math.abs(v + 0.02) < 0.06 ? 0.4 : w > 0.5 && Math.abs(u) < 0.07 ? 0.7 : v > 0.38 ? 0.9 : 1),
   },
   // a ball, like a bomb, with a dark band
   bomber: { n: [8, 8, 8], inside: (u, v, w) => round(u, v, w, 2, 1.15), tone: (_u, v) => (Math.abs(v) < 0.25 ? 0.6 : 1) },
