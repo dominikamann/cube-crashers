@@ -11,10 +11,10 @@
     "test": "vitest run",
     "app:dev": "concurrently -k \"vite --port 5173 --strictPort\" \"wait-on tcp:5173 && cross-env-shell VITE_DEV_SERVER_URL=http://localhost:5173 electron .\"",
     "app": "npm run build && electron .",
-    "dist:mac": "npm run build && electron-builder --mac --publish never -c.mac.identity=null",
-    "dist:win": "npm run build && electron-builder --win --publish never",
+    "dist:mac": "node scripts/clean-release.mjs && npm run build && electron-builder --mac --publish never -c.mac.identity=null",
+    "dist:win": "node scripts/clean-release.mjs && npm run build && electron-builder --win --publish never",
     "icon": "node scripts/make-icon.mjs",
-    "dist:mac:signed": "npm run build && node scripts/dist-mac-signed.mjs",
+    "dist:mac:signed": "node scripts/clean-release.mjs && npm run build && node scripts/dist-mac-signed.mjs",
     "build:server": "vite build --config vite.server.config.ts",
     "server": "npm run build:server && node dist-server/cube-crashers-server.mjs",
     "licenses": "node scripts/licenses.mjs"
