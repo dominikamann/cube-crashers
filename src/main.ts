@@ -53,6 +53,7 @@ import { createHud } from './ui/hud';
 import { createEmotes } from './ui/emotes';
 import { KillCamRecorder, type KillCamPlayback } from './killcam';
 import { DAILY_DIFFICULTY, dailyDate, dailySeed, recordDaily } from './daily';
+import { isWinterSeason, localDay } from './sim/config/season';
 import { createMarkers } from './ui/markers';
 import { createVoicePanel, type VoiceMember } from './ui/voice-panel';
 import { markVoices, type PauseVoice } from './ui/screens';
@@ -1236,8 +1237,8 @@ function startGame() {
     if (mode === 'lane') lastLane = first.id;
     solo = dailyRun
       ? // the same run for everyone today: fixed seed and difficulty, every weapon
-        createSim(floor01, dailySeed(dailyRun), { mode: 'run', players: names.length, difficulty: DAILY_DIFFICULTY, names, colors, characters, countdown: true })
-      : createSim(first, fixed > 0 ? fixed : randomSeed(), { mode, players: names.length, unlocked: profile.unlocked, difficulty: settings.difficulty, names, colors, characters, countdown: !params.has('capture') && !(import.meta.env.DEV && params.has('nocount')), rushMaps: mode === 'bossrush' ? rushMapsFor(settings.rushMap, BOSS_RUSH.length) : undefined });
+        createSim(floor01, dailySeed(dailyRun), { mode: 'run', players: names.length, difficulty: DAILY_DIFFICULTY, names, colors, characters, countdown: true, winter: isWinterSeason(dailyRun) })
+      : createSim(first, fixed > 0 ? fixed : randomSeed(), { mode, players: names.length, unlocked: profile.unlocked, difficulty: settings.difficulty, names, colors, characters, countdown: !params.has('capture') && !(import.meta.env.DEV && params.has('nocount')), rushMaps: mode === 'bossrush' ? rushMapsFor(settings.rushMap, BOSS_RUSH.length) : undefined, winter: isWinterSeason(localDay(new Date())) });
     if (params.has('demo')) applyDemo(solo);
     // (dev, for a look: &time=day, dusk or night starts the game at that time of day)
     const time = params.get('time');

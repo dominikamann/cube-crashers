@@ -1,3 +1,4 @@
+import { isWinterSeason, localDay } from '../sim/config/season';
 import { MAX_PLAYERS } from '../sim/config/balance';
 import { floor01 } from '../sim/config/floor01';
 import { isLaneMap } from '../sim/config/floor-lane';
@@ -450,6 +451,8 @@ export class HostSession {
       difficulty,
       rushMaps,
       countdown: true,
+      // (the host's own calendar: the floors and bosses go to everyone with the game)
+      winter: isWinterSeason(localDay(new Date())),
       players: humans.length,
       ids: humans.map(p => p.id),
       names: humans.map(p => p.name),

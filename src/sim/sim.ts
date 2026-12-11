@@ -126,6 +126,8 @@ export interface SimOptions {
   characters?: (string | undefined)[];
   /** which of the players are bots, in the same order (they start at the back of a Kart Rally) */
   bots?: boolean[];
+  /** the winter season (see season.ts): a Tower Run may go through Winter Wonderland and meet Knecht Ruprecht */
+  winter?: boolean;
 }
 
 /** the countdown that opens a game: 6 5 ... 1 GO! */
@@ -136,7 +138,7 @@ export function createSim(firstMap: FloorMap, seed: number, opts: SimOptions = {
   const mode = opts.mode ?? 'quick';
   const rush = (b: { map: string }, i: number) => (opts.rushMaps?.[i] && FLOORS[opts.rushMaps[i]] ? opts.rushMaps[i] : b.map);
   // (the Town is walked in first person only: with the view fixed from above its fights move to the arena)
-  const floors = mode === 'run' ? runFloors(seed) : mode === 'lane' && FLOORS[firstMap.id]?.kind !== 'lane' ? ['lane'] : mode === 'bossrush' ? BOSS_RUSH.map((b, i) => (opts.noTown && rush(b, i) === 'waldsee' ? 'arena' : rush(b, i))) : [firstMap.id];
+  const floors = mode === 'run' ? runFloors(seed, opts.winter) : mode === 'lane' && FLOORS[firstMap.id]?.kind !== 'lane' ? ['lane'] : mode === 'bossrush' ? BOSS_RUSH.map((b, i) => (opts.noTown && rush(b, i) === 'waldsee' ? 'arena' : rush(b, i))) : [firstMap.id];
   const between = opts.between ?? (opts.noTown ? betweenOf(seed, floors.length, ['town']) : undefined);
   // (Lane Defense as a mode of its own is always played on a lane: the straight one unless a lane was given)
   const map = mode === 'run' ? FLOORS[RUN_FLOORS[0]].map : mode === 'bossrush' ? FLOORS[floors[0]].map : mode === 'lane' && FLOORS[firstMap.id]?.kind !== 'lane' ? FLOORS.lane.map : firstMap;
@@ -191,7 +193,7 @@ export function createSim(firstMap: FloorMap, seed: number, opts: SimOptions = {
   };
   initRun(s, mode, floors, between);
   // (a run that goes through the Town meets the Schrättele there: not on one of its floors as well)
-  if (mode === 'run') s.run.bosses = runBosses(seed, floors, s.run.between?.includes('town') ? ['witch'] : []);
+  if (mode === 'run') s.run.bosses = runBosses(seed, floors, s.run.between?.includes('town') ? ['witch'] : [], opts.winter);
   for (let i = 0; i < Math.max(1, opts.players ?? 1); i++) {
     const p = addPlayer(s, opts.ids?.[i] ?? i, opts.names?.[i]);
     if (opts.colors?.[i] !== undefined) p.color = opts.colors[i];

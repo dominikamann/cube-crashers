@@ -19,6 +19,7 @@ import { floorUplink } from './floor-uplink';
 import { floorHills } from './floor-hills';
 import { floorMoon } from './floor-moon';
 import { floorWinter } from './floor-winter';
+import { WINTER_RUN } from './season';
 
 export interface FloorDef {
   map: FloorMap;
@@ -79,11 +80,19 @@ export const RUN_CHOICES: string[][] = [
   [floorRooftop.id, floorHelipad.id, floorUplink.id],
 ];
 
-/** the floors of one run, one of each floor's choices */
-export function runFloors(seed: number): string[] {
+/** dice of their own for the winter season, from the seed: the run's other picks stay exactly as they were */
+const winterDice = (seed: number, salt: number) => Math.abs(Math.sin(seed * 12.9898 + salt * 78.233) * 43758.5453) % 1;
+
+/**
+ * the floors of one run, one of each floor's choices; in the winter season (see season.ts) now and then the village
+ * takes the place of the second or the fourth floor (both floors of nests)
+ */
+export function runFloors(seed: number, winter = false): string[] {
   // a different slice of the seed for each floor, so the choices do not move in step (the last floor's is no power
   // of two: those slices pick the bosses, see runBosses, and the arena has as many bosses as the top has worlds)
-  return RUN_CHOICES.map((choices, i) => choices[Math.floor(seed / [1, 1, 2, 4, 3][i]) % choices.length]);
+  const floors = RUN_CHOICES.map((choices, i) => choices[Math.floor(seed / [1, 1, 2, 4, 3][i]) % choices.length]);
+  if (winter && winterDice(seed, 1) < WINTER_RUN.floorChance) floors[winterDice(seed, 2) < 0.5 ? 1 : 3] = floorWinter.id;
+  return floors;
 }
 
 /**
@@ -105,10 +114,10 @@ export const RUN_BOSSES: Record<string, BossKind[]> = {
  * the boss of each floor of one run (none on a floor without one), by the seed; no boss comes twice, and none of
  * `besides` (the bosses the run meets elsewhere: the Schrättele when the run goes through the Town)
  */
-export function runBosses(seed: number, floors: string[], besides: BossKind[] = []): (BossKind | null)[] {
+export function runBosses(seed: number, floors: string[], besides: BossKind[] = [], winter = false): (BossKind | null)[] {
   const taken: BossKind[] = [...besides];
   let nth = 0;
-  return floors.map(id => {
+  const bosses = floors.map(id => {
     const own = FLOORS[id]?.boss;
     if (!own) return null;
     const choices = (RUN_BOSSES[id] ?? [own]).filter(k => !taken.includes(k));
@@ -117,6 +126,10 @@ export function runBosses(seed: number, floors: string[], besides: BossKind[] = 
     taken.push(boss);
     return boss;
   });
+  // in the winter season, now and then Knecht Ruprecht is the boss at the top of the run
+  const top = bosses.length - 1;
+  if (winter && bosses[top] && winterDice(seed, 3) < WINTER_RUN.bossChance) bosses[top] = 'ruprecht';
+  return bosses;
 }
 
 /** Boss Rush: every boss in a row, each on its own arena, with a shop between them */
