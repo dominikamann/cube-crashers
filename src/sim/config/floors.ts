@@ -18,6 +18,7 @@ import { floorUnderwater } from './floor-underwater';
 import { floorUplink } from './floor-uplink';
 import { floorHills } from './floor-hills';
 import { floorMoon } from './floor-moon';
+import { floorWinter } from './floor-winter';
 
 export interface FloorDef {
   map: FloorMap;
@@ -48,6 +49,8 @@ export const FLOORS: Record<string, FloorDef> = {
   [floorHills.id]: { map: floorHills, theme: 'jungle', kind: 'nests', name: 'floor.hills', eliteBonus: 0 },
   // (craters under a black sky, low gravity, astronauts, aliens and their flying saucers)
   [floorMoon.id]: { map: floorMoon, theme: 'moon', kind: 'nests', name: 'floor.moon', eliteBonus: 0.1 },
+  // (a village in the snow on a Christmas evening: snowmen, elves and the Frostgrantler, Santa and his sleigh)
+  [floorWinter.id]: { map: floorWinter, theme: 'winter', kind: 'nests', name: 'floor.winter', eliteBonus: 0.1 },
   // the Town is not a floor of the run: it is one of the games between the floors (see run.ts), a boss fight with
   // the Schrättele at her fire beside the fountain (elsewhere she lights a fire of her own, see witch.ts)
   [floorWaldsee.id]: { map: floorWaldsee, theme: 'waldsee', kind: 'boss', boss: 'witch', name: 'floor.waldsee', eliteBonus: 0.05 },

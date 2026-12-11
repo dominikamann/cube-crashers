@@ -280,6 +280,7 @@ export const en = {
   'floor.lane': 'Lane Defense',
   'floor.hills': 'Rolling Hills',
   'floor.moon': 'The Moon',
+  'floor.winter': 'Winter Wonderland',
   'floor.laneStraight': 'Neon Straight',
   'floor.laneZigzag': 'Candy Switchback',
   'floor.laneFork': 'Jungle Fork',

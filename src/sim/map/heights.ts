@@ -1,5 +1,6 @@
 import { HULL_TOP, heliTile } from '../config/floor-helipad';
 import { MOON } from '../config/floor-moon';
+import { houseAt, inRect, inSleigh, WINTER } from '../config/floor-winter';
 import { perchable } from './perch';
 import { setRoofHeights, Tile, tileAt, type FloorMap } from './tilemap';
 
@@ -29,6 +30,11 @@ export function tileHash(tx: number, tz: number): number {
 /** the heights of the Moon's blocks (from the floor at -0.4, as wallHeight) */
 export const MOON_TOPS = { lander: 2.9, rover: 1.1, wreck: 1.6 };
 
+/** the heights of the village's blocks (from the floor at -0.4, as wallHeight): a house to its eaves (where one
+ *  stands on its roof), the sleigh and the reindeer, the firs and the big Christmas tree (high: nothing is seen
+ *  through a tree) */
+export const WINTER_TOPS = { house: 2.1, sleigh: 1.3, reindeer: 1.7, tree: 3.4, bigTree: 5.5 };
+
 /** how tall the wall block at a tile is, from the floor at -0.4 (its top, where one stands, is 0.4 lower: see roofAt) */
 export function wallHeight(m: FloorMap, tx: number, tz: number): number {
   if (m.id === 'waldsee') return TOWN_BLOCK;
@@ -39,6 +45,13 @@ export function wallHeight(m: FloorMap, tx: number, tz: number): number {
     if (within(MOON.lander)) return MOON_TOPS.lander;
     if (within(MOON.rover)) return MOON_TOPS.rover;
     if (within(MOON.wreck)) return MOON_TOPS.wreck;
+  }
+  if (m.id === 'winter') {
+    if (houseAt(tx, tz) >= 0) return WINTER_TOPS.house;
+    if (inRect(WINTER.sleigh, tx, tz)) return WINTER_TOPS.sleigh;
+    if (inSleigh(tx, tz)) return WINTER_TOPS.reindeer;
+    if (inRect(WINTER.tree, tx, tz)) return WINTER_TOPS.bigTree;
+    if (tx > 0 && tz > 0 && tx < m.w - 1 && tz < m.h - 1) return WINTER_TOPS.tree;
   }
   return m.id === 'race' ? 0.9 : WALL_HEIGHT * WALL_STEPS[Math.floor(tileHash(tx >> 2, (tz >> 2) * 5) * WALL_STEPS.length)];
 }

@@ -1,4 +1,5 @@
 import { MOON } from '../config/floor-moon';
+import { houseAt, WINTER } from '../config/floor-winter';
 import type { Vec2 } from '../types';
 import { logoClear } from './logo-spots';
 import { perchable } from './perch';
@@ -52,6 +53,8 @@ export function ladders(m: FloorMap): Ladder[] {
           // (none up the Moon's lunar module, rover or crashed saucer: they are things, not blocks; the lander has
           // a ladder of its own on its leg, drawn, and the rover and the wreck are a jump high in its low gravity)
           if (m.id === 'moon' && [MOON.lander, MOON.rover, MOON.wreck].some(r => wx >= r.x0 && wx <= r.x1 && wz >= r.z0 && wz <= r.z1)) continue;
+          // (in the village only up the houses that have one: see WINTER.ladderHouses)
+          if (m.id === 'winter' && !WINTER.ladderHouses.includes(houseAt(wx, wz))) continue;
           const top = { x: wx + 0.5 - ox * 0.15, z: wz + 0.5 - oz * 0.15 };
           candidates.push({ tx, tz, top, r: hash(tx, tz) });
           break;

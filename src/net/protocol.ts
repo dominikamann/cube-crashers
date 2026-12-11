@@ -36,8 +36,9 @@ export const VIEW_MODES: ViewMode[] = ['both', 'fp', 'top'];
  * 21: Rolling Hills, a map with a lie of the land (FloorMap.terrain; shots carry their ground line), the thrown
  *     banana and Thunder Hammer (1.6.24).
  * 25: The Moon (its own theme and low gravity), the astronauts, the aliens with their ray guns and the flying saucers.
+ * 26: Winter Wonderland (its own theme), Santa's crates (golden ones too), snowmen, elves, the Frostgrantler and Knecht Ruprecht.
  */
-export const PROTOCOL_VERSION = 25;
+export const PROTOCOL_VERSION = 26;
 export const MAX_MESSAGE_BYTES = 256 * 1024;
 /** a client never needs to send more than this in one message */
 export const MAX_CLIENT_MESSAGE_BYTES = 16 * 1024;

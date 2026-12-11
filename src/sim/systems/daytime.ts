@@ -19,7 +19,12 @@ const FIXED: Partial<Record<ThemeId, Look>> = {
   underwater: 'day',
   moon: 'night',
   uplink: 'day',
+  winter: 'dusk',
 };
+
+/** worlds that start at a time of day of their own but still get later toward the end: the village at Christmas
+ *  starts in the blue of the evening and goes into the night */
+const GETS_LATER = new Set<ThemeId>(['winter']);
 
 /** how often a game starts by day and at dusk (the rest: at night) */
 export const DAYTIME = { day: 0.5, dusk: 0.25 };
@@ -71,7 +76,7 @@ export function lateness(s: Pick<SimState, 'tick' | 'versus' | 'alarm' | 'nests'
  */
 export function nightAmount(s: Pick<SimState, 'look' | 'theme' | 'tick' | 'versus' | 'alarm' | 'nests'>): number {
   const base = s.look === 'night' ? 1 : s.look === 'dusk' ? 0.5 : 0;
-  if (base >= 1 || fixedLook(s.theme)) return base;
+  if (base >= 1 || (fixedLook(s.theme) && !GETS_LATER.has(s.theme))) return base;
   const t = Math.max(0, Math.min(1, (lateness(s) - 0.45) / 0.55));
   return Math.min(1, base + 0.5 * t * t * (3 - 2 * t));
 }

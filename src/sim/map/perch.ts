@@ -1,3 +1,4 @@
+import { inSleigh, inTree } from '../config/floor-winter';
 import { Tile, type FloorMap } from './tilemap';
 
 /**
@@ -42,5 +43,7 @@ function inner(m: FloorMap): Uint8Array {
 export function perchable(m: FloorMap, x: number, z: number): boolean {
   const tx = Math.floor(x), tz = Math.floor(z);
   if (tx < 0 || tz < 0 || tx >= m.w || tz >= m.h) return false;
+  // (in the village: not the sleigh, its reindeer or Santa, nor a tree; the roofs of the houses, yes)
+  if (m.id === 'winter' && (inSleigh(tx, tz) || inTree(tx, tz))) return false;
   return inner(m)[tz * m.w + tx] === 1;
 }

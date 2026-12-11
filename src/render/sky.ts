@@ -80,6 +80,8 @@ export const SKY_STYLES: Record<ThemeId, SkyStyle> = {
   waldsee: { ...OPEN, clouds: 0.38 },
   // space: the stars all round, the Earth (see the shader)
   moon: { ...NONE, stars: 1, nightStars: 1, milky: 1, milkyDay: 1, below: 'space' },
+  // a Christmas evening over the village: the first stars in the blue, snowy mountains all round, the moon at night
+  winter: { ...OPEN, clouds: 0.16, cloudDay: 0x9aa8d8, cloudNight: 0x2a3050, sun: 0, stars: 0.7, nightStars: 1, moon: 'always', milky: 0.8, milkyDay: 0.4, horizon: 'mountains', horizonHigh: 0.08, horizonDay: 0xc8d4f0, horizonNight: 0x46506e },
 };
 
 /** where the sun stands, seen from the middle of the view (the sun light shines from there, see renderer.ts): the sky
