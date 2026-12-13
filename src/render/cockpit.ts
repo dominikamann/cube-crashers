@@ -416,10 +416,10 @@ function snowmobileRig(m: Mats): Rig {
   const glass = new THREE.MeshStandardMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.22, roughness: 0.1, depthWrite: false });
   const s = shape();
   // the hood sloping down to its nose, the white stripe over it, the side panels and footboards beside the seat
-  s.box(m.paint, 0.86, 0.22, 0.9, 0, -0.62, -1.15).box(m.paint, 0.66, 0.18, 0.5, 0, -0.7, -1.8).box(m.white, 0.15, 0.02, 1.4, 0, -0.505, -1.35, 0.05);
+  s.box(m.paint, 0.86, 0.22, 0.9, 0, -0.62, -1.15).box(m.paint, 0.66, 0.18, 0.5, 0, -0.7, -1.8).box(m.white, 0.15, 0.02, 0.9, 0, -0.5, -1.15).box(m.white, 0.15, 0.02, 0.5, 0, -0.605, -1.8);
   for (const x of [-0.5, 0.5]) s.box(m.paint, 0.2, 0.24, 0.9, x, -0.78, -0.45).box(m.steel, 0.24, 0.04, 0.8, x * 1.15, -0.92, -0.3);
   // the dash under the windshield, with the lights of the speed on it
-  s.box(m.paint, 0.6, 0.12, 0.2, 0, -0.6, -0.86).box(m.black, 0.44, 0.08, 0.04, 0, -0.53, -0.84, -0.5);
+  s.box(m.paint, 0.6, 0.1, 0.2, 0, -0.46, -0.86).box(m.black, 0.44, 0.08, 0.04, 0, -0.4, -0.84, -0.5);
   // the windshield's frame
   s.beam(m.dark, 0.03, [-0.36, -0.56, -0.94], [-0.32, -0.36, -1.06]).beam(m.dark, 0.03, [0.36, -0.56, -0.94], [0.32, -0.36, -1.06]).box(m.dark, 0.66, 0.025, 0.035, 0, -0.36, -1.06);
   // the handlebars' column
@@ -430,7 +430,7 @@ function snowmobileRig(m: Mats): Rig {
   shield.rotation.x = -0.45;
   shield.renderOrder = 1;
   root.add(shield);
-  const lights = speedLights(m, root, 5, [0, -0.525, -0.825], 0.075);
+  const lights = speedLights(m, root, 5, [0, -0.395, -0.825], 0.075);
   // the handlebars with the driver's fists on the grips and their arms up to them; they turn with the steering
   const bars = new THREE.Group();
   bars.position.set(0, -0.46, -0.68);
