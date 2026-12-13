@@ -10,7 +10,7 @@ import type { Theme } from './theme';
 
 /**
  * First person in a vehicle: you look out of it. Each vehicle has its own cockpit round the view (the kart's
- * wheel, nose and front wheels, the steamroller's drum and cab, the police car's dashboard and hood, the nose of
+ * wheel, nose and front wheels (in Winter Wonderland the snowmobile's handlebars, windshield and skis), the steamroller's drum and cab, the police car's dashboard and hood, the nose of
  * the hoverboard under your feet, the unicorn's neck, mane and horn), drawn after the world like the weapon in
  * the hand. It steers, leans and shakes with what the vehicle does (see ride.ts).
  */
@@ -411,7 +411,60 @@ function unicornRig(m: Mats): Rig {
   };
 }
 
-const RIGS: Record<VehicleKind, (m: Mats) => Rig> = { kart: kartRig, roller: rollerRig, police: policeRig, hoverboard: boardRig, unicorn: unicornRig };
+function snowmobileRig(m: Mats): Rig {
+  const root = new THREE.Group();
+  const glass = new THREE.MeshStandardMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.22, roughness: 0.1, depthWrite: false });
+  const s = shape();
+  // the hood sloping down to its nose, the white stripe over it, the side panels and footboards beside the seat
+  s.box(m.paint, 0.86, 0.22, 0.9, 0, -0.62, -1.15).box(m.paint, 0.66, 0.18, 0.5, 0, -0.7, -1.8).box(m.white, 0.15, 0.02, 1.4, 0, -0.505, -1.35, 0.05);
+  for (const x of [-0.5, 0.5]) s.box(m.paint, 0.2, 0.24, 0.9, x, -0.78, -0.45).box(m.steel, 0.24, 0.04, 0.8, x * 1.15, -0.92, -0.3);
+  // the dash under the windshield, with the lights of the speed on it
+  s.box(m.paint, 0.6, 0.12, 0.2, 0, -0.6, -0.86).box(m.black, 0.44, 0.08, 0.04, 0, -0.53, -0.84, -0.5);
+  // the windshield's frame
+  s.beam(m.dark, 0.03, [-0.36, -0.56, -0.94], [-0.32, -0.36, -1.06]).beam(m.dark, 0.03, [0.36, -0.56, -0.94], [0.32, -0.36, -1.06]).box(m.dark, 0.66, 0.025, 0.035, 0, -0.36, -1.06);
+  // the handlebars' column
+  s.beam(m.steel, 0.05, [0, -0.66, -0.8], [0, -0.47, -0.7]);
+  s.build(root);
+  const shield = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.22, 0.02), glass);
+  shield.position.set(0, -0.46, -1.0);
+  shield.rotation.x = -0.45;
+  shield.renderOrder = 1;
+  root.add(shield);
+  const lights = speedLights(m, root, 5, [0, -0.525, -0.825], 0.075);
+  // the handlebars with the driver's fists on the grips and their arms up to them; they turn with the steering
+  const bars = new THREE.Group();
+  bars.position.set(0, -0.46, -0.68);
+  shape().box(m.steel, 0.72, 0.045, 0.045, 0, 0, 0).box(m.dark, 0.13, 0.06, 0.06, -0.3, 0, 0).box(m.dark, 0.13, 0.06, 0.06, 0.3, 0, 0)
+    .box(m.skin, 0.09, 0.1, 0.1, -0.33, 0.01, 0.01).box(m.skin, 0.09, 0.1, 0.1, 0.33, 0.01, 0.01).box(m.red, 0.04, 0.03, 0.04, 0.2, 0.035, 0).build(bars);
+  root.add(bars);
+  const arms = [bar(m.suit, 0.095), bar(m.suit, 0.095)];
+  root.add(...arms);
+  const shoulders = [new THREE.Vector3(-0.27, -0.76, 0.0), new THREE.Vector3(0.27, -0.76, 0.0)];
+  // the skis out in front, each on a strut that turns with the steering
+  const pivots = [-0.7, 0.7].map(x => {
+    const pivot = new THREE.Group();
+    pivot.position.set(x, -0.78, -1.75);
+    shape().box(m.dark, 0.2, 0.06, 1.0, 0, -0.08, 0).box(m.dark, 0.2, 0.06, 0.3, 0, 0.0, -0.62, 0.6).box(m.steel, 0.07, 0.2, 0.09, 0, 0.04, 0.05).build(pivot);
+    root.add(pivot, shape().beam(m.steel, 0.05, [x * 0.5, -0.68, -1.7], [x, -0.66, -1.7]).build());
+    return pivot;
+  });
+  return {
+    root,
+    lean: 0.035,
+    shake: [0.0015, 0.005, 38],
+    pose(p) {
+      bars.rotation.y = p.r.steer * 0.45;
+      bars.updateMatrix();
+      arms.forEach((arm, i) => aim(arm, shoulders[i], scratchB.set(i === 0 ? -0.33 : 0.33, 0, 0.02).applyMatrix4(bars.matrix)));
+      for (const pivot of pivots) pivot.rotation.y = p.r.steer * 0.5;
+      lights(p);
+    },
+  };
+}
+
+/** which cockpit: a vehicle's own, but in Winter Wonderland the kart is a snowmobile (as it is from outside) */
+type RigKind = VehicleKind | 'snowmobile';
+const RIGS: Record<RigKind, (m: Mats) => Rig> = { kart: kartRig, snowmobile: snowmobileRig, roller: rollerRig, police: policeRig, hoverboard: boardRig, unicorn: unicornRig };
 
 const near = (a: Vec2, b: Vec2, reach: number) => Math.hypot(a.x - b.x, a.z - b.z) <= reach;
 
@@ -426,7 +479,7 @@ export function createCockpit(): Cockpit {
   scene.add(ambient, sun);
   const camera = new THREE.PerspectiveCamera(72, 1, 0.02, 12);
   const m = materials();
-  const rigs = new Map<VehicleKind, Rig>();
+  const rigs = new Map<RigKind, Rig>();
   const streakMat = new THREE.MeshBasicMaterial({ color: 0xd8fdff, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
   const streakGeo = new THREE.BoxGeometry(0.012, 0.012, 0.7);
   const streaks = Array.from({ length: STREAKS }, (_, i) => {
@@ -439,7 +492,7 @@ export function createCockpit(): Cockpit {
     return line;
   });
   // per player: in split screen both views draw a cockpit, each with its own steering and jolts
-  const rides = new Map<number, { vehicleId: number; kind: VehicleKind; ride: Ride; pitch: number; time: number; pace: number; air: number; paint: number; suit: number; driven: boolean }>();
+  const rides = new Map<number, { vehicleId: number; kind: RigKind; ride: Ride; pitch: number; time: number; pace: number; air: number; paint: number; suit: number; driven: boolean }>();
   const out = { shown: false, fov: 0, lift: 0, vehicleId: -1 };
   const pose: Pose = { r: newRide({ x: 0, z: 0 }, 0), time: 0, pace: 0, driven: false };
 
@@ -453,8 +506,9 @@ export function createCockpit(): Cockpit {
         rides.delete(playerId);
         return out;
       }
+      const kind: RigKind = v.kind === 'kart' && s.map.id === 'winter' ? 'snowmobile' : v.kind;
       let st = rides.get(playerId);
-      if (!st || st.vehicleId !== v.id) rides.set(playerId, (st = { vehicleId: v.id, kind: v.kind, ride: newRide(v.vel, look.yaw), pitch: look.pitch, time, pace: 0, air: 0, paint: 0, suit: 0, driven: true }));
+      if (!st || st.vehicleId !== v.id || st.kind !== kind) rides.set(playerId, (st = { vehicleId: v.id, kind, ride: newRide(v.vel, look.yaw), pitch: look.pitch, time, pace: 0, air: 0, paint: 0, suit: 0, driven: true }));
       const r = st.ride;
       const top = VEHICLES[v.kind].speed;
       stepRide(r, { vel: v.vel, top, viewYaw: look.yaw, boosting: s.tick < p.boostUntil }, frameDt);
