@@ -23,15 +23,15 @@
     "@fontsource/press-start-2p": "^5.3.1",
     "electron-updater": "^6.8.11",
     "three": "^0.160.1",
-    "ws": "^8.23.1"
+    "ws": "^8.23.2"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/three": "^0.160.0",
     "@types/ws": "^8.18.2",
     "concurrently": "^10.1.0",
     "cross-env": "^10.1.0",
-    "electron": "^45.6.1",
+    "electron": "^45.7.0",
     "electron-builder": "^26.18.0",
     "node-web-audio-api": "^2.3.0",
     "typescript": "^7.0.2",
