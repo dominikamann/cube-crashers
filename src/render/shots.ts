@@ -4,7 +4,7 @@ import { terrainY } from './terrain';
 import { CANDY, falloff, MAGNET, MINE, SWATTER, SWORD } from '../sim/config/weapons';
 import { Tile, tileAt } from '../sim/map/tilemap';
 import { shotHeight, SHOT_HEIGHT } from '../sim/systems/shot-height';
-import { jumpLift } from '../sim/systems/versus';
+import { jumpLift, wieldedWeapon } from '../sim/systems/versus';
 import { wallTop } from './world';
 import { TICK_RATE, type DamageSource, type Player, type Projectile, type SimEvent, type SimState, type Vec2 } from '../sim/types';
 import { BLADE_COLORS, bladeFlicker, bladeReach, bladeStep } from './blade';
@@ -1108,7 +1108,7 @@ export function createShots(scene: THREE.Scene, fx: ShotFx): Shots {
       // a drawn sword lights the floor round it a little, in its colour (more at night, where it is the light there
       // is); a swinging one where its blade is. No light of its own: a disc of added light that fades at its rim
       for (const p of s.players) {
-        const drawn = p.downUntil === null && !p.out && p.vehicleId === null && !(p.rare && p.rareSelected) && p.weapons[p.selected]?.kind === 'laserSword';
+        const drawn = p.downUntil === null && !p.out && p.vehicleId === null && wieldedWeapon(s, p) === 'laserSword';
         const out = bladeStep(blades.get(p.id) ?? 0, drawn, dt);
         if (out > 0) blades.set(p.id, out);
         else blades.delete(p.id);

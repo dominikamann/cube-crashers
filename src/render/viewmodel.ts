@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { wieldedWeapon } from '../sim/systems/versus';
 import type { RareKind, SimState, WeaponKind } from '../sim/types';
 import { playerColor } from './palette';
 import { bladeStep, showBlade, swordBlade } from './blade';
@@ -238,11 +239,12 @@ export function createViewModel(): ViewModel {
     update(s, playerId, time, frameDt) {
       const p = s.players.find(x => x.id === playerId);
       // (the Thunder Hammer is not in the hand while it is thrown)
-      hand.visible = !!p && p.downUntil === null && p.vehicleId === null && !(p.rareSelected && s.projectiles.some(x => x.kind === 'thunderHammer' && x.ownerId === p.id));
+      hand.visible = !!p && p.downUntil === null && p.vehicleId === null && !(wieldedWeapon(s, p) === 'thunderHammer' && s.projectiles.some(x => x.kind === 'thunderHammer' && x.ownerId === p.id));
       if (!p || !hand.visible) return;
       const w = p.weapons[p.selected];
-      const rare = p.rare && p.rareSelected ? p.rare.kind : null;
-      const kind: Look = rare ?? w?.kind ?? 'pixelBlaster';
+      // (with coin-op chaos's swords only the sword, whatever is selected)
+      const kind: Look = wieldedWeapon(s, p) ?? 'pixelBlaster';
+      const rare = p.rare && kind === p.rare.kind ? kind : null;
       let st = states.get(p.id);
       if (!st) states.set(p.id, (st = { kick: 0, lastCooldown: 0, kind: null, lastPos: { ...p.pos }, walk: 0, blade: 0, seen: time }));
       // the sword's blade runs out of the hilt when it is taken, and back in before another weapon is shown; a hand

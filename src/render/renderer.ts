@@ -24,6 +24,7 @@ import { AmbientPass, FinishPass, GlowPass, SmoothScenePass } from './post';
 import { attachPerfRenderer } from '../dev/perf-probe';
 import { screenPoint } from './project';
 import type { LifeSound } from './ambience';
+import { wieldedWeapon } from '../sim/systems/versus';
 
 export type GraphicsQuality = 'low' | 'medium' | 'high' | 'ultra';
 export const GRAPHICS_QUALITIES: GraphicsQuality[] = ['low', 'medium', 'high', 'ultra'];
@@ -365,7 +366,7 @@ export function createRenderer(canvas: HTMLCanvasElement, map: FloorMap): GameRe
       });
       fx.update(s, events, theme, frameDt, time);
       lockOn.update(s, views.map(v => v.id), time, frameDt);
-      marks.update(s, time);
+      marks.update(s, time, id => actors.playerModel(id)?.position.y ?? null);
       healthBars.update(s);
       // a Disco Ball near one of the players on this screen colours the light of the scene, on its beat
       const glow = fx.discoLight();
@@ -532,7 +533,8 @@ export function createRenderer(canvas: HTMLCanvasElement, map: FloorMap): GameRe
         // (nor the ground crosshair: the screen has one in the middle)
         // (a lobbed weapon keeps it, as the spot where the throw will land)
         const me = s.players.find(pl => pl.id === v.id);
-        const lob = me ? ['hotdogSlinger', 'bomb', 'bananaMine'].includes(me.weapons[me.selected]?.kind ?? '') && !me.rareSelected : false;
+        const held = me ? wieldedWeapon(s, me) : null;
+        const lob = held === 'hotdogSlinger' || held === 'bomb' || held === 'bananaMine';
         // (nor the vehicle you sit in: its cockpit is drawn round the view instead)
         const hidden = v.fp !== null ? [v.out > 0.3 ? undefined : actors.playerModel(v.id), lob ? undefined : actors.reticle(i), v.riding !== null ? actors.vehicleModel(v.riding) : undefined].filter((o): o is THREE.Object3D => !!o) : [];
         const shown = hidden.map(o => o.visible);

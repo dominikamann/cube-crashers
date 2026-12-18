@@ -3,7 +3,7 @@ import { floorNeon } from '../../src/sim/config/floor-neon';
 import { WEAPONS } from '../../src/sim/config/weapons';
 import { createSim, stepSim } from '../../src/sim/sim';
 import { damagePlayer } from '../../src/sim/systems/player';
-import { COIN_OP_RULES, VERSUS, versusDeath } from '../../src/sim/systems/versus';
+import { COIN_OP_RULES, VERSUS, versusDeath, wieldedWeapon } from '../../src/sim/systems/versus';
 import type { CoinOpRule, SimState } from '../../src/sim/types';
 import { run } from './helpers';
 
@@ -52,6 +52,32 @@ describe('Coin-Op Chaos', () => {
     stepSim(s, [{ type: 'fire', playerId: p.id }]);
     expect(s.events).toContainEqual(expect.objectContaining({ type: 'shot', weapon: 'laserSword' }));
     expect(s.projectiles).toHaveLength(0);
+  });
+
+  it('swords: a special weapon in hand is a sword too, and the weapons come back when the rule changes', () => {
+    const s = coinOp('swords', 1);
+    const p = s.players[0];
+    Object.assign(p, { rare: { kind: 'slushMachine', until: 1e9, cooldown: 0 }, rareSelected: true });
+    expect(wieldedWeapon(s, p)).toBe('laserSword');
+    stepSim(s, [{ type: 'fire', playerId: p.id }]);
+    expect(s.events).toContainEqual(expect.objectContaining({ type: 'shot', weapon: 'laserSword' }));
+    expect(s.events.some(e => e.type === 'rareFired')).toBe(false);
+    expect(s.projectiles).toHaveLength(0);
+    s.versus!.coinop!.rule = 'turbo';
+    expect(wieldedWeapon(s, p)).toBe('slushMachine');
+    p.rareSelected = false;
+    expect(wieldedWeapon(s, p)).toBe(p.weapons[p.selected].kind);
+  });
+
+  it('swords: the missile launcher does not lock on while it is a sword', () => {
+    const s = coinOp('swords', 2);
+    const [p, r] = s.players;
+    Object.assign(p, { rare: { kind: 'missileLauncher', until: 1e9, cooldown: 0 }, rareSelected: true, invulnUntil: 1e9 });
+    r.invulnUntil = 1e9;
+    r.pos = { x: p.pos.x + 3, z: p.pos.z };
+    p.aim = { x: 1, z: 0 };
+    run(s, 30);
+    expect(p.lock).toBeUndefined();
   });
 
   it('rapid: weapons reload twice as fast', () => {

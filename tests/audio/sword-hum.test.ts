@@ -24,12 +24,12 @@ describe('a drawn sword', () => {
   it('is in the hand of a player who is up, on foot, with the sword selected and no rare weapon out', () => {
     const s = game();
     const p = s.players[0];
-    expect(swordDrawn(p)).toBe(true);
-    expect(swordDrawn(s.players[1])).toBe(false);
-    expect(swordDrawn({ ...p, downUntil: 10 })).toBe(false);
-    expect(swordDrawn({ ...p, out: true })).toBe(false);
-    expect(swordDrawn({ ...p, vehicleId: 3 })).toBe(false);
-    expect(swordDrawn({ ...p, rare: { kind: 'slushMachine', ammo: 5, cooldown: 0 } as never, rareSelected: true })).toBe(false);
+    expect(swordDrawn(s, p)).toBe(true);
+    expect(swordDrawn(s, s.players[1])).toBe(false);
+    expect(swordDrawn(s, { ...p, downUntil: 10 })).toBe(false);
+    expect(swordDrawn(s, { ...p, out: true })).toBe(false);
+    expect(swordDrawn(s, { ...p, vehicleId: 3 })).toBe(false);
+    expect(swordDrawn(s, { ...p, rare: { kind: 'slushMachine', ammo: 5, cooldown: 0 } as never, rareSelected: true })).toBe(false);
   });
 });
 

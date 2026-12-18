@@ -1,4 +1,5 @@
 import type { Player, SimState } from '../sim/types';
+import { wieldedWeapon } from '../sim/systems/versus';
 import type { SoundId } from './sfx';
 
 /**
@@ -19,9 +20,9 @@ export interface HumFrame {
   cues: SoundId[];
 }
 
-/** whether a player has the sword drawn: up, on foot, with the sword (not a rare weapon) in hand */
-export function swordDrawn(p: Player): boolean {
-  return p.downUntil === null && !p.out && p.vehicleId === null && !(p.rare && p.rareSelected) && p.weapons[p.selected]?.kind === 'laserSword';
+/** whether a player has the sword drawn: up, on foot, with the sword (not a rare weapon) in hand, or any weapon with swords only */
+export function swordDrawn(s: SimState, p: Player): boolean {
+  return p.downUntil === null && !p.out && p.vehicleId === null && wieldedWeapon(s, p) === 'laserSword';
 }
 
 /**
@@ -41,7 +42,7 @@ export class SwordHum {
     const cues: SoundId[] = [];
     ids.forEach((id, view) => {
       const p = s.players.find(x => x.id === id);
-      const drawn = !!p && swordDrawn(p);
+      const drawn = !!p && swordDrawn(s, p);
       const was = this.drawn.get(id) ?? false;
       this.drawn.set(id, drawn);
       if (live && drawn && !was) cues.push('swordOn');
@@ -55,7 +56,7 @@ export class SwordHum {
       const ears = s.players.filter(p => ids.includes(p.id));
       let near = 0;
       for (const p of s.players) {
-        if (ids.includes(p.id) || !swordDrawn(p)) continue;
+        if (ids.includes(p.id) || !swordDrawn(s, p)) continue;
         for (const e of ears) near = Math.max(near, 1 - Math.hypot(p.pos.x - e.pos.x, p.pos.z - e.pos.z) / HUM.hear);
       }
       if (near > 0) voices[HUM_VOICES - 1] = { level: HUM.level * HUM.others * near * near, pitch: 0.96 };

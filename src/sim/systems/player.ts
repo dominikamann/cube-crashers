@@ -51,7 +51,7 @@ export function damagePlayer(s: SimState, p: Player, amount: number, source: Hur
   amount *= quadOf(s, attackerId);
   // (for the run log: a hit on a rival, by the weapon in the attacker's hand)
   const attacker = attackerId !== undefined ? s.players.find(x => x.id === attackerId) : undefined;
-  if (attacker && attacker !== p) countHit(s, attackerId, attacker.weapons[attacker.selected]?.kind ?? 'other');
+  if (attacker && attacker !== p) countHit(s, attackerId, (coinOpRule(s) === 'swords' ? 'laserSword' : attacker.weapons[attacker.selected]?.kind) ?? 'other');
   // continuous damage (contact, glitch floor) would report a hit every tick; four times a second is enough
   const report = s.tick - p.lastHitEventAt >= HIT_EVENT_TICKS || amount >= 5;
   if (p.vehicleId !== null) {

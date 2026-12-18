@@ -4,7 +4,7 @@ import { crowned } from '../sim/systems/bounty';
 import { TICK_RATE, type SimState } from '../sim/types';
 import { InstancedPool } from './pool';
 
-/** how high over the floor the crown floats, and the colour of Quad Damage */
+/** how high over the figure's feet the crown floats, and the colour of Quad Damage */
 const CROWN_Y = 2.25;
 export const QUAD_COLOR = 0xc04dff;
 
@@ -20,7 +20,8 @@ function crown(): THREE.BufferGeometry {
 }
 
 export interface Marks {
-  update(s: SimState, time: number): void;
+  /** `feetOf`: how high the figure's feet are drawn (on a unicorn, in a jump, on a roof), null if it is not drawn */
+  update(s: SimState, time: number, feetOf?: (id: number) => number | null): void;
 }
 
 /**
@@ -31,13 +32,15 @@ export function createMarks(scene: THREE.Scene): Marks {
   const crowns = new InstancedPool(scene, crown(), new THREE.MeshStandardMaterial({ color: 0xffd23d, emissive: 0xa86a00, roughness: 0.35, metalness: 0.4, flatShading: true }), 2);
   const glows = new InstancedPool(scene, new THREE.IcosahedronGeometry(0.5, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), 12, false);
   return {
-    update(s, time) {
+    update(s, time, feetOf) {
       crowns.begin();
       glows.begin();
       const leader = crowned(s);
       for (const p of s.players) {
         if (p.downUntil !== null) continue;
-        if (p.id === leader) crowns.add(p.pos.x, CROWN_Y + 0.06 * Math.sin(time * 3), p.pos.z, time * 1.5);
+        // (over the head wherever the figure is drawn: up on a unicorn, in a jump, on a roof; the graphics card adds
+        // the hill. At a fixed height the eyes of whoever rode the unicorn were inside it)
+        if (p.id === leader) crowns.add(p.pos.x, (feetOf?.(p.id) ?? 0) + CROWN_Y + 0.06 * Math.sin(time * 3), p.pos.z, time * 1.5);
         if ((p.quadUntil ?? 0) > s.tick) {
           // (it flickers when it is about to run out)
           const left = (p.quadUntil! - s.tick) / TICK_RATE, k = left < 3 && Math.floor(time * 8) % 2 === 0 ? 0.5 : 1;

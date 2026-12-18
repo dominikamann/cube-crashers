@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { rampLift } from '../sim/map/heights';
 import { plinthY, terrainY } from './terrain';
 import { HOLD_TICKS } from '../sim/config/balance';
-import { conquestHold, conquestLead, cubeHome, jumpLift, kingZone } from '../sim/systems/versus';
+import { conquestHold, conquestLead, cubeHome, jumpLift, kingZone, wieldedWeapon } from '../sim/systems/versus';
 import { wallTop } from './world';
 import { shooterOf } from './shots';
 import { CLIMB_TICKS } from '../sim/map/ladders';
@@ -781,9 +781,10 @@ export function createActors(scene: THREE.Scene, map: FloorMap): Actors {
     v.glint.scale.setScalar(1 + 0.1 * Math.sin(time * 8));
     v.yaw = Math.atan2(-p.aim.x, -p.aim.z);
     // the weapon in its hand is the one that is selected
+    // (with coin-op chaos's swords only the sword, whatever is selected)
+    const kind: HeldKind = wieldedWeapon(s, p) ?? 'pixelBlaster';
     const weapon = p.weapons[p.selected];
-    const rare = p.rare && p.rareSelected ? p.rare.kind : null;
-    const kind: HeldKind = rare ?? weapon?.kind ?? 'pixelBlaster';
+    const rare = p.rare && kind === p.rare.kind ? kind : null;
     // the sword's blade runs out of the hilt when it is taken (and after a fall), and back in before another
     // weapon is shown or the player gets into a vehicle
     v.blade = bladeStep(v.blade, kind === 'laserSword' && !down && !driving, frameDt);
@@ -837,7 +838,7 @@ export function createActors(scene: THREE.Scene, map: FloorMap): Actors {
     const k = until > danceNow ? 1 - (until - danceNow) / DANCE_SECONDS : ((time + p.id * 1.7) % DANCE_SECONDS) / DANCE_SECONDS;
     v.body.rotation.y = v.yaw + (won ? (v.figure.model.dance ? v.figure.model.dance(v.figure.parts, k, time) : time * 5) : 0);
     // (nor in the figure's hand while the Thunder Hammer is thrown)
-    v.held.visible = !flat && !won && !(p.rareSelected && s.projectiles.some(x => x.kind === 'thunderHammer' && x.ownerId === p.id));
+    v.held.visible = !flat && !won && !(wieldedWeapon(s, p) === 'thunderHammer' && s.projectiles.some(x => x.kind === 'thunderHammer' && x.ownerId === p.id));
     v.held.position.z = v.figure.model.hand[2] + v.kick * 0.1;
     v.held.rotation.x = v.kick * 0.3;
     v.dizzy.visible = down;
@@ -1204,7 +1205,7 @@ export function createActors(scene: THREE.Scene, map: FloorMap): Actors {
         if (!p0) return;
         foci[i].set(p0.pos.x, 0, p0.pos.z);
         // a lobbed weapon lands at the aim point, but never further than its range: show where it lands
-        const held = p0.rareSelected ? undefined : p0.weapons[p0.selected]?.kind;
+        const held = wieldedWeapon(s, p0);
         const range = held === 'hotdogSlinger' ? HOTDOG.range : held === 'bomb' ? BOMB.range : held === 'bananaMine' ? MINE.throwRange : Infinity;
         const ax = p0.aimPoint.x - p0.pos.x, az = p0.aimPoint.z - p0.pos.z;
         const k = Math.min(1, range / Math.max(0.001, Math.hypot(ax, az)));

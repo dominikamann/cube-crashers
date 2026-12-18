@@ -4,7 +4,7 @@ import { clearSpot, spotClear } from './ground';
 import { JUMP_TICKS, MAX_PLAYERS, PLAYER_RADIUS } from '../config/balance';
 import { BLOCKS_WALKER, isFree, nearestFree, Tile, tileAt } from '../map/tilemap';
 import { borrowedArena, fightSpots } from '../map/fight-spots';
-import { TICK_RATE, type CoinOpRule, type KeepWeapons, type Player, type SimState, type Vec2, type VersusMode, type VersusRule, type HeldWeapon, type WeaponKind } from '../types';
+import { TICK_RATE, type CoinOpRule, type KeepWeapons, type Player, type SimState, type Vec2, type VersusMode, type VersusRule, type HeldWeapon, type RareKind, type WeaponKind } from '../types';
 import { dist } from '../util';
 import { addPlayer, removePlayer, spotNear, syncCredits } from './coop';
 import { cardPositions, hiddenPrize, placeStartCrates } from './offers';
@@ -111,6 +111,17 @@ export const COIN_OP_RULES: CoinOpRule[] = ['turbo', 'moon', 'rapid', 'swords', 
 /** the coin-op rule in force right now, or null */
 export function coinOpRule(s: SimState): CoinOpRule | null {
   return s.versus?.coinop?.rule ?? null;
+}
+
+/**
+ * The weapon a player fights with right now, or null with nothing in hand: the selected one, the special weapon
+ * when that is selected, and with coin-op chaos's swords only the Laser Sword, whatever is selected (a special
+ * weapon too). The figure, the view in first person, the sword's hum and light all show this one.
+ */
+export function wieldedWeapon(s: SimState, p: Player): WeaponKind | RareKind | null {
+  if (coinOpRule(s) === 'swords') return 'laserSword';
+  if (p.rare && p.rareSelected) return p.rare.kind;
+  return p.weapons[p.selected]?.kind ?? null;
 }
 
 /** the map of the Moon: low gravity there, every jump as long and high as with coin-op chaos's moon rule */

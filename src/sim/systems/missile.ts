@@ -8,7 +8,7 @@ import { DT, type Enemy, type Player, type Projectile, type SimState, type Vec2 
 import { dist, targets } from '../util';
 import { explode } from './combat';
 import { damagePlayer } from './player';
-import { rivals } from './versus';
+import { rivals, wieldedWeapon } from './versus';
 
 /**
  * The Lock-On Launcher, a rare weapon that is not on the golden cards: found only in a few crates. Whoever holds
@@ -48,7 +48,8 @@ export const locked = (p: Player): boolean => !!p.lock && p.lock.ticks >= RARE.m
 /** Every tick: whoever holds the launcher in their hands locks on to what stays near their crosshair. */
 export function updateLocks(s: SimState): void {
   for (const p of s.players) {
-    if (p.rare?.kind !== 'missileLauncher' || !p.rareSelected || p.downUntil !== null) {
+    // (not with coin-op chaos's swords only either: the launcher is not in the hand then)
+    if (wieldedWeapon(s, p) !== 'missileLauncher' || p.downUntil !== null) {
       if (p.lock) delete p.lock;
       continue;
     }
