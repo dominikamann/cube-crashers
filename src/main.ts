@@ -532,6 +532,8 @@ function startGame() {
   /** where the kill cam looks, and for which replay (a new one starts at the killer's aim) */
   let killYaw = 0;
   let killYawFor: KillCamPlayback | null = null;
+  /** out of lives, watching a teammate in first person: where their eyes look, per view, and whose they are */
+  const mateLook: ({ id: number; yaw: number; pitch: number } | null)[] = [null, null];
   const killBanner = document.createElement('div');
   killBanner.className = 'killcam';
   killBanner.innerHTML = `<b></b><span>${t('killcam.skip')}</span>`;
@@ -812,9 +814,24 @@ function startGame() {
         killYaw = killYawFor === watching ? killYaw + off * Math.min(1, frameDt * 12) : want;
         killYawFor = watching;
       }
-      renderer.setFirstPerson(0, killer ? { yaw: killYaw, pitch: -0.06 } : fp0on && !watching ? { yaw: fp0!.yaw, pitch: fp0!.pitch } : null);
+      // out of lives in a team game, watching a teammate: through their eyes the view turns where they look, as
+      // in the kill cam, not with one's own mouse or stick (that would show what they do not see)
+      const mateEyes = (i: number, own: number, on: boolean): { yaw: number; pitch: number } | null => {
+        const id = watch(own);
+        const mate = on && id !== own ? view().players.find(p => p.id === id) : undefined;
+        if (!mate) return (mateLook[i] = null);
+        const want = yawOf(lookOf(mate)), pitch = mate.aimPitch ?? 0;
+        const was = mateLook[i];
+        const k = Math.min(1, frameDt * 12);
+        mateLook[i] = was && was.id === id
+          ? { id, yaw: was.yaw + Math.atan2(Math.sin(want - was.yaw), Math.cos(want - was.yaw)) * k, pitch: was.pitch + (pitch - was.pitch) * k }
+          : { id, yaw: want, pitch };
+        return { yaw: mateLook[i]!.yaw, pitch: mateLook[i]!.pitch };
+      };
+      const mate0 = mateEyes(0, localId(), fp0on && !watching);
+      renderer.setFirstPerson(0, killer ? { yaw: killYaw, pitch: -0.06 } : mate0 ?? (fp0on && !watching ? { yaw: fp0!.yaw, pitch: fp0!.pitch } : null));
       const fp1on = split && padCtl2.firstPerson && view().run.stage !== 'shop';
-      renderer.setFirstPerson(1, fp1on ? { yaw: padCtl2.yaw, pitch: padCtl2.pitch } : null);
+      renderer.setFirstPerson(1, mateEyes(1, 1, fp1on) ?? (fp1on ? { yaw: padCtl2.yaw, pitch: padCtl2.pitch } : null));
       // first person, gone down: the view lies on the floor (see the renderer), darkened round the edges, without a crosshair
       const downIn = (on: boolean, id: number) => on && (mode === 'playing' || mode === 'paused') && (s.players.find(p => p.id === id)?.downUntil ?? null) !== null;
       const eyes = [watch(localId()), watch(1)];
