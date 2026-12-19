@@ -59,7 +59,7 @@ export interface Settings {
   splitTogether: boolean;
   /** the map of a "Single floor" game (a floor id) */
   quickMap: string;
-  /** versus: free for all or teams, score race or last cube standing, the map and how many bots */
+  /** versus: free for all or teams, score race or last player standing, the map and how many bots */
   versusMode: 'ffa' | 'team';
   versusRule: 'score' | 'rounds' | 'king' | 'capture' | 'gungame' | 'coinop' | 'conquest';
   /** versus: monster hordes join in */

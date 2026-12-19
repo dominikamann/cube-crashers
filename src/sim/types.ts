@@ -682,7 +682,7 @@ export interface VersusState {
   /** kills per player id */
   scores: Record<number, number>;
   teamScores: [number, number];
-  /** last cube standing: rounds won per player id (free for all) or team index */
+  /** last player standing: rounds won per player id (free for all) or team index */
   roundWins: Record<number, number>;
   /** between two rounds: the next one starts at this tick (0 while a round runs) */
   roundBreakUntil: number;

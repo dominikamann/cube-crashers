@@ -111,7 +111,7 @@ describe('versus', () => {
     expect(s.versus!.teamScores[0]).toBe(1);
   });
 
-  it('last cube standing: no respawn in a round, the last one alive wins it, first to the round limit wins', () => {
+  it('last player standing: no respawn in a round, the last one alive wins it, first to the round limit wins', () => {
     const s = versusSim(2, 'ffa', 'rounds');
     face(s, 0, 1);
     s.players[1].hp = 1;

@@ -20,6 +20,8 @@ export const VERSUS = {
   lootArmTicks: 45,
   lootTicks: 15 * TICK_RATE,
   lootCoins: 5,
+  /** what a fallen player drops besides (every rule but gun game): coins for whoever gets there first */
+  fallCoins: 8,
   /** score race: back in the game this long after going down */
   // (long enough to watch how it happened: the kill cam shows these last seconds again)
   respawnTicks: 5 * TICK_RATE,
@@ -47,18 +49,21 @@ export const VERSUS = {
   crateEveryTicks: 12 * TICK_RATE,
   maxCrates: 4,
   /** a money bag shows up this often while there are fewer than `maxBags`, with this many coins (for towers and the like) */
-  bagEveryTicks: 20 * TICK_RATE,
-  maxBags: 2,
+  // (more often and fuller since 1.6.36: towers were out of reach in a match)
+  bagEveryTicks: 12 * TICK_RATE,
+  maxBags: 3,
   /** a chest turns up only where there is nothing but open floor this far round it */
   chestClear: 1.5,
   /** a chest turns up at least this far from every player */
   chestFromPlayers: 4,
   /** what a chest holds, and how likely each is (they add up to 1) */
   chestCoins: [
-    { coins: 10, chance: 0.4 },
-    { coins: 20, chance: 0.3 },
-    { coins: 30, chance: 0.2 },
-    { coins: 50, chance: 0.1 },
+    { coins: 15, chance: 0.35 },
+    { coins: 25, chance: 0.3 },
+    { coins: 40, chance: 0.2 },
+    { coins: 60, chance: 0.1 },
+    // (the jackpot: a tower and its upgrade at once)
+    { coins: 100, chance: 0.05 },
   ],
   /** king of the cube */
   kingRadius: 3,
@@ -185,7 +190,7 @@ export function balanceTeams(players: { id: number; wish?: 0 | 1 | null; bot?: b
 export const DISCOVERY_MAPS = ['neon', 'highway', 'floor01', 'candy', 'arena', 'rooftop', 'race', 'lane-zigzag'];
 
 /**
- * Discovery: step `i` of a rotation that walks through every rule (score race, king of the cube, last cube
+ * Discovery: step `i` of a rotation that walks through every rule (score race, king of the cube, last player
  * standing, capture the cube), switches between teams and free for all, changes the map every time and
  * throws in monsters now and then.
  */
@@ -364,7 +369,8 @@ export function setupVersus(s: SimState, mode: VersusMode, rule: VersusRule, cha
     roundBreakUntil: 0,
     round: 1,
     nextCrateAt: s.tick + VERSUS.crateEveryTicks,
-    nextBagAt: s.tick + VERSUS.bagEveryTicks,
+    // (half a beat after the weapon crates, so a chest and a crate do not turn up at the same moment)
+    nextBagAt: s.tick + Math.round(VERSUS.bagEveryTicks / 2),
     chaos,
     nextHordeAt: s.tick + VERSUS.chaosEveryTicks,
     boss: chaos && boss,
@@ -529,7 +535,7 @@ export function takeSeat(s: SimState, p: Player, was: Player, score?: number): v
 /** A player went down in a versus match: score, drop the gear, come back (or sit out the round). */
 /**
  * What a fallen player leaves behind for whoever gets there first: their two best extra weapons as cards and
- * their jetpack. In gun game the ladder decides the weapons, so there it is a few coins.
+ * their jetpack, and a few coins. In gun game the ladder decides the weapons, so there it is only coins.
  */
 function dropLoot(s: SimState, p: Player, kept: HeldWeapon[] | null = null): void {
   const at = isFree(s.map, p.pos, PLAYER_RADIUS, BLOCKS_WALKER) ? { ...p.pos } : nearestFree(s.map, p.pos, PLAYER_RADIUS, BLOCKS_WALKER);
@@ -550,6 +556,8 @@ function dropLoot(s: SimState, p: Player, kept: HeldWeapon[] | null = null): voi
     s.events.push({ type: 'offerOpened', pos: { ...at } });
   }
   if (p.jetpack) s.jetpacks.push({ id: s.nextId++, pos: { ...clearSpot(s, at) } });
+  // and a few coins, so a fight pays for towers too
+  dropCoins(s, at, VERSUS.fallCoins);
 }
 
 export function versusDeath(s: SimState, p: Player, attackerId: number | undefined): void {
@@ -894,7 +902,7 @@ export function updateVersus(s: SimState): void {
     return;
   }
 
-  // last cube standing
+  // last player standing
   if (v.roundBreakUntil > 0) {
     if (s.tick >= v.roundBreakUntil) {
       v.roundBreakUntil = 0;

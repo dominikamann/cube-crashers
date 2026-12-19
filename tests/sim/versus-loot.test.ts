@@ -22,7 +22,7 @@ describe('what a fallen player leaves behind in versus', () => {
     expect(victim.weapons.map(w => w.kind)).toEqual(['pixelBlaster']);
   });
 
-  it('with only the blaster nothing is left', () => {
+  it('with only the blaster no weapon cards are left (only the fall coins)', () => {
     const s = match('score');
     const [killer, victim] = s.players;
     victim.invulnUntil = 0;

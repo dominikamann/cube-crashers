@@ -49,7 +49,7 @@ describe('weapons after a fall in versus', () => {
     expect(held(again)).toEqual([['pixelBlaster', 1]]);
   });
 
-  it('Last Cube Standing: what one had is there again in the next round', () => {
+  it('Last Player Standing: what one had is there again in the next round', () => {
     const s = match('all', 'rounds');
     versusDeath(s, s.players[0], s.players[1].id);
     expect(held(s)).toEqual([['pixelBlaster', 2], ['candyCannon', 3], ['bomb', 1]]);

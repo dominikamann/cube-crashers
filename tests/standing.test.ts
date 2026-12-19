@@ -32,7 +32,7 @@ describe('who leads, under a call of the time left', () => {
     expect(standing(match('conquest'))).toBe('Neck and neck · 3 more zones win');
   });
 
-  it('says nothing in Last Cube Standing, which has no clock', () => {
+  it('says nothing in Last Player Standing, which has no clock', () => {
     expect(standing(match('rounds'))).toBeUndefined();
   });
 });

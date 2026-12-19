@@ -105,7 +105,7 @@ export interface SimOptions {
   difficulty?: Difficulty;
   /** 'run' plays all floors of RUN_FLOORS (starting with the first), 'quick' just `map` */
   mode?: RunMode;
-  /** versus (PvP): free for all or teams, score race or last cube standing */
+  /** versus (PvP): free for all or teams, score race or last player standing */
   versus?: { mode: VersusMode; rule: VersusRule; chaos?: boolean; boss?: boolean; teams?: Record<number, 0 | 1>; keep?: KeepWeapons; /** coin-op rules on top of the rule */ coinop?: boolean };
   /** Boss Rush: the map of each boss, instead of their own floors */
   rushMaps?: string[];

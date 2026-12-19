@@ -62,7 +62,7 @@ export const fixedLook = (theme: ThemeId): boolean => FIXED[theme] !== undefined
 export function lateness(s: Pick<SimState, 'tick' | 'versus' | 'alarm' | 'nests'>): number {
   const v = s.versus;
   if (v) {
-    // (last cube standing has no clock: it is over when someone has won enough rounds)
+    // (last player standing has no clock: it is over when someone has won enough rounds)
     if (v.rule === 'rounds') return Math.min(1, Math.max(0, ...Object.values(v.roundWins)) / VERSUS.roundsToWin);
     const from = v.startedAt ?? v.endsAt, span = v.endsAt - from;
     return span > 0 ? Math.max(0, Math.min(1, (s.tick - from) / span)) : 0;

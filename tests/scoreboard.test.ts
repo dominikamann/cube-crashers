@@ -40,7 +40,7 @@ describe('the board on Tab', () => {
     expect(b.groups.map(g => [g.team, g.score, g.rows.map(r => r.id)])).toEqual([[0, 7, [2, 0]], [1, 4, [3, 1]]]);
   });
 
-  it('gun game counts levels, last cube standing rounds won', () => {
+  it('gun game counts levels, last player standing rounds won', () => {
     const gun = createSim(FLOORS.neon.map, 1, { mode: 'versus', versus: { mode: 'ffa', rule: 'gungame' }, players: 2 });
     expect(scoreBoard(gun).columns[0]).toBe('board.level');
     const rounds = createSim(FLOORS.neon.map, 1, { mode: 'versus', versus: { mode: 'ffa', rule: 'rounds' }, players: 2 });

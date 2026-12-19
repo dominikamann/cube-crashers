@@ -81,7 +81,7 @@ describe('the time of day', () => {
     expect(nightAmount(floor)).toBeLessThan(0.5);
   });
 
-  it('last cube standing has no clock: it gets later by the rounds won', () => {
+  it('last player standing has no clock: it gets later by the rounds won', () => {
     const s = createSim(FLOORS.hills.map, 4, { mode: 'versus', players: 2, versus: { mode: 'ffa', rule: 'rounds' } });
     s.tick = s.versus!.endsAt;
     expect(lateness(s)).toBe(0);

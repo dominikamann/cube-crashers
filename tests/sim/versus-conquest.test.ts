@@ -3,7 +3,7 @@ import { soundsForEvent } from '../../src/audio/sfx';
 import { FLOORS } from '../../src/sim/config/floors';
 import { floorNeon } from '../../src/sim/config/floor-neon';
 import { createSim } from '../../src/sim/sim';
-import { conquestHold, updateVersus, VERSUS } from '../../src/sim/systems/versus';
+import { conquestHold, updateVersus, VERSUS, versusDeath } from '../../src/sim/systems/versus';
 import { updateOffers } from '../../src/sim/systems/offers';
 import type { FloorMap } from '../../src/sim/map/tilemap';
 import type { SimState, Vec2 } from '../../src/sim/types';
@@ -127,6 +127,26 @@ describe('zone conquest', () => {
 });
 
 describe('treasure chests', () => {
+  it('chests come often enough for towers: every 12 seconds, up to three, about 30 coins each, now and then a jackpot', () => {
+    expect(VERSUS.bagEveryTicks).toBe(12 * 60);
+    expect(VERSUS.maxBags).toBe(3);
+    expect(VERSUS.chestCoins.reduce((n, c) => n + c.chance, 0)).toBeCloseTo(1);
+    expect(VERSUS.chestCoins.reduce((n, c) => n + c.coins * c.chance, 0)).toBeGreaterThan(30);
+    expect(Math.max(...VERSUS.chestCoins.map(c => c.coins))).toBe(100);
+  });
+
+  it('whoever falls drops coins for whoever gets there first (gun game too, with its own amount)', () => {
+    const coinsAfterFall = (rule: 'score' | 'rounds' | 'gungame') => {
+      const s = createSim(floorNeon, 7, { mode: 'versus', players: 2, versus: { mode: 'ffa', rule } });
+      s.coins = [];
+      versusDeath(s, s.players[0], s.players[1].id);
+      return s.coins.length;
+    };
+    expect(coinsAfterFall('score')).toBe(VERSUS.fallCoins);
+    expect(coinsAfterFall('rounds')).toBe(VERSUS.fallCoins);
+    expect(coinsAfterFall('gungame')).toBe(VERSUS.lootCoins);
+  });
+
   it('a chest of coins shows up now and then in versus, and walking over it gives the coins', () => {
     const s = createSim(floorNeon, 7, { mode: 'versus', players: 2, versus: { mode: 'ffa', rule: 'score' } });
     s.crates = [];

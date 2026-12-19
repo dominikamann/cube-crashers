@@ -198,7 +198,7 @@ export const en = {
   'versus.conqEmpty': 'Get to the zone · zone {n} of {of}',
   'versus.someone': 'Someone',
   'versus.zoneTaken': '{name} took the zone! ({n} of {of})',
-  'versus.rounds': 'Last Cube Standing',
+  'versus.rounds': 'Last Player Standing',
   'versus.scoreHint': 'Respawn after 5 seconds. First to 15 kills (teams: 30) wins, or the most after 10 minutes.',
   'versus.roundsHint': 'Rounds without respawn. Last one (or last team) alive wins the round. First to 4 rounds wins.',
   'versus.bots': '{n} bots',

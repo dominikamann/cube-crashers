@@ -725,7 +725,7 @@ bots play, from **Ultra Low** (they aim wide and shoot late) to **Ultra High** (
 | Rule | How it works |
 |---|---|
 | **Score Race** | Respawn after 5 seconds. First to 15 kills (teams: 30) wins, or the most after 10 minutes. |
-| **Last Cube Standing** | No respawn within a round; the last one (or team) standing wins it. 4 rounds win the match. |
+| **Last Player Standing** | No respawn within a round; the last one (or team) standing wins it. 4 rounds win the match. |
 | **King of the Cube** | A glowing zone moves around the map every 45 seconds. A point per second while you hold it alone; 60 points (teams: 100) win. |
 | **Zone Conquest** | Hold the glowing zone alone to take it (15 seconds for a team, 10 on your own); then the next one shows up elsewhere. Every side keeps its own hold: a rival in the zone stops everyone, a rival alone in it drains yours, an empty zone lets every hold sink slowly. 5 zones and 10 minutes a match: 3 zones win, otherwise the most. |
 | **Capture the Cube** | Red vs Blue. Steal the other cube and carry it home while yours is at home. Carriers are slow and cannot fly or drive. 3 captures win. |
@@ -1126,7 +1126,7 @@ docs/         gameplay GIF and screenshots
 - [x] Controller support and local split screen
 - [x] A different minigame between the floors: Kart Rally, Lane Defense, Glitch Maze
 - [x] Neon Highway
-- [x] Versus for up to 10 (alone with bots or on the LAN): Score Race, Last Cube Standing, King of the Cube, Zone Conquest, Capture the Cube, Gun Game, Discovery, monsters on demand
+- [x] Versus for up to 10 (alone with bots or on the LAN): Score Race, Last Player Standing, King of the Cube, Zone Conquest, Capture the Cube, Gun Game, Discovery, monsters on demand
 - [x] First-person view as a switch (and the default for versus)
 - [x] Dedicated server (Docker or Node) and Online Multiplayer with a shared server list
 - [x] Emotes and pings, for online play

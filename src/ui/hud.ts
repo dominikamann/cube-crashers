@@ -497,7 +497,7 @@ export function createHud(root: HTMLElement, onShop: ShopActions): Hud {
 
       if (p.downUntil !== null && s.phase === 'playing') {
         down.style.display = '';
-        // last cube standing: out for the rest of the round
+        // last player standing: out for the rest of the round
         // out of lives, or waiting for a teammate's help: no countdown to show
         const waiting = p.out || p.downUntil > s.tick + 3600;
         down.textContent = s.versus?.rule === 'rounds' ? t('versus.out') : waiting ? (p.out ? t('hud.out') : t('hud.downWait')) : t('hud.down', { s: Math.max(0, Math.ceil((p.downUntil - s.tick) / TICK_RATE)) });
