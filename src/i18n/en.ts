@@ -363,6 +363,7 @@ export const en = {
   'update.downloading': 'Downloading update {version}… {pct}%',
   'update.ready': 'Version {version} is ready.',
   'update.restart': 'Restart now',
+  'update.installing': 'Installing {version}… the game starts again by itself in a moment.',
   'update.manual': 'Version {version} is available.',
   'update.manualFrom': 'Version {version} is available (this is {current}).',
   'update.download': 'Download',

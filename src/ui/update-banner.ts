@@ -5,7 +5,8 @@ export type UpdateEvent =
   | { type: 'available'; version: string; current?: string }
   | { type: 'progress'; percent: number; current?: string }
   | { type: 'ready'; version: string; current?: string }
-  | { type: 'manual'; version: string; current?: string };
+  | { type: 'manual'; version: string; current?: string }
+  | { type: 'installing'; version: string; current?: string };
 
 export interface UpdateBridge {
   state(): Promise<UpdateEvent | null>;
@@ -34,6 +35,12 @@ export function createUpdateBanner(root: HTMLElement, bridge: UpdateBridge | und
       return;
     }
     version = e.version;
+    // (about to quit for the install: no button, and a word not to start it again meanwhile)
+    if (e.type === 'installing') {
+      text.textContent = t('update.installing', { version });
+      el.append(text);
+      return;
+    }
     // (the download page: with the version that is running, so whoever installed it by hand sees whether the
     // copy they start is the new one)
     text.textContent = e.type === 'ready' ? t('update.ready', { version }) : t(e.current ? 'update.manualFrom' : 'update.manual', { version, current: e.current ?? '' });

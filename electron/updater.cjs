@@ -6,7 +6,7 @@
 // folder, so a failed update can be looked into.
 const fs = require('fs');
 const path = require('path');
-const { app, shell } = require('electron');
+const { app, shell, Notification } = require('electron');
 
 const REPO = 'https://github.com/dominikamann/cube-crashers';
 const RELEASES_URL = `${REPO}/releases/latest`;
@@ -15,8 +15,12 @@ const CHECK_EVERY_MS = 3 * 60 * 60 * 1000;
 // after a failure: look again this soon, this many times, before the player gets the download link
 const RETRY_MS = 30 * 1000;
 const RETRIES = 2;
+// how long the game says it installs before it quits for it
+const INSTALL_NOTICE_MS = 1500;
 // an install that did not take is tried this many times in all
 const INSTALL_TRIES = 2;
+// the notice macOS shows while the new version is put in place (the game window is gone by then)
+const NOTICE_TITLE = 'Cube Crashers is updating';
 // the log is kept short: past this size it starts again
 const LOG_MAX_BYTES = 200 * 1024;
 
@@ -84,7 +88,11 @@ function clearDownloads() {
   }
 }
 
-function startUpdater(emit) {
+/**
+ * `emit`: what the game window is told. `beforeInstall`: called right before the game quits to install, to let
+ * go of everything that could keep it alive (the LAN, discovery, the voice chat).
+ */
+function startUpdater(emit, beforeInstall = () => {}) {
   if (!app.isPackaged) return { install() {}, openDownload() {} };
   const { autoUpdater } = require('electron-updater');
   autoUpdater.autoDownload = true;
@@ -94,6 +102,8 @@ function startUpdater(emit) {
   let available = null;
   // a version that is downloaded and waits for the restart: a later failed check does not take that back
   let ready = null;
+  // the restart for the install has begun
+  let installing = false;
   let failures = 0;
   let lastPct = -1;
 
@@ -108,6 +118,10 @@ function startUpdater(emit) {
     log(`the install of ${pending.version} did not take (tried ${installTries} time${installTries > 1 ? 's' : ''})`);
     clearDownloads();
   }
+  // installed twice and still the old version: that version is not downloaded again (its progress would cover
+  // the link to it); a newer one is
+  const gaveUp = !!pending && installTries >= INSTALL_TRIES;
+  if (gaveUp) autoUpdater.autoDownload = false;
   const manual = () => {
     const version = available || pending?.version;
     if (!version) return;
@@ -119,9 +133,14 @@ function startUpdater(emit) {
     available = info.version;
     log(`available ${info.version}`);
     // (installed twice and still the old version: no third try, the player installs it by hand)
-    if (installTries >= INSTALL_TRIES && pending && info.version === pending.version) {
+    if (gaveUp && info.version === pending.version) {
       autoUpdater.autoInstallOnAppQuit = false;
       return manual();
+    }
+    // (a newer version than the one that would not install: fetched after all)
+    if (!autoUpdater.autoDownload) {
+      autoUpdater.autoInstallOnAppQuit = true;
+      autoUpdater.downloadUpdate().catch(() => {});
     }
     emit({ type: 'available', version: info.version, current });
   });
@@ -135,17 +154,46 @@ function startUpdater(emit) {
     lastPct = pct;
     emit({ type: 'progress', percent: pct, current });
   });
-  autoUpdater.on('update-downloaded', info => {
-    if (installTries >= INSTALL_TRIES && pending && info.version === pending.version) return;
+  // macOS: the download is handed to the system's installer, which unpacks and checks it before it can install
+  // it (that can take a while on a busy computer); only then is the version ready, and the restart offered
+  const native = process.platform === 'darwin' ? require('electron').autoUpdater : null;
+  // (it always answers after electron-updater has said the download is done: so every download waits for its answer)
+  let handedOver = null;
+  native?.on('update-downloaded', () => {
+    if (handedOver) readyFor(handedOver);
+  });
+  function readyFor(info) {
+    handedOver = null;
     ready = info.version;
     failures = 0;
     log(`downloaded ${info.version}, installs on restart`);
-    // (written now: also a restart without the button installs it, see autoInstallOnAppQuit)
-    writePending({ version: info.version, tries: installTries + 1 });
+    // (written now: also a restart without the button installs it, see autoInstallOnAppQuit; the tries count for
+    // this version, a newer one than the one that did not take starts again at one)
+    writePending({ version: info.version, tries: pending && info.version === pending.version ? installTries + 1 : 1 });
     emit({ type: 'ready', version: info.version, current });
+  }
+  autoUpdater.on('update-downloaded', info => {
+    if (gaveUp && info.version === pending.version) return;
+    if (native) {
+      handedOver = info;
+      log(`downloaded ${info.version}, macOS prepares it`);
+      return;
+    }
+    readyFor(info);
   });
+  // (on macOS one failure of the system's installer comes twice, at once: it counts once)
+  let lastError = { text: '', at: 0 };
   autoUpdater.on('error', err => {
-    log(`failed: ${err && err.message ? err.message.split('\n')[0] : err}`);
+    const text = err && err.message ? err.message.split('\n')[0] : String(err);
+    if (text === lastError.text && Date.now() - lastError.at < 2000) return;
+    lastError = { text, at: Date.now() };
+    log(`failed: ${text}`);
+    // (the install itself failed while the game was about to quit: the restart is offered again)
+    if (installing) {
+      installing = false;
+      emit({ type: 'ready', version: ready, current });
+      return;
+    }
     if (ready) return;
     failures++;
     // a broken or half download is thrown away and fetched again; only after a few tries does the player hear of it
@@ -163,16 +211,37 @@ function startUpdater(emit) {
   }
   setTimeout(check, 3000);
   setInterval(() => {
+    // (a version that waits for the restart is installed first; anything newer is found on the next start)
+    if (ready) return;
     failures = 0;
     check();
   }, CHECK_EVERY_MS);
 
   return {
     install: () => {
-      if (!ready) return;
+      // (once: a second click while it quits does nothing)
+      if (!ready || installing) return;
+      installing = true;
       log(`restart to install ${ready}`);
+      // macOS checks the new app and puts it in place only once the game is gone, which can take a minute on a
+      // busy computer; a game started again meanwhile makes it give up. So: say so where it can still be read
+      // once the window is gone, and let go of everything at once (quitAndInstall closes the windows itself)
+      if (process.platform === 'darwin' && Notification.isSupported()) {
+        try {
+          new Notification({ title: NOTICE_TITLE, body: `Version ${ready} is being installed. The game starts again by itself in a moment, please do not open it meanwhile.`, silent: true }).show();
+        } catch {
+          // (no notice is no reason not to install)
+        }
+      }
+      try {
+        beforeInstall();
+      } catch (err) {
+        log(`before the install: ${err.message}`);
+      }
+      // (the game says so too, a moment before it goes)
+      emit({ type: 'installing', version: ready, current });
       // Windows: the installer runs without asking (into the folder the game is in) and starts the game after
-      setImmediate(() => autoUpdater.quitAndInstall(true, true));
+      setTimeout(() => autoUpdater.quitAndInstall(true, true), INSTALL_NOTICE_MS);
     },
     openDownload: () => {
       const url = downloadUrl(available || pending?.version, process.platform, process.arch);

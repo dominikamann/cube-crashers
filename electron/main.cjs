@@ -232,10 +232,18 @@ app.whenReady().then(() => {
   // (moved: the game starts again from Applications)
   if (offerApplicationsFolder()) return;
   createWindow();
-  updater = startUpdater(e => {
-    lastUpdate = e;
-    win?.webContents.send('update:event', e);
-  });
+  updater = startUpdater(
+    e => {
+      lastUpdate = e;
+      win?.webContents.send('update:event', e);
+    },
+    // (quitting to install: nothing may keep the game alive, see updater.cjs)
+    () => {
+      stopLan();
+      discovery?.stop();
+      discovery = null;
+    },
+  );
 });
 app.on('window-all-closed', () => {
   stopLan();
