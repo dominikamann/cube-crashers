@@ -17,6 +17,7 @@ import { mazeAmbience, rotorDuck, rotorLoudness } from './audio/ambience';
 import { setColorBlindWords, setKeyBindings, t } from './i18n';
 import { setColorBlind } from './render/palette';
 import { createRaceView, lookOf, yawOf } from './input/first-person';
+import { spectateTarget, type SpectateMemory } from './ui/spectate';
 import { Keyboard } from './input/keyboard';
 import { loadKeyboardLayout } from './input/bindings';
 import { createVersusBot } from './bots/versus';
@@ -534,6 +535,10 @@ function startGame() {
   let killYawFor: KillCamPlayback | null = null;
   /** out of lives, watching a teammate in first person: where their eyes look, per view, and whose they are */
   const mateLook: ({ id: number; yaw: number; pitch: number } | null)[] = [null, null];
+  /** out of lives or fallen for the rest of a round: whom each of the local players watches meanwhile */
+  const spectating = new Map<number, SpectateMemory>();
+  /** whose eyes each view looked through last frame (coming back to one's own after watching is no new fall) */
+  const lastEyes: (number | null)[] = [null, null];
   const killBanner = document.createElement('div');
   killBanner.className = 'killcam';
   killBanner.innerHTML = `<b></b><span>${t('killcam.skip')}</span>`;
@@ -774,8 +779,15 @@ function startGame() {
       /** the replay on screen */
       const watching = replayIn > 0 ? null : replay;
       killBanner.style.display = watching ? '' : 'none';
-      // out of lives in a team game: the camera follows a teammate who is still in
-      const watch = (id: number) => (view().players.find(p => p.id === id)?.out ? view().players.find(p => !p.out)?.id ?? id : id);
+      // out of lives (coop) or fallen for the rest of a Last Player Standing round: someone else's eyes (see spectate.ts);
+      // one's own fall is seen first, and the kill cam still to come keeps the view on oneself
+      // (one clock for the whole frame: the view, the eyes and the down glow switch over on the same frame)
+      const spectateNow = performance.now() / 1000;
+      const watch = (id: number) => {
+        let mem = spectating.get(id);
+        if (!mem) spectating.set(id, (mem = {}));
+        return spectateTarget(view(), id, mem, spectateNow, id === localId() && replay !== null, Math.random);
+      };
       renderer.setViews(watching ? [watching.killerId] : split ? [watch(0), watch(1)] : [watch(localId())]);
       renderer.setZoomedOut(0, zoomedOut !== padCtl.zoomedOut);
       if (split) renderer.setZoomedOut(1, padCtl2.zoomedOut);
@@ -839,6 +851,9 @@ function startGame() {
       [down0, down1].forEach((down, i) => {
         downGlow[i].classList.toggle('on', down);
         // (the flash once as they fall, not again on coming back from the kill cam)
+        // (back in one's own eyes after watching someone, already lying there: no flash, that fall was seen)
+        if (down && lastEyes[i] !== null && lastEyes[i] !== eyes[i] && eyes[i] === (i === 0 ? localId() : 1)) wasDown[i] = eyes[i];
+        lastEyes[i] = eyes[i];
         if (down && wasDown[i] !== eyes[i]) flash(hurtGlow[i], 'fall', ['on', 'fall']);
         if (!(i === 0 && watching)) wasDown[i] = down ? eyes[i] : null;
       });
