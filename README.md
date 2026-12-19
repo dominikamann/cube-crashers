@@ -550,7 +550,8 @@ Up to **10 players** on the same network (Wi-Fi or cable), all with the desktop 
 - Every player has their own **suit colour**, weapons, perks, coins and **lives**.
 - When a teammate goes down, they lie on the floor for **8 seconds**. Stand next to them and **hold E** to help
   them up: no life lost. If nobody makes it in time, they lose one of their lives.
-- A player **out of lives is out**: they watch a teammate while the rest play on. The **next floor brings them
+- A player **out of lives is out**: they watch a teammate while the rest play on (in first person through
+  the teammate's eyes, looking where they look). The **next floor brings them
   back with one life**, and so does the hidden heart. The run is lost when everyone is out.
 - Hordes grow with the number of players. Split up and hold several nests at once.
 - After the run a **ranking** shows who crashed the most cubes, the best combo, and who helped others up most.
@@ -713,8 +714,8 @@ Once it is merged, every game shows it the next time the list is opened.
 
 From the title (**Versus**, with bots) or in the LAN lobby (**Versus…**). Everyone starts with the Pixel
 Blaster; crates with weapons, karts and a jetpack lie around. Whoever goes down **drops their two best extra
-weapons and their jetpack** for the others to grab (in Gun Game: a few coins), unless the match keeps them (see
-*After a fall* below). From a kart or the unicorn you
+weapons, their jetpack and 8 coins** for the others to grab (in Gun Game only a few coins), unless the match keeps
+the weapons (see *After a fall* below). From a kart or the unicorn you
 pick things up by riding over them. Up to 10 players, bots fill up. Every floor with room to fight is an arena, the boss floors and the Town too
 (the Town in first person), and so are the Kart Rally's track and the five lanes of Lane Defense: no race and
 no cabinet to defend there, but crates, power-ups and karts (on the track) spread along them, and the team bases
@@ -725,12 +726,12 @@ bots play, from **Ultra Low** (they aim wide and shoot late) to **Ultra High** (
 | Rule | How it works |
 |---|---|
 | **Score Race** | Respawn after 5 seconds. First to 15 kills (teams: 30) wins, or the most after 10 minutes. |
-| **Last Player Standing** | No respawn within a round; the last one (or team) standing wins it. 4 rounds win the match. |
+| **Last Player Standing** | No respawn within a round; the last one (or team) standing wins it. 4 rounds win the match. Once you are down you see your fall (and the kill cam), then watch someone still standing, a teammate first, until the round is over. |
 | **King of the Cube** | A glowing zone moves around the map every 45 seconds. A point per second while you hold it alone; 60 points (teams: 100) win. |
 | **Zone Conquest** | Hold the glowing zone alone to take it (15 seconds for a team, 10 on your own); then the next one shows up elsewhere. Every side keeps its own hold: a rival in the zone stops everyone, a rival alone in it drains yours, an empty zone lets every hold sink slowly. 5 zones and 10 minutes a match: 3 zones win, otherwise the most. |
 | **Capture the Cube** | Red vs Blue. Steal the other cube and carry it home while yours is at home. Carriers are slow and cannot fly or drive. 3 captures win. |
 | **Gun Game** | One weapon at a time: every kill moves you up the ladder (Blaster → Candy Cannon → Hotdog → Boomerang → Pixel Rail → Bomb → Disco Ball → Laser Sword → **Fly Swatter**). A kill with the swatter wins, otherwise whoever is furthest up after 15 minutes; then the next match moves to a new map. Getting swatted costs you a step. |
-| **Coin-Op Chaos** | A score race where a random rule changes every 30 seconds: *turbo* (everyone runs faster), *moon* (long floaty jumps), *rapid fire*, *swords only*, *boom* (whoever goes down explodes) or *double damage*. |
+| **Coin-Op Chaos** | A score race where a random rule changes every 30 seconds: *turbo* (everyone runs faster), *moon* (long floaty jumps), *rapid fire*, *swords only* (whatever you hold, even a rare weapon, is the Laser Sword), *boom* (whoever goes down explodes) or *double damage*. |
 
 - **Free for all** or **Red vs Blue** (teams are evened out; on the LAN everyone can wish for a team).
 - **Chaos**: *Monsters roam too* lets hordes join the fight now and then; *Monsters, and rarely a boss* also
@@ -742,6 +743,9 @@ bots play, from **Ultra Low** (they aim wide and shoot late) to **Ultra High** (
 - **Crown and streaks** (Score Race, Coin-Op Chaos): whoever leads alone with 3 points or more wears a crown, and knocking
   them out is worth a point more. Ending someone's run of kills, revenge on whoever got you last and a double kill
   each add a point too.
+- **Treasure chests** (all rules but Gun Game): every 12 seconds one turns up somewhere on open floor, up to
+  three at a time, with 15 to 60 coins, now and then a 100-coin jackpot. Walk over it to take the coins, for
+  towers and the like.
 - **Quad Damage**: in every match it turns up now and then near the middle of the map: four times the damage
   for 15 seconds.
 - Towers have an owner and fire at rivals, but only at a third of their strength. A Medic Station heals only
