@@ -23,7 +23,7 @@
     "@fontsource/press-start-2p": "^5.3.1",
     "electron-updater": "^6.8.11",
     "three": "^0.160.1",
-    "ws": "^8.23.2"
+    "ws": "^8.23.3"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
@@ -31,11 +31,11 @@
     "@types/ws": "^8.18.2",
     "concurrently": "^10.1.0",
     "cross-env": "^10.1.0",
-    "electron": "^45.7.0",
+    "electron": "^45.8.1",
     "electron-builder": "^26.18.0",
     "node-web-audio-api": "^2.3.0",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.2",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2",
     "wait-on": "^9.5.1"
   },
