@@ -40,5 +40,33 @@
     "wait-on": "^9.5.1"
   },
   "main": "electron/main.cjs",
-  "author": "Dominik Amann (https://amannlabs.eu)"
+  "author": "Dominik Amann (https://amannlabs.eu)",
+  "overrides": {
+    "app-builder-lib": {
+      "minimatch": "^11.0.31",
+      "semver": "^7.8.6",
+      "tar": "^8.2.3",
+      "@electron/asar": {
+        "minimatch": "^3.1.5"
+      },
+      "dir-compare": {
+        "minimatch": "^3.1.5"
+      },
+      "filelist": {
+        "minimatch": "^5.1.9"
+      },
+      "@electron/get": {
+        "semver": "^6.3.1"
+      },
+      "global-agent": {
+        "semver": "^7.8.6"
+      },
+      "tiny-async-pool": {
+        "semver": "^5.7.2"
+      }
+    },
+    "electron-updater": {
+      "semver": "^7.8.6"
+    }
+  }
 }
